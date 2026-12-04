@@ -1,0 +1,13 @@
+# features/
+
+One doc per feature.
+
+| Feature | File |
+|---|---|
+| Tasks | [tasks.md](tasks.md) |
+| Proof submission | [proofs.md](proofs.md) |
+| Verification | [verification.md](verification.md) |
+| Payouts | [payouts.md](payouts.md) |
+| ENS identity | [ens-identity.md](ens-identity.md) |
+| Audit log | [audit-log.md](audit-log.md) |
+

@@ -1,0 +1,13 @@
+# Secrets and local env (never commit real values)
+.env
+.env.local
+.env.*.local
+
+# Next.js / Node (when the app is scaffolded)
+node_modules/
+.next/
+.vercel/
+out/
+coverage/
+*.log
+.DS_Store
