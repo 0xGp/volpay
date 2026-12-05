@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
-import { getPayoutForTask, rejectTaskProof, requestAgentPayout } from "@/lib/payouts/payouts";
+import { getPayoutForTask, requestAgentPayout } from "@/lib/payouts/payouts";
 
 /**
  * GET /api/tasks/[id]/payout — the agent request for this task, if any.
@@ -26,8 +26,8 @@ export async function GET(
 }
 
 /**
- * POST /api/tasks/[id]/payout — payout agent request, or organiser reject.
- * Body: { action: "pay" | "reject" }.
+ * POST /api/tasks/[id]/payout — payout agent request.
+ * Pays only when the pull request is merged. There is no organiser reject action.
  */
 export async function POST(
   request: Request,
@@ -38,14 +38,12 @@ export async function POST(
   }
   const { id } = await context.params;
   try {
-    const body = (await request.json()) as { action?: "pay" | "reject" };
-    const action = body.action ?? "pay";
-    if (action === "reject") {
-      const result = await rejectTaskProof(id);
-      return NextResponse.json({ source: "live", ...result });
-    }
-    if (action !== "pay") {
-      return NextResponse.json({ error: "action must be pay or reject" }, { status: 400 });
+    const body = (await request.json().catch(() => ({}))) as { action?: string };
+    if (body.action && body.action !== "pay") {
+      return NextResponse.json(
+        { error: "Rejection is not an organiser action. It follows the pull request." },
+        { status: 400 },
+      );
     }
     const result = await requestAgentPayout(id);
     return NextResponse.json({ source: "live", ...result });

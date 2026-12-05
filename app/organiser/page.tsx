@@ -99,7 +99,11 @@ function ReviewPin({
             </Chip>
           ) : null}
         </div>
-        {proof?.receipt?.mergeCommitSha || task.agentMergeSha ? (
+        {task.status === "rejected" ? (
+          <p className="mt-3 text-[12px] text-[#C5221F]">
+            Pull request closed without a merge. No payment.
+          </p>
+        ) : proof?.receipt?.mergeCommitSha || task.agentMergeSha ? (
           <p className="mt-3 break-all font-mono text-[12px] text-ink-mute">
             {task.agentPrNumber ? `PR #${task.agentPrNumber} · ` : proof?.receipt ? `PR #${proof.receipt.prNumber} · ` : ""}
             {proof?.receipt?.mergeCommitSha ?? task.agentMergeSha}
