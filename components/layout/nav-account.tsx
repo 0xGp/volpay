@@ -147,20 +147,12 @@ export function NavAccount({
   async function onLogout(): Promise<void> {
     setLoggingOut(true);
     try {
-      // Organiser: clear exclusive identity link + GitHub cookie together.
-      if (role === "Organiser") {
-        await fetch("/api/identity/link", {
-          method: "DELETE",
-          credentials: "same-origin",
-          cache: "no-store",
-        });
-      } else {
-        await fetch("/api/github/me", {
-          method: "DELETE",
-          credentials: "same-origin",
-          cache: "no-store",
-        });
-      }
+      // Clear exclusive identity link + GitHub cookie (organiser or worker).
+      await fetch("/api/identity/link", {
+        method: "DELETE",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
       if (role === "Worker") {
         disconnectGithub("worker");
       } else if (role === "Organiser") {

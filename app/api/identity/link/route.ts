@@ -56,9 +56,9 @@ export async function GET() {
 }
 
 /**
- * POST /api/identity/link — bind connected GitHub to wallet + ENS.
- * Organiser: reverse-resolves ENS from the wallet address (required), then links that name to GitHub.
- * Worker: `{github}.{parent}`.
+ * POST /api/identity/link — bind connected GitHub to wallet.
+ * Organiser: reverse-resolves primary ENS on the wallet (required).
+ * Worker: no personal ENS — uses org payee `{github}.{parent}` + their wallet as payout address.
  * Body: { walletAddress: "0x…" }.
  */
 export async function POST(request: Request) {
@@ -103,6 +103,7 @@ export async function POST(request: Request) {
       ensName = reverse.name;
       ensSource = "wallet";
     }
+    // Worker: ensName left undefined → linkGithubWalletEns generates `{login}.{parent}`.
 
     const identity = await linkGithubWalletEns({
       githubLogin: session.login,
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
       avatarUrl: session.avatarUrl,
       walletAddress,
       ensName,
-      replaceExisting: session.role === "organiser",
+      replaceExisting: true,
     });
 
     const onChain = await resolveEnsName(identity.ensName);
