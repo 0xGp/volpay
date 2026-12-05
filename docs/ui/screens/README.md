@@ -6,15 +6,15 @@ Mock UI routes (Next.js App Router). Data: `lib/mock/data.ts`.
 |---|---|---|---|
 | Landing | Anyone | `/` | Role chooser Organiser / Worker |
 | Task board | Organiser | `/organiser` | Tasks, bounty, proof type, worker ENS, status |
-| Create task | Organiser | `/organiser/tasks/new` | **Import repo** first → form opens with **bold repo name** at the top. GitHub PR path: search users dropdown (avatar + name) → exclusive ENSv2 map + issue chips |
-| Proof review | Organiser | `/organiser/proofs/[id]` | Receipt or check-in payload, fact checks, AI verdict, Approve / Reject |
+| Create task | Organiser | `/organiser/tasks/new` | **Import repo** first → form opens with **bold repo name** at the top. GitHub PR path: debounced user search opens dropdown with skeleton → avatar + name rows → exclusive ENSv2 map + issue chips |
+| Proof review | Organiser | `/organiser/proofs/[id]` | Session-aware: receipt field grid + hard facts + AI + sticky debate / Approve·Reject; awaiting state when no receipt yet |
 | Wallet (fund) | Organiser | `/organiser/fund` | Sidebar **Wallet**; **2 columns** — Uniswap fund \| why Bloxchain. Simulate opens blurred modal (ETH↔USDC motion) then success toast. **View payouts (allow / block)** is a button |
 | Payouts | Organiser | `/organiser/payouts` | Allowed / blocked / waiting |
 | ENS lookup | Organiser | `/organiser/ens` | Resolve name → address + agent records |
 | Audit log | Organiser | `/organiser/audit` | Decisions timeline |
 | Settings | Organiser | `/organiser/settings` | Left-aligned three-column board: theme, identity, GitHub. Payments table is a pill link |
 | My tasks | Worker | `/worker` | Assigned tasks; PR-ready pins link to Submit |
-| Agent pipeline | Worker | `/worker/tasks/[id]` | Start agent → PR ready; CTA to Submit (no inline receipt form) |
+| Human PR pipeline | Worker | `/worker/tasks/[id]` | Open issue → enter PR # → auto-fetch merge SHA (live) → Save notifies organiser → Submit |
 | Submit hub | Worker | `/worker/submit` | Sidebar **Submit**; lists ready / still-in-pipeline bounties |
 | Submit proof | Worker | `/worker/submit/[id]` | Two columns: checklist \| multi-step sign proof receipt (bound → PR+SHA → sign). Check-in: paste → confirm. Submissions table + toasts |
 | Settings | Worker | `/worker/settings` | Left-aligned three-column board: GitHub, ENS, wallet (USDC + Send). Payments table is a pill link |

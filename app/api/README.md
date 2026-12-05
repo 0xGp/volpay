@@ -5,4 +5,5 @@ Next.js route handlers for the product API. Keep handlers thin: parse the reques
 | Group | Status |
 |---|---|
 | [github/](github/README.md) | Live — PR snapshot + user search (fixture or `GITHUB_TOKEN`) |
-| tasks, proofs, verification, payouts, workers, ens, health | Planned |
+| tasks, proofs, workers, notifications | Live — Postgres when `DATABASE_URL` set |
+| verification, payouts, ens, health | Planned |

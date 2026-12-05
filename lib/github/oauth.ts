@@ -1,6 +1,6 @@
 /**
  * GitHub OAuth App helpers (Connect GitHub UI).
- * Scopes: read:user (+ read:org for organiser). Server-only.
+ * Worker: read:user. Organiser: read:user + read:org + repo (list/import any of their repos).
  */
 
 export type GithubOAuthRole = "worker" | "organiser";
@@ -47,8 +47,9 @@ export function buildGithubAuthorizeUrl(role: GithubOAuthRole): string {
   if (!cfg.configured) {
     throw new Error("GitHub OAuth is not configured");
   }
+  // `repo` lets organiser list private + public repos they can access (hackathon MVP).
   const scopes =
-    role === "organiser" ? ["read:user", "read:org"] : ["read:user"];
+    role === "organiser" ? ["read:user", "read:org", "repo"] : ["read:user"];
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", cfg.clientId);
   url.searchParams.set("redirect_uri", cfg.redirectUri);

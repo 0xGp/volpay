@@ -31,7 +31,7 @@ function check(label: string, ok: boolean): void {
   }
 }
 
-check("MOCK_WORKER is tunde (GitHub path)", MOCK_WORKER.ens === "tunde.volpay.eth");
+check("MOCK_WORKER is tunde (GitHub path)", MOCK_WORKER.ens === "tunde-dev.volpay.eth");
 check("GitHub connected mock", MOCK_WORKER.github.connected === true);
 check("Personal ENS is display-only field", MOCK_WORKER.personalEns === "tunde.eth");
 check("Wallet allowlisted on ENSv2", MOCK_WORKER_WALLET.ens === MOCK_WORKER.ens);

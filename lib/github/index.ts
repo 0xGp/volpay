@@ -10,7 +10,7 @@ export {
   type GithubConfig,
   type GithubMode,
 } from "@/lib/github/config";
-export { GithubApiError, githubGetJson } from "@/lib/github/rest";
+export { GithubApiError, githubGetJson, githubPostJson } from "@/lib/github/rest";
 export {
   extractLinkedIssuesFromBody,
   fetchPullSnapshotLive,
@@ -25,9 +25,16 @@ export {
 export { getGithubUser, searchGithubUsers, type GithubUserHit } from "@/lib/github/users";
 export {
   assignConflict,
+  assignConflictForSave,
   ensForGithubLogin,
   hitsToAssignable,
 } from "@/lib/github/assign-map";
+export {
+  DEFAULT_ORG_ENS_PARENT,
+  ensLabelFromGithubLogin,
+  getOrgEnsParent,
+  payeeEnsFromGithubLogin,
+} from "@/lib/github/org-ens";
 export {
   buildGithubAuthorizeUrl,
   exchangeGithubOAuthCode,
@@ -37,6 +44,21 @@ export {
   type GithubOAuthRole,
   type GithubOAuthUser,
 } from "@/lib/github/oauth";
+export {
+  listFixtureImportRepos,
+  listReposForAccessToken,
+  type GithubRepoHit,
+} from "@/lib/github/repos";
+export {
+  githubIssueUrl,
+  githubNewPullUrl,
+  githubPullUrl,
+  githubRepoUrl,
+} from "@/lib/github/urls";
+export {
+  createGithubIssue,
+  type CreatedGithubIssue,
+} from "@/lib/github/issues";
 export type {
   GithubBoundTask,
   GithubProofReceiptFields,

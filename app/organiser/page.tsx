@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { PageHeader } from "@/components/ui/page-header";
@@ -22,11 +21,15 @@ import {
   MOCK_CONNECTED_GITHUB,
   MOCK_ORGANISER,
   getEnsProfile,
-  mockProofs,
   profileLabelForEns,
+  type MockProof,
   type MockTask,
 } from "@/lib/mock/data";
-import { useMockSession } from "@/lib/mock/session-store";
+import { useLiveTasks } from "@/lib/live/use-live-tasks";
+import {
+  connectOrganiserGithub,
+  useMockSession,
+} from "@/lib/mock/session-store";
 
 const columns = [
   { id: "open", label: "To do" },
@@ -42,8 +45,13 @@ const columns = [
  * Output: a review card linking to the proof page.
  * Errors: none.
  */
-function ReviewPin({ task }: { task: MockTask }) {
-  const proof = mockProofs[task.id];
+function ReviewPin({
+  task,
+  proof,
+}: {
+  task: MockTask;
+  proof?: MockProof | null;
+}) {
   const profile = getEnsProfile(task.workerEns);
   const githubLabel = profileLabelForEns(task.workerEns);
   const factsPass = proof?.hardFacts.every((f) => f.ok) ?? false;
@@ -117,34 +125,67 @@ function ReviewPin({ task }: { task: MockTask }) {
  */
 export default function OrganiserTaskBoardPage() {
   const { toasts, notify } = useToasts();
-  const router = useRouter();
-  const [githubConnected, setGithubConnected] = useState(false);
-  const [oauthLogin, setOauthLogin] = useState<string | null>(null);
-  const { tasks: mockTasks } = useMockSession();
-  const open = mockTasks.filter((t) => t.status === "open" || t.status === "submitted").length;
-  const review = mockTasks.filter((t) => t.status === "reviewing" || t.status === "submitted")
+  const oauthHandled = useRef(false);
+  const session = useMockSession();
+  const {
+    tasks: liveTasks,
+    source: tasksSource,
+    reload: reloadTasks,
+  } = useLiveTasks(8000);
+  const [proofsByTask, setProofsByTask] = useState<Record<string, MockProof>>(
+    {},
+  );
+  const githubConnected = session.organiserGithubConnected;
+  const gh = session.organiserGithub;
+  const githubLogin = gh?.login ?? MOCK_ORGANISER.github.login;
+  const githubName = gh?.displayName ?? githubLogin;
+  const githubAvatar =
+    gh?.avatarUrl || `https://github.com/${githubLogin}.png`;
+  const open = liveTasks.filter((t) => t.status === "open" || t.status === "submitted").length;
+  const review = liveTasks.filter((t) => t.status === "reviewing" || t.status === "submitted")
     .length;
-  const paid = mockTasks.filter((t) => t.status === "paid").length;
+  const paid = liveTasks.filter((t) => t.status === "paid").length;
 
   const prTasks = useMemo(
-    () => mockTasks.filter((task) => task.proofType === "github_security_pr"),
-    [mockTasks],
+    () => liveTasks.filter((task) => task.proofType === "github_security_pr"),
+    [liveTasks],
   );
 
   useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/proofs", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { proofs?: Record<string, MockProof> };
+        if (!cancelled) setProofsByTask(data.proofs ?? {});
+      } catch {
+        if (!cancelled) setProofsByTask({});
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [liveTasks.length]);
+
+  useEffect(() => {
+    if (oauthHandled.current) return;
     const cb = readGithubCallbackParams(window.location.search.replace(/^\?/, ""));
+    if (!cb.status) return;
+    oauthHandled.current = true;
+    window.history.replaceState({}, "", "/organiser");
     if (cb.status === "connected") {
-      setGithubConnected(true);
-      if (cb.login) setOauthLogin(cb.login);
-      notify("success", `GitHub @${cb.login ?? "connected"} — org desk ready`);
-      router.replace("/organiser");
+      const login = cb.login ?? MOCK_ORGANISER.github.login;
+      connectOrganiserGithub({
+        login,
+        displayName: login,
+        avatarUrl: `https://github.com/${login}.png`,
+      });
+      notify("success", `GitHub @${login} — org desk ready`);
       return;
     }
-    if (cb.status === "error") {
-      notify("error", `GitHub connect failed (${cb.reason ?? "oauth"})`);
-      router.replace("/organiser");
-    }
-  }, [notify, router]);
+    notify("error", `GitHub connect failed (${cb.reason ?? "oauth"})`);
+  }, [notify]);
 
   /**
    * Starts OAuth when configured; otherwise mock-connects the org desk.
@@ -153,8 +194,11 @@ export default function OrganiserTaskBoardPage() {
     try {
       const mode = await startGithubOAuthOrMock("organiser");
       if (mode === "mock") {
-        setGithubConnected(true);
-        setOauthLogin(MOCK_ORGANISER.github.login);
+        connectOrganiserGithub({
+          login: MOCK_ORGANISER.github.login,
+          displayName: MOCK_ORGANISER.github.login,
+          avatarUrl: `https://github.com/${MOCK_ORGANISER.github.login}.png`,
+        });
         notify(
           "success",
           `Connected @${MOCK_ORGANISER.github.login} (mock — add OAuth env for live)`,
@@ -171,12 +215,17 @@ export default function OrganiserTaskBoardPage() {
       <PageHeader
         eyebrow="Organiser desk"
         title="Org bounty board"
-        description="Connect GitHub → assign ENSv2 workers → validate proof → governed payout."
+        description={`Connect GitHub → assign ENSv2 workers → validate proof → governed payout. Board: ${tasksSource}${liveTasks.length ? ` · ${liveTasks.length} live` : ""}.`}
         actions={
-          <Link href="/organiser/tasks/new" className="btn-primary gap-2">
-            <IconPlus className="h-4 w-4" />
-            Add task
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Pressable type="button" className="btn-ghost" onClick={() => void reloadTasks()}>
+              Refresh
+            </Pressable>
+            <Link href="/organiser/tasks/new" className="btn-primary gap-2">
+              <IconPlus className="h-4 w-4" />
+              Add task
+            </Link>
+          </div>
         }
       />
 
@@ -207,17 +256,28 @@ export default function OrganiserTaskBoardPage() {
       <Masonry>
         <MasonryPin>
           <section className="surface flex flex-col gap-3 p-4">
-            <div>
-              <p className="label-caps">GitHub org</p>
-              <p className="mt-1 font-display text-title font-semibold text-ink dark:text-white">
-                {githubConnected
-                  ? `${MOCK_CONNECTED_GITHUB.org} / ${MOCK_CONNECTED_GITHUB.repo}`
-                  : "Connect an org repo to post assigned bounties"}
-              </p>
-              <p className="mt-1 text-[12px] text-ink-mute">
-                Signed in as @{oauthLogin ?? MOCK_ORGANISER.github.login} · assign worker ENSv2 on
-                create
-              </p>
+            <div className="flex items-start gap-3">
+              {githubConnected ? (
+                <Avatar
+                  src={githubAvatar}
+                  name={`@${githubLogin}`}
+                  size="md"
+                  alt={`@${githubLogin}`}
+                />
+              ) : null}
+              <div className="min-w-0">
+                <p className="label-caps">GitHub org</p>
+                <p className="mt-1 font-display text-title font-semibold text-ink dark:text-white">
+                  {githubConnected
+                    ? `${MOCK_CONNECTED_GITHUB.org} / ${MOCK_CONNECTED_GITHUB.repo}`
+                    : "Connect an org repo to post assigned bounties"}
+                </p>
+                <p className="mt-1 text-[12px] text-ink-mute">
+                  Signed in as @{githubLogin}
+                  {githubName !== githubLogin ? ` · ${githubName}` : ""} · assign worker ENSv2 on
+                  create
+                </p>
+              </div>
             </div>
             {githubConnected ? (
               <Chip tone="info" className="self-start">Connected</Chip>
@@ -245,7 +305,7 @@ export default function OrganiserTaskBoardPage() {
         </MasonryPin>
 
         {columns.map((column, index) => {
-          const items = mockTasks.filter((task) => task.status === column.id);
+          const items = liveTasks.filter((task) => task.status === column.id);
           const reviewTask = prTasks[index];
           return (
             <Fragment key={column.id}>
@@ -268,19 +328,21 @@ export default function OrganiserTaskBoardPage() {
                         href={
                           item.status === "submitted" || item.status === "reviewing"
                             ? `/organiser/proofs/${item.id}`
-                            : undefined
+                            : `/organiser/proofs/${item.id}`
                         }
                         actionLabel={
                           item.status === "submitted" || item.status === "reviewing"
                             ? "Review"
-                            : undefined
+                            : "Open"
                         }
                       />
                     ))}
                   </div>
                 </div>
               </MasonryPin>
-              {reviewTask ? <ReviewPin task={reviewTask} /> : null}
+              {reviewTask ? (
+                <ReviewPin task={reviewTask} proof={proofsByTask[reviewTask.id]} />
+              ) : null}
             </Fragment>
           );
         })}

@@ -1,6 +1,13 @@
 # lib/proofs
-Receive proof submissions (signed check-in code, photo/link, **signed GitHub proof receipt**). Store payload/receipt hash to detect reuse.
 
-UI-first mock path lives in `lib/mock/data.ts` + `lib/mock/verify-proof.ts` (structured receipt, not PR URL).
+Receive proof submissions (signed check-in code, **signed GitHub proof receipt**). Store in Postgres.
 
-Planned: `proofs.ts` for functions and Drizzle queries. Doc comments on every function.
+## Live
+
+| File | Role |
+|---|---|
+| [`proofs.ts`](proofs.ts) | submit/get/list proofs; marks task reviewing |
+
+API: `GET/POST /api/proofs` — POST runs `verifyGithubHardFacts` (live GitHub when `GITHUB_TOKEN` / `GITHUB_MODE=live`).
+
+Worker Submit desk posts here after signing the structured receipt.

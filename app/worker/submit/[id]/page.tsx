@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Chip } from "@/components/ui/chip";
@@ -69,14 +69,55 @@ function seedSubmissions(task: MockTask): SubmissionRow[] {
 
 /**
  * Dedicated worker submit page: checklist | multi-step sign proof receipt.
+ * Prefers live Postgres task, then session/mock.
  */
 export default function WorkerSubmitTaskPage() {
   const params = useParams<{ id: string }>();
   const session = useMockSession();
-  const task = useMemo(
-    () => getSessionTask(params.id) ?? session.tasks.find((t) => t.id === params.id),
-    [params.id, session.tasks],
-  );
+  const [liveTask, setLiveTask] = useState<MockTask | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/tasks/${encodeURIComponent(params.id)}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { task?: MockTask };
+          if (!cancelled && data.task) {
+            setLiveTask(data.task);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {
+        // fall through
+      }
+      if (!cancelled) {
+        setLiveTask(null);
+        setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params.id]);
+
+  const task =
+    liveTask ??
+    getSessionTask(params.id) ??
+    session.tasks.find((t) => t.id === params.id);
+
+  if (loading && !task) {
+    return (
+      <div className="space-y-3 p-8">
+        <div className="h-6 w-40 animate-pulse rounded bg-mist-inset" />
+        <div className="h-32 animate-pulse rounded-card bg-mist-inset" />
+      </div>
+    );
+  }
 
   if (!task) {
     return (
@@ -173,6 +214,25 @@ function GithubSubmitLayout(props: { task: MockTask }) {
         return;
       }
 
+      const proofRes = await fetch("/api/proofs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          taskId: task.id,
+          proofType: "github_security_pr",
+          receipt,
+        }),
+      });
+      const proofJson = (await proofRes.json()) as {
+        error?: string;
+        allHardFactsPass?: boolean;
+        hardFacts?: { label: string; ok: boolean }[];
+      };
+      if (!proofRes.ok) {
+        notify("error", proofJson.error ?? "Failed to store live proof");
+        return;
+      }
+
       setRows((list) => [
         ...list,
         {
@@ -183,16 +243,18 @@ function GithubSubmitLayout(props: { task: MockTask }) {
         },
       ]);
       setDone(true);
-      const failed = (verifyJson.hardFacts ?? []).filter((f) => !f.ok).map((f) => f.label);
-      if (verifyJson.allHardFactsPass) {
+      const failed = (proofJson.hardFacts ?? verifyJson.hardFacts ?? [])
+        .filter((f) => !f.ok)
+        .map((f) => f.label);
+      if (proofJson.allHardFactsPass ?? verifyJson.allHardFactsPass) {
         notify(
           "success",
-          `Receipt signed · hard facts pass (${verifyJson.source ?? "fixture"}). Pending review.`,
+          `Live proof stored · hard facts pass (${verifyJson.source ?? "live"}). Pending review.`,
         );
       } else {
         notify(
           "success",
-          `Receipt signed · hard facts held: ${failed.join(", ") || "check gate"} (${verifyJson.source ?? "fixture"}).`,
+          `Live proof stored · hard facts held: ${failed.join(", ") || "check gate"} (${verifyJson.source ?? "live"}).`,
         );
       }
     } catch (err) {

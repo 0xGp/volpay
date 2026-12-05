@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export type ToastTone = "success" | "error";
@@ -33,15 +33,16 @@ export function useToasts(): {
   /**
    * Slides a toast in from the top left, then removes it.
    * Inputs: tone and the message the person should read.
+   * Stable identity so effects depending on notify do not loop.
    */
-  function notify(tone: ToastTone, message: string) {
+  const notify = useCallback((tone: ToastTone, message: string) => {
     const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     setToasts((list) => [...list, { id, tone, message }]);
     const timer = window.setTimeout(() => {
       setToasts((list) => list.filter((item) => item.id !== id));
     }, 4200);
     timers.current.push(timer);
-  }
+  }, []);
 
   return { toasts, notify };
 }

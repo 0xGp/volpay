@@ -6,8 +6,10 @@ import {
   mockGithubAssignableUsers,
   mockNotifications,
   mockOrganiserNotifications,
+  mockProofs,
   mockTasks,
   type MockNotification,
+  type MockProof,
   type MockTask,
   type ProofType,
 } from "@/lib/mock/data";
@@ -23,11 +25,22 @@ export interface CreateAssignedTaskInput {
   issue?: string;
 }
 
+/** Live or mock GitHub identity shown in chrome after Connect. */
+export interface ConnectedGithubProfile {
+  login: string;
+  displayName: string;
+  avatarUrl: string;
+}
+
 export interface MockSessionSnapshot {
   tasks: MockTask[];
+  proofs: Record<string, MockProof>;
   workerNotifications: MockNotification[];
   organiserNotifications: MockNotification[];
   workerGithubConnected: boolean;
+  organiserGithubConnected: boolean;
+  workerGithub: ConnectedGithubProfile | null;
+  organiserGithub: ConnectedGithubProfile | null;
   pendingAssignmentCount: number;
   version: number;
 }
@@ -42,6 +55,7 @@ const listeners = new Set<Listener>();
  */
 let version = 0;
 let tasks: MockTask[] = mockTasks.map((t) => ({ ...t }));
+let proofs: Record<string, MockProof> = { ...mockProofs };
 let workerInbox: MockNotification[] = [];
 let pendingByGithub: Record<string, MockNotification[]> = {
   [MOCK_WORKER.github.login]: mockNotifications
@@ -56,12 +70,89 @@ let organiserInbox: MockNotification[] = mockOrganiserNotifications.map((n) => (
 }));
 /** Session starts disconnected so Connect GitHub delivers assignment notifies. */
 let workerGithubConnected = false;
+let organiserGithubConnected = false;
+let workerGithub: ConnectedGithubProfile | null = null;
+let organiserGithub: ConnectedGithubProfile | null = null;
+
+/** Cached client snapshot — must be referentially stable between emits. */
+let cachedSnapshot: MockSessionSnapshot | null = null;
+let cachedSnapshotVersion = -1;
+
+const STORAGE_KEY = "volpay.mock.session.v1";
+let hydratedFromStorage = false;
+
+/**
+ * Restores live tasks/proofs from localStorage once on the client.
+ */
+function hydrateFromStorage(): void {
+  if (hydratedFromStorage || typeof window === "undefined") return;
+  hydratedFromStorage = true;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw) as {
+      tasks?: MockTask[];
+      proofs?: Record<string, MockProof>;
+    };
+    if (Array.isArray(data.tasks) && data.tasks.length > 0) {
+      tasks = data.tasks;
+    }
+    if (data.proofs && typeof data.proofs === "object") {
+      proofs = { ...mockProofs, ...data.proofs };
+    }
+  } catch {
+    // Corrupt storage — keep in-memory seeds.
+  }
+}
+
+/**
+ * Persists live tasks + proofs so `tsk_live_*` review URLs survive refresh.
+ */
+function persistToStorage(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ tasks, proofs }),
+    );
+  } catch {
+    // Quota / private mode — ignore.
+  }
+}
+
+/** Stable SSR snapshot for useSyncExternalStore (never rebuild). */
+const serverSnapshot: MockSessionSnapshot = {
+  tasks: mockTasks.map((t) => ({ ...t })),
+  proofs: { ...mockProofs },
+  workerNotifications: [],
+  organiserNotifications: mockOrganiserNotifications.map((n) => ({ ...n })),
+  workerGithubConnected: false,
+  organiserGithubConnected: false,
+  workerGithub: null,
+  organiserGithub: null,
+  pendingAssignmentCount: mockNotifications.filter((n) => n.kind === "assignment")
+    .length,
+  version: 0,
+};
+
+/**
+ * Builds a default profile from the mock worker when OAuth did not supply one.
+ */
+function defaultWorkerProfile(): ConnectedGithubProfile {
+  return {
+    login: MOCK_WORKER.github.login,
+    displayName: MOCK_WORKER.name,
+    avatarUrl: `https://github.com/${MOCK_WORKER.github.login}.png`,
+  };
+}
 
 /**
  * Notifies React subscribers that mock session state changed.
  */
 function emit() {
   version += 1;
+  cachedSnapshot = null;
+  persistToStorage();
   listeners.forEach((l) => l());
 }
 
@@ -74,35 +165,38 @@ export function subscribeMockSession(listener: Listener): () => void {
 }
 
 /**
- * Builds a snapshot for React subscription.
+ * Builds (or returns cached) snapshot for React subscription.
+ * Must return the same object reference until `emit()` invalidates it.
  */
 export function getMockSessionSnapshot(): MockSessionSnapshot {
+  hydrateFromStorage();
+  if (cachedSnapshot && cachedSnapshotVersion === version) {
+    return cachedSnapshot;
+  }
   const pending = pendingByGithub[MOCK_WORKER.github.login] ?? [];
-  return {
+  cachedSnapshot = {
     tasks: [...tasks],
+    proofs: { ...proofs },
     workerNotifications: getWorkerNotificationsRuntime(),
     organiserNotifications: [...organiserInbox].sort((a, b) =>
       a.at < b.at ? 1 : -1,
     ),
     workerGithubConnected,
+    organiserGithubConnected,
+    workerGithub,
+    organiserGithub,
     pendingAssignmentCount: pending.length,
     version,
   };
+  cachedSnapshotVersion = version;
+  return cachedSnapshot;
 }
 
 /**
- * Server/SSR snapshot (seeds only; no connect yet).
+ * Server/SSR snapshot (seeds only; no connect yet). Cached constant.
  */
 export function getMockSessionServerSnapshot(): MockSessionSnapshot {
-  return {
-    tasks: mockTasks.map((t) => ({ ...t })),
-    workerNotifications: [],
-    organiserNotifications: mockOrganiserNotifications.map((n) => ({ ...n })),
-    workerGithubConnected: false,
-    pendingAssignmentCount: mockNotifications.filter((n) => n.kind === "assignment")
-      .length,
-    version: 0,
-  };
+  return serverSnapshot;
 }
 
 /**
@@ -140,6 +234,44 @@ export function unreadWorkerNotificationCountRuntime(): number {
  */
 export function getSessionTask(id: string): MockTask | undefined {
   return tasks.find((t) => t.id === id);
+}
+
+/**
+ * Looks up a submitted proof in the live mock session (seeded + worker submits).
+ */
+export function getSessionProof(id: string): MockProof | undefined {
+  return proofs[id];
+}
+
+/**
+ * Stores a worker proof submission and marks the task reviewing.
+ * Inputs: full MockProof. Output: void. Errors: none (overwrites same taskId).
+ */
+export function registerSessionProof(proof: MockProof): void {
+  proofs = { ...proofs, [proof.taskId]: proof };
+  tasks = tasks.map((t) =>
+    t.id === proof.taskId
+      ? {
+          ...t,
+          status: "reviewing",
+          agentPhase:
+            t.proofType === "github_security_pr" ? "proof_submitted" : t.agentPhase,
+        }
+      : t,
+  );
+  organiserInbox = [
+    {
+      id: `ontf_proof_${proof.taskId}_${Date.now().toString(36)}`,
+      at: proof.submittedAt,
+      kind: "proof",
+      title: "Proof needs review",
+      body: `Receipt submitted for ${proof.taskId} · AI ${proof.aiVerdict}.`,
+      taskId: proof.taskId,
+      read: false,
+    },
+    ...organiserInbox,
+  ];
+  emit();
 }
 
 /**
@@ -240,18 +372,60 @@ export function createAssignedTask(input: CreateAssignedTaskInput): MockTask {
 }
 
 /**
- * Worker Connect GitHub — delivers pending assignment notifications for the demo login.
- * Output: number of assignment notifies flushed. Errors: none.
+ * Worker Connect GitHub — sets profile and delivers pending assignment notifications.
+ * Inputs: optional live OAuth profile (login / name / avatar). Outputs: notifies flushed.
  */
-export function connectWorkerGithub(): number {
-  if (workerGithubConnected) return 0;
+export function connectWorkerGithub(profile?: ConnectedGithubProfile): number {
+  const next = profile ?? workerGithub ?? defaultWorkerProfile();
+  workerGithub = next;
+  const already = workerGithubConnected;
   workerGithubConnected = true;
-  const login = MOCK_WORKER.github.login;
-  const pending = pendingByGithub[login] ?? [];
+
+  const demoLogin = MOCK_WORKER.github.login;
+  const pendingDemo = pendingByGithub[demoLogin] ?? [];
+  const pendingLive =
+    next.login !== demoLogin ? (pendingByGithub[next.login] ?? []) : [];
+  const pending = [...pendingLive, ...pendingDemo];
   workerInbox = [...pending, ...workerInbox];
-  pendingByGithub = { ...pendingByGithub, [login]: [] };
+  pendingByGithub = {
+    ...pendingByGithub,
+    [demoLogin]: [],
+    [next.login]: [],
+  };
   emit();
-  return pending.length;
+  return already ? 0 : pending.length;
+}
+
+/**
+ * Organiser Connect GitHub — stores live or mock org profile for chrome.
+ */
+export function connectOrganiserGithub(profile?: ConnectedGithubProfile): void {
+  organiserGithubConnected = true;
+  organiserGithub =
+    profile ??
+    organiserGithub ?? {
+      login: "0xGp",
+      displayName: "0xGp",
+      avatarUrl: "https://github.com/0xGp.png",
+    };
+  emit();
+}
+
+/**
+ * Applies a profile without flipping connect (e.g. refresh from /api/github/me).
+ */
+export function setGithubProfile(
+  role: "worker" | "organiser",
+  profile: ConnectedGithubProfile,
+): void {
+  if (role === "worker") {
+    workerGithub = profile;
+    workerGithubConnected = true;
+  } else {
+    organiserGithub = profile;
+    organiserGithubConnected = true;
+  }
+  emit();
 }
 
 /**
@@ -259,5 +433,6 @@ export function connectWorkerGithub(): number {
  */
 export function disconnectWorkerGithub(): void {
   workerGithubConnected = false;
+  workerGithub = null;
   emit();
 }
