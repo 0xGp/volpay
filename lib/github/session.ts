@@ -98,9 +98,15 @@ export async function setGithubConnectSession(
 }
 
 /**
- * Clears the GitHub connect cookie.
+ * Clears the GitHub connect cookie (same path/secure flags as set).
  */
 export async function clearGithubConnectSession(): Promise<void> {
   const jar = await cookies();
-  jar.delete(COOKIE_NAME);
+  jar.set(COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 0,
+  });
 }

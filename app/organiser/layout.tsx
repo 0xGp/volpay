@@ -31,10 +31,12 @@ export default function OrganiserLayout({ children }: { children: ReactNode }) {
           github?: { login?: string } | null;
         };
         if (cancelled) return;
-        if (data.identity?.ensName) {
+        if (data.github?.login && data.identity?.ensName) {
           setEns(data.identity.ensName);
         } else if (data.github?.login) {
           setEns(`${data.github.login}.${getOrgEnsParent()}`);
+        } else {
+          setEns(`organiser.${getOrgEnsParent()}`);
         }
       } catch {
         // keep default
