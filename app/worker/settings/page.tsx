@@ -131,8 +131,12 @@ export default function WorkerSettingsPage() {
                   <p className="text-[12px] text-ink-mute">Finish wallet link in Connect</p>
                 </div>
               </div>
-              <Pressable type="button" className="btn-primary" onClick={() => openConnect()}>
-                Continue
+              <Pressable
+                type="button"
+                className="btn-primary"
+                onClick={() => openConnect({ step: "wallet" })}
+              >
+                Link payout wallet
               </Pressable>
             </div>
           ) : (
