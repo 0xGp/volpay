@@ -14,17 +14,14 @@ import {
   hitsToAssignable,
 } from "@/lib/github/assign-map";
 import { getOrgEnsParent } from "@/lib/github/org-ens";
-import { startGithubOAuthOrMock } from "@/lib/github/connect-client";
 import type { GithubRepoHit } from "@/lib/github/repos";
 import type { GithubUserHit } from "@/lib/github/users";
 import {
   type MockGithubAssignableUser,
   type ProofType,
 } from "@/lib/mock/data";
-import {
-  connectOrganiserGithub,
-  useMockSession,
-} from "@/lib/mock/session-store";
+import { useMockSession } from "@/lib/mock/session-store";
+import { useConnectIdentity } from "@/components/identity/connect-identity-context";
 
 /** Solid white menu panel — matches docs Dropdown (opaque + shadow, not transparent). */
 const dropdownPanelClass =
@@ -41,6 +38,7 @@ const USER_SEARCH_DEBOUNCE_MS = 300;
  */
 export default function CreateTaskPage() {
   const { toasts, notify } = useToasts();
+  const { openConnect } = useConnectIdentity();
   const session = useMockSession();
   const [importing, setImporting] = useState(false);
   const [importedRepo, setImportedRepo] = useState<string | null>(null);
@@ -165,24 +163,6 @@ export default function CreateTaskPage() {
     }, 400);
   }
 
-  /**
-   * Starts organiser OAuth so live repos can load; mock-connect falls back to fixtures.
-   */
-  async function onConnectForRepos() {
-    try {
-      const mode = await startGithubOAuthOrMock("organiser");
-      if (mode === "mock") {
-        connectOrganiserGithub();
-        notify(
-          "success",
-          "Connected (mock). Reconnect with OAuth scopes to list your live repos.",
-        );
-      }
-    } catch {
-      notify("error", "Could not start GitHub connect");
-    }
-  }
-
   const filteredRepos = repos.filter((r) => {
     const q = repoFilter.trim().toLowerCase();
     if (!q) return true;
@@ -285,9 +265,9 @@ export default function CreateTaskPage() {
               <Pressable
                 type="button"
                 className="btn-primary"
-                onClick={() => void onConnectForRepos()}
+                onClick={() => openConnect()}
               >
-                Connect GitHub
+                Connect
               </Pressable>
             ) : (
               <Chip tone="info">Live · {repos.length} repos</Chip>

@@ -3,6 +3,8 @@
  * Worker: read:user. Organiser: read:user + read:org + repo (list/import any of their repos).
  */
 
+import { encodeGithubOauthState } from "@/lib/github/oauth-state";
+
 export type GithubOAuthRole = "worker" | "organiser";
 
 export interface GithubOAuthConfig {
@@ -39,10 +41,13 @@ export function getGithubOAuthConfig(): GithubOAuthConfig {
 
 /**
  * Builds the GitHub authorize URL for Connect.
- * Inputs: role (stored in `state`). Outputs: URL string.
- * Errors: throws when OAuth is not configured.
+ * Inputs: role + optional connectModal (encoded in `state` as `role:connect`).
+ * Outputs: URL string. Errors: throws when OAuth is not configured.
  */
-export function buildGithubAuthorizeUrl(role: GithubOAuthRole): string {
+export function buildGithubAuthorizeUrl(
+  role: GithubOAuthRole,
+  options?: { connectModal?: boolean },
+): string {
   const cfg = getGithubOAuthConfig();
   if (!cfg.configured) {
     throw new Error("GitHub OAuth is not configured");
@@ -54,7 +59,10 @@ export function buildGithubAuthorizeUrl(role: GithubOAuthRole): string {
   url.searchParams.set("client_id", cfg.clientId);
   url.searchParams.set("redirect_uri", cfg.redirectUri);
   url.searchParams.set("scope", scopes.join(" "));
-  url.searchParams.set("state", role);
+  url.searchParams.set(
+    "state",
+    encodeGithubOauthState(role, Boolean(options?.connectModal)),
+  );
   return url.toString();
 }
 
