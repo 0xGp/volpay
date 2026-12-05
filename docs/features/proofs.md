@@ -28,7 +28,7 @@ Organiser mock-connects a GitHub org/repo (`MOCK_CONNECTED_GITHUB` in UI-first),
 
 ### Organiser validation debate (UI)
 
-Proof review (`/organiser/proofs/[id]`) shows a **gate summary**: hard facts pass/fail + AI pass/fail/unsure → “Gate passed” or “Gate held” with reason. Unsure → organiser approve/reject. Fail → cannot auto-approve. Payee shown as GitHub profile + **ENSv2** (`pay → …`), never personal ENS.
+Proof review (`/organiser/proofs/[id]`) is a client desk over the live session: receipt fields (not a raw JSON dump), hard-fact rows, AI checklist, sticky validation debate. Gate summary: hard facts + AI → passed/held. Unsure → organiser approve/reject. Fail → cannot auto-approve. Live `tsk_live_*` tasks resolve from session (tasks/proofs persisted in `localStorage`); open tasks without a receipt show **Awaiting signed proof**. Worker Submit registers the receipt into the same session so review unlocks. Payee shown as GitHub profile + **ENSv2** (`pay → …`), never personal ENS.
 
 Photo/link proofs stay organiser-review only (out of MVP AI checks).
 
@@ -38,13 +38,15 @@ Photo/link proofs stay organiser-review only (out of MVP AI checks).
 |---|---|
 | Mock types + fixtures (`MockGithubProofReceipt`, PR fixtures) | Present in `lib/mock/data.ts` |
 | Mock hard-fact + signature verify | Present in `lib/mock/verify-proof.ts` (+ `verify-proof.selftest.ts`) |
-| Worker submit UI | Dedicated **Submit** desk: sidebar → `/worker/submit` + `/worker/submit/[id]`. Two columns: **checklist** \| **multi-step sign proof receipt** (bound fields → PR+SHA → review & sign). Task detail keeps agent pipeline only. No URL paste. Submissions table + toasts on the submit page |
+| Worker submit UI | Dedicated **Submit** desk: sidebar → `/worker/submit` + `/worker/submit/[id]`. Two columns: **checklist** \| **multi-step sign proof receipt** (bound fields → PR+SHA → review & sign). Task detail is a **human** PR pipeline (enter PR # → auto merge SHA → save + organiser notify). No URL paste. Submissions table + toasts on the submit page |
 | Organiser create-task / proof review | Repo/issue + mock GitHub connect; review shows receipt JSON + live hard facts |
-| Production `lib/proofs` / live GitHub OAuth | Not wired — fixtures + mock EIP-712 for demo (SCOPE cut list #2) |
+| `lib/github` hard facts + PR/user REST | Wired — fixture by default; live when `GITHUB_TOKEN` set |
+| OAuth Connect + `/api/github/verify` + assign search API | Wired — OAuth when env set; mock Connect fallback; create-task search + submit verify call APIs |
+| Production `lib/proofs` persistence / Drizzle identity map | Pending (after GitHub gate → ENS) |
 
 - GitHub API / OAuth / PAT setup: [../research/06-github-org-bounty-proof/README.md](../research/06-github-org-bounty-proof/README.md)
 - Scope: see [../SCOPE.md](../SCOPE.md), [ADR 008](../decisions/008-github-security-bounty-proof.md), [ADR 004](../decisions/004-ai-verification-layers.md)
-- Module: `lib/proofs` (production); UI-first mock under `lib/mock/` (see [../reference/module-map.md](../reference/module-map.md))
-- Tests: `test/features/proofs.spec.md`; mock self-test `lib/mock/verify-proof.selftest.ts`
-- Status: UI-first receipt model in place; production domain modules pending
-- Evidence: `npx --yes tsx lib/mock/verify-proof.selftest.ts` → VERIFIED (11 checks), 2026-05-03
+- Module: `lib/github` (REST + hard facts); `lib/proofs` (persistence later); UI mock under `lib/mock/`
+- Tests: `test/features/proofs.spec.md`; `lib/mock/verify-proof.selftest.ts`; `lib/github/github.selftest.ts`
+- Status: GitHub vertical started — hard facts + API routes (fixture/live)
+- Evidence: `npx --yes tsx lib/github/github.selftest.ts` (fixture path)

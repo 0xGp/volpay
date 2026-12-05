@@ -7,9 +7,11 @@ Organiser creates a task with checklist, **proof type** (`signed_check_in` \| `g
 
 Not an open marketplace: worker is assigned at create (owner choice A). Open claim marketplace is parked — [../questions/open-questions.md](../questions/open-questions.md).
 
-**Phase 02 (UI mock + later live):** create-task requires **Import repo** (success shows repo name, then form unlocks). GitHub PR path: **search users** (dropdown: avatar + login) → exclusive org ENSv2 → toast notify now or when they Connect GitHub — [../phases/02-functionality-github-ens-assign.md](../phases/02-functionality-github-ens-assign.md). Check-in path still uses a manual ENS field.
+**Live (Postgres + GitHub):** **Save live task** creates the GitHub issue (`POST /api/github/issues`) then saves the task with `#N` (`POST /api/tasks`) — button shows a saving loader (issue → task). Shared board for organiser / worker / public. Worker Connect upserts `workers`. Import repo + **search users** → **auto payee** `{githubLogin}.{ENS_PARENT_NAME}`. Submit `POST /api/proofs` runs live hard facts — [../phases/02-functionality-github-ens-assign.md](../phases/02-functionality-github-ens-assign.md).
 
 **Session mock wire:** `lib/mock/session-store.ts` holds live tasks + pending assignment notifies. Organiser create → queues notify for `@tunde-dev` until worker **Connect GitHub** on `/worker` or settings → bell delivers assignment → worker can open the task and proceed. Seeded `data.ts` stays the baseline; session grows in the browser tab.
+
+**Live import (organiser OAuth):** after Connect on the organiser desk (scopes include `repo`), create-task loads `GET /api/github/repos` and lists repos they own / can access — not only the fixture `0xGp/volpay` pair. Without Connect, fixture repos + paste `owner/name` still work.
 
 GitHub proof for the task is a **signed structured receipt**, not a PR URL — [proofs.md](proofs.md).
 
@@ -19,7 +21,7 @@ GitHub proof for the task is a **signed structured receipt**, not a PR URL — [
 |---|---|---|---|
 | Public eye (guest) | `/board` | Anyone | Read-only board: task titles, GitHub profile avatars, ENSv2 payee line, bounties |
 | Organiser | `/organiser` | Owner | Connect GitHub org, assign ENSv2, review/validate proofs, fund, payouts |
-| Worker (dev desk) | `/worker` | Assigned ENS (`tunde.volpay.eth`) | Connect GitHub → notify → start agent → PR + sign SHA → **Payouts** table |
+| Worker (dev desk) | `/worker` | Assigned ENS (`tunde-dev.volpay.eth`) | Connect GitHub → notify → start agent → PR + sign SHA → **Payouts** table |
 
 ### Dashboard KPI row
 

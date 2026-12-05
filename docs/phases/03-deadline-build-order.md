@@ -1,8 +1,8 @@
 # Phase 03 — Deadline build order (Sun 6 Dec 2026)
 
-**Status:** Locked owner order — **do not start live backend until owner says go.**  
+**Status:** Locked owner order — **GitHub vertical live** (`lib/github` + OAuth + Postgres tasks/proofs/workers; boards share DB).  
 **Deadline:** SCOPE — submit target **Sun 15:00–16:00 WAT**; hard stop **18:00 WAT**.  
-**UI mock:** done for assign → Connect → notify. Next work follows this gate order.
+**UI mock:** done (merged PR #6). Live order below.
 
 ## Rule
 

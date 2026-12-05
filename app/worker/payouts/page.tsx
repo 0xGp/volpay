@@ -1,3 +1,5 @@
+"use client";
+
 import { PageEnter } from "@/components/motion/page-enter";
 import { PageHeader } from "@/components/ui/page-header";
 import { Chip } from "@/components/ui/chip";
@@ -9,11 +11,14 @@ import {
   MOCK_WORKER,
   MOCK_WORKER_WALLET,
 } from "@/lib/mock/data";
+import { useMockSession } from "@/lib/mock/session-store";
 
 /**
  * Worker payments-received table — ENSv2 payee only (not personal ENS).
  */
 export default function WorkerPayoutsPage() {
+  const session = useMockSession();
+  const githubLogin = session.workerGithub?.login ?? MOCK_WORKER.github.login;
   const rows = getPayoutsForWorker(MOCK_WORKER.ens);
   const allowed = rows.filter((p) => p.badge === "allowed").length;
   const waiting = rows.filter((p) => p.badge === "waiting").length;
@@ -24,7 +29,7 @@ export default function WorkerPayoutsPage() {
       <PageHeader
         eyebrow="Agent wallet"
         title="Payments received"
-        description={`Settlements to ${MOCK_WORKER.ens} (ENSv2). Profile @${MOCK_WORKER.github.login}${
+        description={`Settlements to ${MOCK_WORKER.ens} (ENSv2). Profile @${githubLogin}${
           MOCK_WORKER.personalEns ? ` · personal ${MOCK_WORKER.personalEns} is not the payee` : ""
         }.`}
         actions={
@@ -77,7 +82,7 @@ export default function WorkerPayoutsPage() {
                       {p.workerEns}
                     </p>
                     <p className="mt-0.5 text-[11px] text-ink-faint">
-                      @{MOCK_WORKER.github.login}
+                      @{githubLogin}
                     </p>
                   </Td>
                   <Td className="text-right font-semibold tabular-nums text-ink dark:text-white">

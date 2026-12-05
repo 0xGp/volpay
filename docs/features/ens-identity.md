@@ -12,7 +12,7 @@ ENSv2 on Sepolia: parent `volpay.eth`, worker subnames (`amaka.`, `tunde.`) and 
 
 Task **titles** differ per bounty; many tasks map to **one** assigned ENSv2 payee. Personal ENS never receives payout.
 
-**Phase 02:** exclusive **GitHub login ↔ org ENSv2** map when assigning (cannot reuse ENS for another GitHub user); search UI on create-task — [../phases/02-functionality-github-ens-assign.md](../phases/02-functionality-github-ens-assign.md).
+**Phase 02:** exclusive **GitHub login ↔ org ENSv2** map when assigning; payee is **auto** `{githubLogin}.{ENS_PARENT_NAME}` (read-only on create-task; cannot reuse ENS for another GitHub user) — [../phases/02-functionality-github-ens-assign.md](../phases/02-functionality-github-ens-assign.md).
 
 **MVP UI:** `getEnsProfile` / `profileLabelForEns` in `lib/mock/data.ts`. Live Sepolia later uses ENSIP-12 `avatar` on the ENSv2 name.
 

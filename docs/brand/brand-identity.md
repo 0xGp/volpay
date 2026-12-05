@@ -34,6 +34,8 @@ Volpay is a calm contributor payout desk: organisers assign ENSv2 workers, verif
 | File | Use |
 |---|---|
 | [`/public/brand/volpay-mark.svg`](../../public/brand/volpay-mark.svg) | App chrome (sidebar, landing) — preferred |
+| [`/public/brand/volpay-mark.png`](../../public/brand/volpay-mark.png) | Raster PNG 1024² (from SVG) |
+| [`/public/brand/volpay-mark-512.png`](../../public/brand/volpay-mark-512.png) | Raster PNG 512² |
 | [`/public/brand/volpay-logo-mark.jpg`](../../public/brand/volpay-logo-mark.jpg) | Docs / pitch raster |
 | [`components/brand/logo-mark.tsx`](../../components/brand/logo-mark.tsx) | React logo-only component |
 

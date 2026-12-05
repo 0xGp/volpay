@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { Pressable } from "@/components/motion/pressable";
+import { GithubSessionHydrate } from "@/components/layout/github-session-hydrate";
 import { NavAccount } from "@/components/layout/nav-account";
 import { LogoMark } from "@/components/brand/logo-mark";
 
@@ -95,6 +96,7 @@ export function AppShell({
 
   return (
     <div className="relative z-10 h-screen overflow-hidden bg-mist px-3 py-3 md:px-5 md:py-5">
+      <GithubSessionHydrate />
       <div className="mx-auto flex h-full max-w-[1480px] overflow-hidden border border-mist-line bg-white dark:border-white/10 dark:bg-[#0f172a]">
         {/* Sidebar stays put while the main column scrolls under the white bar */}
         <aside className="hidden h-full w-[236px] shrink-0 flex-col overflow-hidden border-r border-mist-line bg-white dark:border-white/10 dark:bg-[#0f172a] md:flex">

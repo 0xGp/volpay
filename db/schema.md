@@ -10,6 +10,7 @@
 | payouts | id, task_id (unique), to_address, amount, path (one-signature / review), tx_hash, status |
 | agents | id, ens_name, role |
 | audit_log | id, event_type, details (json), created_at |
+| desk_notifications | id, audience (organiser\|worker), kind, title, body, task_id, read, created_at |
 
 Rules: `payouts.task_id` unique → no double pay. `payouts.status = paid` only after confirmed tx.
 
