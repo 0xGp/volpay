@@ -13,7 +13,8 @@ export function useLiveTasks(pollMs = 0) {
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState<"live" | "unavailable">("unavailable");
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (opts?: { showLoading?: boolean }) => {
+    if (opts?.showLoading) setLoading(true);
     try {
       const res = await fetch("/api/tasks", { cache: "no-store" });
       const data = (await res.json()) as {

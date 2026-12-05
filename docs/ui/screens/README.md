@@ -5,8 +5,8 @@ Mock UI routes (Next.js App Router). Data: `lib/mock/data.ts`.
 | Screen | Who | Route | Shows |
 |---|---|---|---|
 | Landing | Anyone | `/` | Role chooser Organiser / Worker |
-| Task board | Organiser | `/organiser` | Tasks, bounty, proof type, worker ENS, status |
-| Create task | Organiser | `/organiser/tasks/new` | **Import repo** first → form opens with **bold repo name** at the top. GitHub PR path: debounced user search opens dropdown with skeleton → avatar + name rows → exclusive ENSv2 map + issue chips |
+| Task board | Organiser | `/organiser` | Live board (tasks, bounty, ENS, status); skeleton while loading/refreshing after create; merges optimistic new task |
+| Create task | Organiser | `/organiser/tasks/new` | **Import repo** first → form opens with **bold repo name** at the top. GitHub PR path: debounced user search opens dropdown with skeleton → avatar + name rows → exclusive ENSv2 map. **Save live task** shows Saving… then routes to `/organiser` (board skeleton + optimistic pin) |
 | Proof review | Organiser | `/organiser/proofs/[id]` | Session-aware: receipt field grid + hard facts + AI + sticky debate / Approve·Reject; awaiting state when no receipt yet |
 | Wallet (fund) | Organiser | `/organiser/fund` | Sidebar **Wallet**; **2 columns** — Uniswap fund \| why Bloxchain. Simulate opens blurred modal (ETH↔USDC motion) then success toast. **View payouts (allow / block)** is a button |
 | Payouts | Organiser | `/organiser/payouts` | Allowed / blocked / waiting |

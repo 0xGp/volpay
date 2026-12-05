@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { FolderGit2, Search } from "lucide-react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
@@ -16,8 +17,10 @@ import {
 import { getOrgEnsParent } from "@/lib/github/org-ens";
 import type { GithubRepoHit } from "@/lib/github/repos";
 import type { GithubUserHit } from "@/lib/github/users";
+import { stashOptimisticTask } from "@/lib/live/optimistic-task";
 import {
   type MockGithubAssignableUser,
+  type MockTask,
   type ProofType,
 } from "@/lib/mock/data";
 import { useMockSession } from "@/lib/mock/session-store";
@@ -42,6 +45,7 @@ const USER_SEARCH_DEBOUNCE_MS = 300;
  * Create-task mock: Import repo → then form with GitHub user search → exclusive ENSv2.
  */
 export default function CreateTaskPage() {
+  const router = useRouter();
   const { toasts, notify } = useToasts();
   const { openConnect } = useConnectIdentity();
   const session = useMockSession();
@@ -556,7 +560,7 @@ export default function CreateTaskPage() {
                     }),
                   });
                   const data = (await res.json()) as {
-                    task?: { id: string };
+                    task?: MockTask;
                     error?: string;
                   };
                   if (!res.ok) {
@@ -564,10 +568,12 @@ export default function CreateTaskPage() {
                     return;
                   }
                   setSaved(true);
+                  if (data.task) stashOptimisticTask(data.task);
                   notify(
                     "success",
-                    `Live task ${data.task?.id ?? ""} · ${issueRef} · @${assignee.login} → ${assignee.workerEns}`,
+                    `Saved · ${issueRef} · @${assignee.login} → board`,
                   );
+                  router.push("/organiser");
                   return;
                 }
 
@@ -584,7 +590,7 @@ export default function CreateTaskPage() {
                   }),
                 });
                 const data = (await res.json()) as {
-                  task?: { id: string };
+                  task?: MockTask;
                   error?: string;
                 };
                 if (!res.ok) {
@@ -592,10 +598,12 @@ export default function CreateTaskPage() {
                   return;
                 }
                 setSaved(true);
+                if (data.task) stashOptimisticTask(data.task);
                 notify(
                   "success",
-                  `Live check-in ${data.task?.id ?? ""} · pay → ${manualEns}`,
+                  `Saved check-in · pay → ${manualEns} → board`,
                 );
+                router.push("/organiser");
               } catch {
                 notify("error", "Could not reach live task API");
               } finally {
