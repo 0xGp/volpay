@@ -149,6 +149,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar |
 | [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: padded dialogs, blur scrim, pop-in, dismiss on move |
 | [`components/brand/logo-mark.tsx`](../../components/brand/logo-mark.tsx) | Logo mark only (no wordmark) |
+| [`components/brand/usdc-mark.tsx`](../../components/brand/usdc-mark.tsx) | MockUSDC mark on the organiser wallet |
+| [`components/ui/swap-modal.tsx`](../../components/ui/swap-modal.tsx) | Blurred Uniswap swap modal on the wallet page |
 | [`public/brand/volpay-mark.svg`](../../public/brand/volpay-mark.svg) | Primary logo SVG |
 | [`public/brand/volpay-logo-mark.jpg`](../../public/brand/volpay-logo-mark.jpg) | Raster logo for docs/pitch |
 | [`docs/brand/brand-identity.md`](../brand/brand-identity.md) | Volpay visual identity brief |
