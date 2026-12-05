@@ -138,34 +138,49 @@ export function hasBrowserWallet(): boolean {
 }
 
 /**
- * Persists the connected wallet address for this browser tab session.
+ * Persists the connected wallet across visits (localStorage).
+ * Source of truth for payout is still Postgres via /api/identity/link.
  * Inputs: connected wallet. Output: none. Errors: none.
  */
 export function rememberWalletSession(wallet: ConnectedWallet): void {
   if (typeof window === "undefined") return;
+  const payload = JSON.stringify(wallet);
   try {
-    window.sessionStorage.setItem(WALLET_STORAGE_KEY, JSON.stringify(wallet));
+    window.localStorage.setItem(WALLET_STORAGE_KEY, payload);
   } catch {
-    // private mode
+    // private mode / quota
+  }
+  try {
+    // Drop legacy session-only copy so we do not read a stale tab wallet.
+    window.sessionStorage.removeItem(WALLET_STORAGE_KEY);
+  } catch {
+    // ignore
   }
 }
 
 /**
- * Reads the remembered wallet for this tab, if any.
+ * Reads the remembered wallet (localStorage, then legacy sessionStorage).
  * Inputs: none. Output: wallet or null. Errors: none.
  */
 export function readWalletSession(): ConnectedWallet | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.sessionStorage.getItem(WALLET_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(WALLET_STORAGE_KEY) ??
+      window.sessionStorage.getItem(WALLET_STORAGE_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw) as Partial<ConnectedWallet>;
     const address = data.address?.trim().toLowerCase();
     if (!address || !/^0x[0-9a-f]{40}$/.test(address)) return null;
-    return {
+    const wallet = {
       address,
       chainId: typeof data.chainId === "number" ? data.chainId : null,
     };
+    // Migrate legacy sessionStorage → localStorage once.
+    if (!window.localStorage.getItem(WALLET_STORAGE_KEY)) {
+      rememberWalletSession(wallet);
+    }
+    return wallet;
   } catch {
     return null;
   }
@@ -177,6 +192,11 @@ export function readWalletSession(): ConnectedWallet | null {
  */
 export function clearWalletSession(): void {
   if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(WALLET_STORAGE_KEY);
+  } catch {
+    // private mode
+  }
   try {
     window.sessionStorage.removeItem(WALLET_STORAGE_KEY);
   } catch {
