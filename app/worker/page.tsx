@@ -91,15 +91,7 @@ export default function WorkerTasksPage() {
     };
   }, [githubConnected, githubLogin]);
 
-  const tasks = useMemo(() => {
-    if (liveTasks.length > 0) return liveTasks;
-    return session.tasks.filter(
-      (t) =>
-        t.proofType === "github_security_pr" &&
-        (t.workerEns.toLowerCase() === payeeEns.toLowerCase() ||
-          t.workerEns === MOCK_WORKER.ens),
-    );
-  }, [liveTasks, session.tasks, payeeEns]);
+  const tasks = liveTasks;
   const awaiting = tasks.filter((t) => t.agentPhase === "awaiting_start").length;
   const inFlight = tasks.filter(
     (t) =>

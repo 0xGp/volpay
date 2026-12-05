@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Chip } from "@/components/ui/chip";
 import { DataTableShell, Td, Th, Tr } from "@/components/ui/data-table";
 import { PayoutBadgePill } from "@/components/ui/status-badge";
-import { getTask, mockPayouts, profileLabelForEns, type MockPayout } from "@/lib/mock/data";
+import { profileLabelForEns, type MockPayout } from "@/lib/mock/data";
 
 /**
  * Clean payouts table with status pills and allowlist outcomes.
@@ -32,7 +32,7 @@ export default function PayoutsPage() {
     };
   }, []);
 
-  const rows = [...live, ...mockPayouts.filter((row) => !live.some((item) => item.taskId === row.taskId))];
+  const rows = live.length > 0 ? live : [];
   const allowed = rows.filter((p) => p.badge === "allowed").length;
   const blocked = rows.filter((p) => p.badge === "blocked").length;
   const waiting = rows.filter((p) => p.badge === "waiting").length;
@@ -51,7 +51,13 @@ export default function PayoutsPage() {
         }
       />
 
-      <DataTableShell footer={`${rows.length} payout rows · Bloxchain allowlist enforced`}>
+      <DataTableShell
+        footer={
+          rows.length === 0
+            ? "No live payouts yet · request one from proof review"
+            : `${rows.length} payout rows · Bloxchain allowlist enforced`
+        }
+      >
         <thead>
           <tr>
             <Th>Task</Th>
@@ -63,15 +69,12 @@ export default function PayoutsPage() {
         </thead>
         <tbody>
           {rows.map((p) => {
-            const task = getTask(p.taskId);
             const shortTx = p.txHash ? `${p.txHash.slice(0, 10)}…${p.txHash.slice(-6)}` : null;
             return (
               <Tr key={p.id}>
                 <Td>
-                  <p className="font-medium text-ink dark:text-white">
-                    {task?.title ?? p.taskId}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-ink-mute">{p.taskId}</p>
+                  <p className="font-medium text-ink dark:text-white">{p.taskId}</p>
+                  <p className="mt-0.5 font-mono text-[11px] text-ink-mute">live payout</p>
                 </Td>
                 <Td>
                   <p className="text-[13px] font-medium text-ink dark:text-white">
