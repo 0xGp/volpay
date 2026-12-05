@@ -13,7 +13,7 @@ flowchart TB
   ROOT --> DOCS[docs/]
 
   APP --> APPS["(organiser)/   (worker)/   api/"]
-  LIB --> LIBS["tasks  proofs  verification  payouts  workers  organisers  agents  audit-log  health  observability"]
+  LIB --> LIBS["tasks  proofs  verification  payouts  swaps  workers  organisers  agents  audit-log  health  observability"]
   DB --> DBS["schema.md   migrations/"]
   BC --> BCS["ens/   particlecs-bloxchain/   contracts/   deployments/"]
   AGT --> AGTS["supervisor   organiser   proof-verifier   payout"]

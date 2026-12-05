@@ -10,7 +10,7 @@ Source: https://inspora.design (shared by @neropursue, https://x.com/neropursue/
 ## References
 | Link | What to borrow |
 |---|---|
-| | |
+| Owner-provided dashboard refs (Dec 2026) | Soft mist canvas, rounded white panels, pastel KPI tiles, labeled sidebar, gentle shadows |
 
 ## UX words from the "12 words" post to apply
 - Progressive disclosure: show basics first (task, status), hide details (raw proof, signed request) behind "Show more".

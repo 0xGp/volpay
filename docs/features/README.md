@@ -8,6 +8,7 @@ One doc per feature.
 | Proof submission | [proofs.md](proofs.md) |
 | Verification | [verification.md](verification.md) |
 | Payouts | [payouts.md](payouts.md) |
+| Swaps (Uniswap treasury fund) | [swaps.md](swaps.md) |
 | ENS identity | [ens-identity.md](ens-identity.md) |
 | Audit log | [audit-log.md](audit-log.md) |
 

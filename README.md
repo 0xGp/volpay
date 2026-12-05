@@ -2,7 +2,8 @@
 
 > An AI payout agent that pays event volunteers, DAO contributors, and developers on assigned security/bug-bounty tasks — only after checking proof, and only through a ParticleCS (Bloxchain) governed account that can only pay listed workers.
 
-**Repo:** [https://github.com/0xGp/volpay](https://github.com/0xGp/volpay)
+**Repo:** [https://github.com/0xGp/volpay](https://github.com/0xGp/volpay)  
+**Partner prizes:** ENS + ParticleCS + Uniswap (Uniswap = treasury fund only; see [ADR 009](docs/decisions/009-uniswap-treasury-fund.md)).
 
 **Status:** folder architecture only. No app code yet. ETHGlobal Agentic Markets, due **Sun 6 Dec 2026, 18:00 WAT**.
 
@@ -44,8 +45,8 @@
 
 ## Core loop (short)
 
-1. Organiser posts a task with a checklist and a fixed bounty, assigned to a worker's ENS name (e.g. `amaka.volpay.eth`).
-2. Worker submits proof: a signed check-in code **or** a merged GitHub security/bug-bounty PR (photos/links → organiser review only).
-3. Code checks hard facts, then the AI proof-verifier checks the checklist.
+1. Organiser mock-connects a GitHub repo, posts a task with checklist + fixed bounty, assigned to a worker's ENS name (e.g. `amaka.volpay.eth` or `tunde.volpay.eth`).
+2. Worker submits proof: a signed check-in code **or** a **signed structured GitHub proof receipt** (repo, PR #, merge SHA, issue, worker ENS, task id) — a PR URL alone is not proof (photos/links → organiser review only).
+3. Code checks hard facts, then the AI proof-verifier checks the checklist (GitHub: on the merge commit).
 4. Small + hard-proof + listed worker: the payout agent signs a payout request.
 5. The Bloxchain account pays the listed worker, reverts for an unknown payee, or holds big payouts for the organiser.
