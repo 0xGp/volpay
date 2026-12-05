@@ -5,7 +5,7 @@ import { MOCK_ORGANISER } from "@/lib/mock/data";
 const nav = [
   { href: "/organiser", label: "Task board" },
   { href: "/organiser/tasks/new", label: "Create task" },
-  { href: "/organiser/fund", label: "Fund treasury" },
+  { href: "/organiser/fund", label: "Wallet" },
   { href: "/organiser/payouts", label: "Payouts" },
   { href: "/organiser/ens", label: "ENS lookup" },
   { href: "/organiser/audit", label: "Audit log" },
