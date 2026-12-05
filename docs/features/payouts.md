@@ -20,7 +20,7 @@ The payout agent is gated by six levels (roles → allowlists → execution path
 
 | Role | Route | Shows |
 |---|---|---|
-| Organiser | `/organiser/payouts` | All treasury payouts (allowed / waiting / blocked) |
+| Organiser | `/organiser/payouts` | All treasury payouts (allowed / waiting / blocked). Wallet (`/organiser/fund`) opens this with a **View payouts (allow / block)** button |
 | Worker | `/worker/payouts` | Payments **received** for their ENSv2 payee only |
 
 - Scope: see [../SCOPE.md](../SCOPE.md)
