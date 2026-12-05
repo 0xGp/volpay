@@ -12,8 +12,8 @@ sequenceDiagram
   participant REL as Relay (Broadcaster)
   participant ACC as Bloxchain account (Sepolia)
 
-  Org->>App: post task (checklist, bounty, proof type, worker ENS name)
-  W->>App: submit proof (check-in code or merged GitHub PR URL)
+  Org->>App: post task (checklist, bounty, proof type, worker ENS; GitHub repo/issue if bounty)
+  W->>App: submit proof (check-in code or signed GitHub proof receipt)
   App->>App: hard fact checks
   App->>PV: proof + checklist + facts
   PV-->>App: PASS / FAIL / UNSURE + reasons

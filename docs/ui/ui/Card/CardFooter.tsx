@@ -1,0 +1,1 @@
+export const CardFooter = () => <div>Footer</div>;

@@ -12,3 +12,5 @@ If an AI agent approves proofs, how does anyone know the approval is right?
 
 ## Answer to the hard question
 Three layers: hard facts by code → AI checklist with reasons and "unsure" option → on-chain money rules (listed payees, requester-only agent, review for big payouts). The worst case of a wrong AI yes is a small payout to a listed worker, visible in the audit log.
+
+OpenAI wiring (API, Structured Outputs, env, verify-vs-solve): [07-openai-proof-verifier](../07-openai-proof-verifier/README.md).

@@ -14,5 +14,7 @@
 | Organiser | Owner of the event/DAO treasury; posts tasks, reviews when needed |
 | Task | Assigned work unit with checklist, bounty, proof type, worker ENS (not an open job posting) |
 | signed_check_in | Proof type: desk-lead EIP-712 check-in code (event volunteer path) |
-| github_security_pr | Proof type: merged GitHub PR for an assigned security / bug-bounty task (developer path) |
+| github_security_pr | Proof type: assigned security / bug-bounty task; worker submits a **signed structured proof receipt** (not a PR URL) bound to a merged PR |
+| Proof receipt | Structured claim: repo, prNumber, mergeCommitSha, issue, workerEns, taskId + EIP-712-style signature |
+| Treasury fund swap | Uniswap Sepolia convert into payout token held by the Bloxchain account; does not select the worker payee |
 

@@ -1,8 +1,12 @@
 # Test spec: ens
 
-Worker ENS name resolves to payout address; no hard-coded addresses.
+Worker ENSv2 resolves to payout address; GitHub is profile; personal ENS is display-only.
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| ENS-1 | (to fill) | | |
+| ENS-1 | Mock ENS records for `amaka.`, `tunde.`, `payout.` | `getEnsProfile(name)` is called | Returns address, avatar, optional `githubLogin` / `personalEns` |
+| ENS-2 | A task card for an assigned worker | The board renders | Shows `@github` + avatar and `pay → {ensv2}` |
+| ENS-3 | Organiser ENS lookup for `tunde.volpay.eth` | User selects the name | GitHub profile, personal ENS (display), ENSv2 address |
+| ENS-4 | Task assigned to `tunde.volpay.eth` with personal `tunde.eth` | Payout is requested | Payee is ENSv2 only — personal ENS never used |
 
+Self-test: `npx --yes tsx lib/mock/ens-profile.selftest.ts`

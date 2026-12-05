@@ -8,7 +8,7 @@ ParticleCS prize: build with latest `@bloxchain/contracts` and `@bloxchain/sdk` 
 ## Decision
 - Use one **BasicAccount** on Sepolia (Sepolia is officially supported) as the event/DAO treasury.
 - Roles: Owner = organiser; Broadcaster = relay; Recovery = backup; custom **AGENT_REQUESTER** = payout agent (Request step only).
-- Allowlist: worker payout addresses only. Empty list = nothing allowed.
+- Allowlist: worker payout addresses; plus Uniswap router / spend targets for treasury fund swaps ([ADR 009](009-uniswap-treasury-fund.md)). Empty payee list = no worker payouts allowed.
 - Small routine payouts: **One signature** path. Big/unusual: review-before-settle path approved by organiser.
 - No custom account extension for MVP ("Extending an Account contract is optional and not required to win").
 

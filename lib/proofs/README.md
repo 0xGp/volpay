@@ -1,4 +1,6 @@
 # lib/proofs
-Receive proof submissions (signed check-in code, photo/link, PR link). Store payload hash to detect reuse.
+Receive proof submissions (signed check-in code, photo/link, **signed GitHub proof receipt**). Store payload/receipt hash to detect reuse.
 
-Planned (no code yet): `proofs.ts` for functions and Drizzle queries. Doc comments on every function.
+UI-first mock path lives in `lib/mock/data.ts` + `lib/mock/verify-proof.ts` (structured receipt, not PR URL).
+
+Planned: `proofs.ts` for functions and Drizzle queries. Doc comments on every function.
