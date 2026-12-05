@@ -35,6 +35,8 @@ One **Connect** button (navbar, board, settings, create-task) opens a multi-step
 
 **Worker profile chrome** — navbar, settings, and desk profile show **truncated connected wallet** (`0x1234…abcd`) only. They do **not** show `{login}.volpay.eth`. Org payee ENS stays an assign/pay-time label for the organiser.
 
+**Worker wallet popover** — avatar panel shows **live** Sepolia address + ETH (+ payout token when `NEXT_PUBLIC_PAYOUT_TOKEN_ADDRESS` is set) via `GET /api/wallet/balance`. Actions are one row, two columns: **Open wallet** (Sepolia explorer) | **Log out**. No “Payments received” button.
+
 **Session reset** — Log out calls `DELETE /api/identity/link` (DB row + GitHub cookie + wallet session). `/api/workers/me` no longer upserts identity on poll, so a cleared session stays cleared until Connect again.
 
 **On-chain** — `/api/ens/resolve` uses `SEPOLIA_RPC_URL` + viem. Create-task assign first checks whether `{login}.{parent}` already resolves: if yes → **On-chain · active** (no rewrite). If unresolved, organiser signs Permissioned Resolver `setAddress` to the **worker’s linked wallet**. If the worker has not linked a wallet yet and the name is unset, assign stays idle with retry (**Resolve on-chain**) — not a failed write.
