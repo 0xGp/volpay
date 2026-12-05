@@ -423,3 +423,25 @@ export function disconnectWorkerGithub(): void {
   workerGithub = null;
   emit();
 }
+
+/**
+ * Clears organiser GitHub chrome after logout.
+ * Inputs: none. Output: none. Errors: none.
+ */
+export function disconnectOrganiserGithub(): void {
+  organiserGithubConnected = false;
+  organiserGithub = null;
+  emit();
+}
+
+/**
+ * Clears GitHub chrome for the active desk role.
+ * Inputs: worker or organiser. Output: none. Errors: none.
+ */
+export function disconnectGithub(role: "worker" | "organiser"): void {
+  if (role === "worker") {
+    disconnectWorkerGithub();
+    return;
+  }
+  disconnectOrganiserGithub();
+}

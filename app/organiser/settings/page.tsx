@@ -14,7 +14,12 @@ import {
   startGithubOAuthOrMock,
 } from "@/lib/github/connect-client";
 import { connectOrganiserGithub } from "@/lib/mock/session-store";
-import { connectBrowserWallet, hasBrowserWallet } from "@/lib/wallet/connect-client";
+import {
+  clearWalletSession,
+  connectBrowserWallet,
+  hasBrowserWallet,
+  readWalletSession,
+} from "@/lib/wallet/connect-client";
 import type { LinkedIdentity } from "@/lib/workers/workers";
 
 type IdentityStep = "connect_github" | "connect_wallet" | "linked";
@@ -47,6 +52,7 @@ export default function OrganiserSettingsPage() {
 
   const reload = useCallback(async () => {
     try {
+      const remembered = readWalletSession();
       const res = await fetch("/api/identity/link", { cache: "no-store" });
       const data = (await res.json()) as IdentityResponse;
       if (!res.ok) {
@@ -56,7 +62,14 @@ export default function OrganiserSettingsPage() {
       setGithub(data.github ?? null);
       setIdentity(data.identity ?? null);
       setStep(data.step ?? "connect_github");
-      if (data.identity?.payoutAddress) {
+      if (!data.github) {
+        clearWalletSession();
+        setWalletPreview(null);
+        setChainId(null);
+      } else if (remembered) {
+        setWalletPreview(remembered.address);
+        setChainId(remembered.chainId);
+      } else if (data.identity?.payoutAddress) {
         setWalletPreview(data.identity.payoutAddress);
       }
     } catch {

@@ -8,6 +8,7 @@ import {
   Bot,
   Coins,
   GitBranch,
+  LogOut,
   ShieldCheck,
   UserPlus,
   UserRound,
@@ -24,8 +25,9 @@ import {
   type MockNotification,
   type NotificationKind,
 } from "@/lib/mock/data";
-import { useMockSession } from "@/lib/mock/session-store";
+import { disconnectGithub, useMockSession } from "@/lib/mock/session-store";
 import { useLiveNotifications } from "@/lib/live/use-live-notifications";
+import { clearWalletSession, readWalletSession } from "@/lib/wallet/connect-client";
 
 type Panel = "none" | "wallet" | "notifications";
 
@@ -95,6 +97,8 @@ export function NavAccount({
   const profile = getEnsProfile(ens);
   const [panel, setPanel] = useState<Panel>("none");
   const [walletNote, setWalletNote] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [sessionWallet, setSessionWallet] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
@@ -130,6 +134,35 @@ export function NavAccount({
       : sessionNotes;
 
   const unread = notes.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    setSessionWallet(readWalletSession()?.address ?? null);
+  }, [panel]);
+
+  /**
+   * Clears GitHub cookie + chrome and the remembered wallet session.
+   * Inputs: none. Output: none. Errors: toast via walletNote.
+   */
+  async function onLogout(): Promise<void> {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/github/me", { method: "DELETE" });
+      if (role === "Worker") {
+        disconnectGithub("worker");
+      } else if (role === "Organiser") {
+        disconnectGithub("organiser");
+      }
+      clearWalletSession();
+      setSessionWallet(null);
+      setWalletNote("Logged out — GitHub and wallet disconnected");
+      setPanel("none");
+      window.location.assign(role === "Worker" ? "/worker/settings" : "/organiser/settings");
+    } catch {
+      setWalletNote("Logout failed — try again");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 
   const wallet = role === "Worker" ? MOCK_WORKER_WALLET : null;
   const connectedGithub =
@@ -449,6 +482,11 @@ export function NavAccount({
                     Org GitHub connected. Use Wallet to fund via Uniswap. Worker payees resolve via
                     ENSv2 only.
                   </p>
+                  {sessionWallet ? (
+                    <p className="mt-3 break-all font-mono text-[11px] text-ink-faint">
+                      wallet {sessionWallet}
+                    </p>
+                  ) : null}
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <Link
                       href="/organiser/fund"
@@ -469,6 +507,21 @@ export function NavAccount({
                   </div>
                 </div>
               )}
+
+              <div className="border-t border-mist-line px-5 py-3">
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-center gap-2 rounded-card border border-mist-line bg-white px-3 py-2.5 text-[13px] font-semibold text-[#C5221F] transition hover:bg-[#FFF1EF] disabled:opacity-50"
+                  disabled={loggingOut}
+                  onClick={() => void onLogout()}
+                >
+                  <LogOut className="h-4 w-4" strokeWidth={1.75} />
+                  {loggingOut ? "Logging out…" : "Log out"}
+                </button>
+                <p className="mt-2 text-center text-[11px] text-ink-faint">
+                  Disconnects GitHub and this browser wallet session
+                </p>
+              </div>
             </div>
           </div>
         ) : null}
