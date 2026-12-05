@@ -47,6 +47,12 @@ export {
   type GithubOAuthUser,
 } from "@/lib/github/oauth";
 export {
+  buildGithubOauthReturnPath,
+  encodeGithubOauthState,
+  parseGithubOauthState,
+  type ParsedGithubOauthState,
+} from "@/lib/github/oauth-state";
+export {
   listFixtureImportRepos,
   listReposForAccessToken,
   type GithubRepoHit,

@@ -176,8 +176,13 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/github/index.ts`](../../lib/github/index.ts) | GitHub domain exports |
 | [`lib/github/github.selftest.ts`](../../lib/github/github.selftest.ts) | Self-test for fixture hard facts + issue parse |
 | [`lib/github/oauth.ts`](../../lib/github/oauth.ts) | OAuth App authorize + code exchange + /user |
+| [`lib/github/oauth-state.ts`](../../lib/github/oauth-state.ts) | OAuth `state` encode/decode + Connect modal return path |
+| [`lib/github/oauth-state.selftest.ts`](../../lib/github/oauth-state.selftest.ts) | Self-test for Connect modal OAuth state |
 | [`lib/github/session.ts`](../../lib/github/session.ts) | httpOnly Connect cookie (login + role, no token) |
 | [`lib/github/connect-client.ts`](../../lib/github/connect-client.ts) | Browser OAuth-or-mock Connect helpers |
+| [`components/identity/connect-identity-context.tsx`](../../components/identity/connect-identity-context.tsx) | Open/close Connect modal; OAuth `?connect=1` reopen |
+| [`components/identity/connect-identity-modal.tsx`](../../components/identity/connect-identity-modal.tsx) | GitHub → viem wallet → link → done modal |
+| [`components/identity/connect-identity-root.tsx`](../../components/identity/connect-identity-root.tsx) | Desk wrapper: provider + Connect modal |
 | [`lib/github/assign-map.ts`](../../lib/github/assign-map.ts) | GitHub login → auto org ENSv2 map for assign UI |
 | [`lib/github/org-ens.ts`](../../lib/github/org-ens.ts) | Org parent + `{githubLogin}.{parent}` payee helper |
 | [`lib/github/urls.ts`](../../lib/github/urls.ts) | Repo / issue / compare / PR deep links |
