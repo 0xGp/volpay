@@ -19,7 +19,8 @@ Creating a task requires checklist, proof type, bounty and worker ENSv2 name.
 | TASKS-6c | Worker finishes Connect | GitHub OAuth returns into modal | Next step is **Connect wallet** → Save payout wallet; address stored in DB + localStorage |
 | TASKS-6d | Worker already linked payout | Opens Connect again | Modal lands on **done** / desk shows **Payout wallet saved** — no wallet re-prompt |
 | TASKS-7 | Navbar avatar | Worker clicks avatar | Wallet popover shows USDC mark, balance, **Send** control, ENSv2 payee, GitHub profile. The page behind blurs. Moving onto the blur or clicking it closes the popover and the page is sharp again |
-| TASKS-14 | Organiser opens the top-right profile | The identity panel is open | **Open Wallet** and **Payouts** sit side by side in two columns, not stacked |
+| TASKS-14 | Organiser opens the top-right profile | The identity panel is open | **Open Wallet** and **Log out** sit side by side in two columns, not stacked |
+| TASKS-15 | Worker opens the top-right profile | Wallet panel is open with a linked payout address | Live address + ETH (+ token) show; **Open wallet** \| **Log out** in one two-column row; no Payments received button |
 | TASKS-12 | Worker wallet Send | Worker enters amount + ENS and confirms Send | Balance decreases (mock); success feedback; over-balance or empty fields show an error |
 | TASKS-12 | Notification bell | Worker or organiser opens notifications | The list is padded, the page behind blurs, and the panel pops out. Moving onto the blur closes it |
 | TASKS-8 | Worker opens `/worker/payouts` | They view payments received | Table lists rows for their ENSv2 with allow/wait/block |
