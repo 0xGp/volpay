@@ -11,6 +11,8 @@ import { Masonry, MasonryPin } from "@/components/ui/masonry";
 import { StatCard } from "@/components/ui/stat-card";
 import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard, IconPayout, IconTasks } from "@/components/ui/icons";
+import { WalletSend } from "@/components/ui/wallet-send";
+import { ToastViewport, useToasts } from "@/components/ui/toast";
 import {
   getEnsProfile,
   getGithubTasksForWorker,
@@ -35,6 +37,7 @@ const phaseLabel: Record<AgentWorkPhase, string> = {
  */
 export default function WorkerTasksPage() {
   const [githubConnected, setGithubConnected] = useState(MOCK_WORKER.github.connected);
+  const { toasts, notify } = useToasts();
   const tasks = getGithubTasksForWorker(MOCK_WORKER.ens);
   const profile = getEnsProfile(MOCK_WORKER.ens);
   const awaiting = tasks.filter((t) => t.agentPhase === "awaiting_start").length;
@@ -49,6 +52,7 @@ export default function WorkerTasksPage() {
 
   return (
     <PageEnter className="space-y-6">
+      <ToastViewport toasts={toasts} />
       <PageHeader
         eyebrow="Dev desk"
         title="GitHub bounty flow"
@@ -136,15 +140,18 @@ export default function WorkerTasksPage() {
         </MasonryPin>
 
         <MasonryPin>
-          <section className="surface p-4">
+          <section className="surface space-y-3 p-4">
             <p className="label-caps">Wallet</p>
-            <p className="mt-1 font-display text-title font-semibold tabular-nums text-ink dark:text-white">
-              ${MOCK_WORKER_WALLET.balanceUsd}
-            </p>
-            <p className="mt-1 text-[12px] text-ink-mute">{MOCK_WORKER_WALLET.tokenLabel}</p>
+            <WalletSend
+              compact
+              balanceUsd={MOCK_WORKER_WALLET.balanceUsd}
+              tokenLabel={MOCK_WORKER_WALLET.tokenLabel}
+              onError={(message) => notify("error", message)}
+              onSuccess={(message) => notify("success", message)}
+            />
             <Link
               href="/worker/payouts"
-              className="mt-3 inline-block text-[12px] font-semibold text-sky-deep dark:text-sky-soft"
+              className="inline-block text-[12px] font-semibold text-sky-deep dark:text-sky-soft"
             >
               Payments table →
             </Link>
@@ -174,7 +181,13 @@ export default function WorkerTasksPage() {
                 <div className="border border-mist-line bg-white dark:border-white/10 dark:bg-[#111827]">
                   <TaskCard
                     task={task}
-                    href={`/worker/tasks/${task.id}`}
+                    href={
+                      phase === "pr_ready" ||
+                      phase === "proof_submitted" ||
+                      phase === "paid"
+                        ? `/worker/submit/${task.id}`
+                        : `/worker/tasks/${task.id}`
+                    }
                     actionLabel={action}
                     className="border-0 bg-transparent dark:bg-transparent"
                   />

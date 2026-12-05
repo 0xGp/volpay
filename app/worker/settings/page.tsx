@@ -6,6 +6,8 @@ import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip, PillLink } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/page-header";
+import { ToastViewport, useToasts } from "@/components/ui/toast";
+import { WalletSend } from "@/components/ui/wallet-send";
 import { useTheme } from "@/components/theme/theme-provider";
 import { getEnsProfile, MOCK_WORKER, MOCK_WORKER_WALLET } from "@/lib/mock/data";
 
@@ -18,11 +20,13 @@ import { getEnsProfile, MOCK_WORKER, MOCK_WORKER_WALLET } from "@/lib/mock/data"
  */
 export default function WorkerSettingsPage() {
   const { theme, setTheme } = useTheme();
+  const { toasts, notify } = useToasts();
   const [githubConnected, setGithubConnected] = useState(MOCK_WORKER.github.connected);
   const profile = getEnsProfile(MOCK_WORKER.ens);
 
   return (
     <PageEnter className="space-y-6">
+      <ToastViewport toasts={toasts} />
       <PageHeader
         eyebrow="Dev desk"
         title="Settings"
@@ -78,12 +82,12 @@ export default function WorkerSettingsPage() {
             <h2 className="font-display text-title font-semibold text-ink dark:text-white">
               Agent wallet
             </h2>
-            <p className="font-display text-h2 font-semibold tabular-nums text-ink dark:text-white">
-              ${MOCK_WORKER_WALLET.balanceUsd.toFixed(2)}{" "}
-              <span className="text-body font-normal text-ink-mute">
-                {MOCK_WORKER_WALLET.tokenLabel}
-              </span>
-            </p>
+            <WalletSend
+              balanceUsd={MOCK_WORKER_WALLET.balanceUsd}
+              tokenLabel={MOCK_WORKER_WALLET.tokenLabel}
+              onError={(message) => notify("error", message)}
+              onSuccess={(message) => notify("success", message)}
+            />
             <p className="text-[12px] text-ink-mute">
               {MOCK_WORKER_WALLET.allowlisted
                 ? "Allowlisted on the Bloxchain treasury"

@@ -17,3 +17,4 @@ All project documentation. Every folder has its own README.
 | [prompts/](prompts/README.md) | Prompts for agents (proof check, formal verification, no hallucination) |
 | [reference/](reference/README.md) | Module map, file tracking, glossary |
 | [workflow/](workflow/README.md) | How agents work: reframe → plan → build → verify → PR review → continual learning |
+| [phases/](phases/README.md) | Next build phases after UI-first (e.g. GitHub→ENS assign) |

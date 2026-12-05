@@ -7,6 +7,8 @@ Organiser creates a task with checklist, **proof type** (`signed_check_in` \| `g
 
 Not an open marketplace: worker is assigned at create (owner choice A). Open claim marketplace is parked — [../questions/open-questions.md](../questions/open-questions.md).
 
+**Phase 02 (UI mock + later live):** create-task requires **Import repo** (success shows repo name, then form unlocks). GitHub PR path: **search users** (dropdown: avatar + login) → exclusive org ENSv2 → toast notify now or when they Connect GitHub — [../phases/02-functionality-github-ens-assign.md](../phases/02-functionality-github-ens-assign.md). Check-in path still uses a manual ENS field.
+
 GitHub proof for the task is a **signed structured receipt**, not a PR URL — [proofs.md](proofs.md).
 
 ## Three views (UI-first)
