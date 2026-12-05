@@ -166,7 +166,13 @@ export function ConnectIdentityModal() {
         setIdentity(data.identity ?? null);
 
         if (data.identity?.payoutAddress) {
-          setWalletAddress((prev) => prev ?? data.identity!.payoutAddress);
+          const stored = data.identity.payoutAddress.trim().toLowerCase();
+          setWalletAddress((prev) => prev ?? stored);
+          // Keep browser cache in sync so next visit skips wallet connect.
+          rememberWalletSession({
+            address: stored,
+            chainId: remembered?.chainId ?? SEPOLIA_CHAIN_ID,
+          });
         }
 
         if (forceStep) {
@@ -174,15 +180,17 @@ export function ConnectIdentityModal() {
           return;
         }
 
-        // Returning user: GitHub + existing exclusive link → show names immediately.
-        if (data.github && data.identity?.ensName && data.identity.payoutAddress) {
+        // Returning user: GitHub + stored payout wallet → done (no re-connect).
+        if (data.github && data.identity?.payoutAddress) {
           setStep("done");
           return;
         }
+        // GitHub connected, remembered wallet not yet linked → finish link once.
         if (data.github && remembered) {
           setStep("link");
           return;
         }
+        // GitHub connected, no payout yet → connect wallet for payout.
         if (data.github) {
           setStep("wallet");
           return;
@@ -343,6 +351,12 @@ export function ConnectIdentityModal() {
       setIdentity(data.identity ?? null);
       if (data.identity?.ensName) setWalletEns(data.identity.ensName);
       if (data.github) setGithub(data.github);
+      if (data.identity?.payoutAddress) {
+        rememberWalletSession({
+          address: data.identity.payoutAddress.trim().toLowerCase(),
+          chainId: chainId ?? SEPOLIA_CHAIN_ID,
+        });
+      }
       setStep("done");
       window.dispatchEvent(new Event("volpay:identity-updated"));
     } catch {
@@ -351,7 +365,7 @@ export function ConnectIdentityModal() {
       setBusy(false);
       setSyncPhase(null);
     }
-  }, [walletAddress, walletEns, role, setStep]);
+  }, [walletAddress, walletEns, chainId, role, setStep]);
 
   /**
    * On the link step: brief syncing pulse, then auto-run the exclusive ENS link.
@@ -471,7 +485,7 @@ export function ConnectIdentityModal() {
               <p className="text-[13px] leading-relaxed text-ink-mute">
                 {role === "organiser"
                   ? "Connect your GitHub account. You will return here to finish wallet and ENS."
-                  : "Connect GitHub, then your payout wallet. No personal ENS needed — org payee is auto from your login."}
+                  : "Step 1 of 2: Connect GitHub. Next you will link a Sepolia wallet once for payouts — we store it so you skip this next time."}
               </p>
               <Pressable
                 type="button"
@@ -510,7 +524,7 @@ export function ConnectIdentityModal() {
               <p className="text-[13px] leading-relaxed text-ink-mute">
                 {role === "organiser"
                   ? "Choose a Sepolia wallet. Volpay reads the ENS name on that address, then links it to your GitHub."
-                  : "Choose the Sepolia wallet that should receive payouts. It links to your GitHub; money to your org ENS name settles here."}
+                  : "Step 2 of 2: Connect the Sepolia wallet for payouts. We store it with your GitHub — next visit you will not need to connect wallet again."}
               </p>
               <ul className="space-y-2">
                 <li>
@@ -602,7 +616,11 @@ export function ConnectIdentityModal() {
                   ) : (
                     <Link2 className="h-4 w-4" strokeWidth={1.75} />
                   )}
-                  {linkSyncing ? "Syncing…" : "Link ENS"}
+                  {linkSyncing
+                    ? "Syncing…"
+                    : role === "worker"
+                      ? "Save payout wallet"
+                      : "Link ENS"}
                 </Pressable>
               </div>
             </div>
@@ -612,7 +630,11 @@ export function ConnectIdentityModal() {
             <div className="space-y-4">
               <div className="flex items-center gap-3 rounded-card bg-[#E8F8EE] px-4 py-3 text-[#15803D]">
                 <Check className="h-5 w-5 shrink-0" strokeWidth={1.75} />
-                <p className="text-[13px] font-semibold">Identity ready</p>
+                <p className="text-[13px] font-semibold">
+                  {role === "worker"
+                    ? "Payout wallet saved"
+                    : "Identity ready"}
+                </p>
               </div>
               <div className="flex items-center gap-3">
                 <Avatar

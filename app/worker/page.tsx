@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { PageHeader } from "@/components/ui/page-header";
@@ -13,23 +13,20 @@ import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard, IconPayout, IconTasks } from "@/components/ui/icons";
 import { WalletSend } from "@/components/ui/wallet-send";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
+import { useConnectIdentity } from "@/components/identity/connect-identity-context";
 import {
-  readGithubCallbackParams,
-  startGithubOAuthOrMock,
-} from "@/lib/github/connect-client";
-import {
-  getEnsProfile,
   getPayoutsForWorker,
   MOCK_WORKER,
   MOCK_WORKER_WALLET,
   type AgentWorkPhase,
   type MockTask,
 } from "@/lib/mock/data";
+import { useMockSession } from "@/lib/mock/session-store";
 import {
-  connectWorkerGithub,
-  useMockSession,
-} from "@/lib/mock/session-store";
-import { readWalletSession } from "@/lib/wallet/connect-client";
+  readWalletSession,
+  rememberWalletSession,
+  SEPOLIA_CHAIN_ID,
+} from "@/lib/wallet/connect-client";
 import { truncateAddress } from "@/lib/wallet/format-address";
 
 const phaseLabel: Record<AgentWorkPhase, string> = {
@@ -48,20 +45,19 @@ const phaseLabel: Record<AgentWorkPhase, string> = {
 export default function WorkerTasksPage() {
   const session = useMockSession();
   const { toasts, notify } = useToasts();
-  const oauthHandled = useRef(false);
+  const { openConnect } = useConnectIdentity();
   const githubConnected = session.workerGithubConnected;
   const gh = session.workerGithub;
   const githubLogin = gh?.login ?? (githubConnected ? "" : MOCK_WORKER.github.login);
   const githubName = gh?.displayName ?? (githubConnected ? githubLogin : MOCK_WORKER.name);
-  const profile = getEnsProfile(MOCK_WORKER.ens);
   const githubAvatar =
     gh?.avatarUrl ||
-    (githubLogin ? `https://github.com/${githubLogin}.png` : undefined) ||
-    profile?.avatar;
+    (githubLogin ? `https://github.com/${githubLogin}.png` : undefined);
   const [liveTasks, setLiveTasks] = useState<MockTask[]>([]);
   const [liveConnected, setLiveConnected] = useState(false);
   const [linkedWallet, setLinkedWallet] = useState<string | null>(null);
   const truncatedWallet = truncateAddress(linkedWallet);
+  const needsPayoutWallet = githubConnected && !linkedWallet;
 
   useEffect(() => {
     let cancelled = false;
@@ -96,10 +92,9 @@ export default function WorkerTasksPage() {
   useEffect(() => {
     let cancelled = false;
     /**
-     * Loads linked payout address for profile chrome (truncated, not ENS name).
-     * Inputs: none. Output: sets linkedWallet. Errors: falls back to session wallet.
+     * Loads stored payout wallet (DB first, then local cache).
      */
-    void (async () => {
+    async function loadPayoutWallet() {
       try {
         const remembered = readWalletSession()?.address ?? null;
         const res = await fetch("/api/identity/link", { cache: "no-store" });
@@ -111,13 +106,25 @@ export default function WorkerTasksPage() {
           identity?: { payoutAddress?: string | null } | null;
         };
         const payout = data.identity?.payoutAddress?.trim().toLowerCase() ?? null;
+        if (payout) {
+          rememberWalletSession({
+            address: payout,
+            chainId: readWalletSession()?.chainId ?? SEPOLIA_CHAIN_ID,
+          });
+        }
         if (!cancelled) setLinkedWallet(payout ?? remembered);
       } catch {
         if (!cancelled) setLinkedWallet(readWalletSession()?.address ?? null);
       }
-    })();
+    }
+    void loadPayoutWallet();
+    const onIdentity = () => {
+      void loadPayoutWallet();
+    };
+    window.addEventListener("volpay:identity-updated", onIdentity);
     return () => {
       cancelled = true;
+      window.removeEventListener("volpay:identity-updated", onIdentity);
     };
   }, [githubConnected]);
 
@@ -132,56 +139,6 @@ export default function WorkerTasksPage() {
   const received = getPayoutsForWorker(MOCK_WORKER.ens).filter((p) => p.badge === "allowed")
     .length;
 
-  useEffect(() => {
-    if (oauthHandled.current) return;
-    const cb = readGithubCallbackParams(window.location.search.replace(/^\?/, ""));
-    if (!cb.status) return;
-    oauthHandled.current = true;
-    // Drop query before toast so remounts cannot re-fire.
-    window.history.replaceState({}, "", "/worker");
-    if (cb.status === "connected") {
-      const login = cb.login ?? MOCK_WORKER.github.login;
-      const delivered = connectWorkerGithub({
-        login,
-        displayName: login,
-        avatarUrl: `https://github.com/${login}.png`,
-      });
-      notify(
-        "success",
-        delivered > 0
-          ? `GitHub @${login} · ${delivered} assignment${delivered === 1 ? "" : "s"} in the bell`
-          : `GitHub @${login} — ready for assignments`,
-      );
-      return;
-    }
-    notify("error", `GitHub connect failed (${cb.reason ?? "oauth"})`);
-  }, [notify]);
-
-  /**
-   * Starts OAuth when configured; otherwise mock-connects and flushes notifies.
-   */
-  async function onConnectGithub() {
-    try {
-      const mode = await startGithubOAuthOrMock("worker");
-      if (mode === "mock") {
-        const delivered = connectWorkerGithub();
-        if (delivered > 0) {
-          notify(
-            "success",
-            `${delivered} assignment${delivered === 1 ? "" : "s"} from the organiser — check the bell, then start your agent.`,
-          );
-        } else {
-          notify(
-            "success",
-            "GitHub connected (mock — add OAuth env for live). New assignments will notify the bell.",
-          );
-        }
-      }
-    } catch {
-      notify("error", "Could not start GitHub connect");
-    }
-  }
-
   return (
     <PageEnter className="space-y-6">
       <ToastViewport toasts={toasts} />
@@ -189,9 +146,11 @@ export default function WorkerTasksPage() {
         eyebrow="Dev desk"
         title="GitHub bounty flow"
         description={
-          githubConnected
-            ? `@${githubLogin}${githubName !== githubLogin ? ` · ${githubName}` : ""} — assignment notify → start agent → PR + proof SHA → pay to ENSv2.`
-            : "Connect GitHub → assignment notify → start agent → PR + proof SHA → pay to ENSv2."
+          linkedWallet
+            ? `@${githubLogin}${githubName !== githubLogin ? ` · ${githubName}` : ""} — payout wallet saved · assignment notify → PR + proof.`
+            : githubConnected
+              ? `@${githubLogin} — next: link a Sepolia wallet once for payouts (stored for next time).`
+              : "Connect GitHub → link payout wallet once → assignment notify → PR + proof."
         }
         actions={
           githubConnected ? (
@@ -265,14 +224,27 @@ export default function WorkerTasksPage() {
               {truncatedWallet
                 ? truncatedWallet
                 : githubConnected
-                  ? "Link wallet in Connect"
+                  ? "Link payout wallet next"
                   : "—"}
             </p>
             <p className="text-[12px] text-ink-mute">
-              Assignments notify the bell. Payouts settle to your linked wallet.
+              Assignments notify the bell. Payout wallet is stored after Connect — next visit you
+              skip wallet.
               {liveConnected ? " · Live DB: GitHub connected." : ""}
             </p>
-            {githubConnected ? (
+            {linkedWallet ? (
+              <Chip tone="success" className="self-start">
+                Payout wallet saved
+              </Chip>
+            ) : needsPayoutWallet ? (
+              <Pressable
+                type="button"
+                className="btn-primary"
+                onClick={() => openConnect({ step: "wallet" })}
+              >
+                Link payout wallet
+              </Pressable>
+            ) : githubConnected ? (
               <Chip tone="info" className="self-start">
                 {liveConnected ? "Connected · live" : "Connected"}
               </Chip>
@@ -280,7 +252,7 @@ export default function WorkerTasksPage() {
               <Pressable
                 type="button"
                 className="btn-primary"
-                onClick={() => void onConnectGithub()}
+                onClick={() => openConnect()}
               >
                 Connect GitHub
               </Pressable>
@@ -317,9 +289,23 @@ export default function WorkerTasksPage() {
         {!githubConnected ? (
           <MasonryPin>
             <p className="surface px-4 py-5 text-[13px] text-ink-mute">
-              Connect GitHub first. Assignments notify the bell (top-left); payouts always settle
-              to your ENSv2 name.
+              Connect GitHub, then link a payout wallet once. Assignments notify the bell
+              (top-left).
             </p>
+          </MasonryPin>
+        ) : needsPayoutWallet ? (
+          <MasonryPin>
+            <p className="surface px-4 py-5 text-[13px] text-ink-mute">
+              GitHub is connected. Link your Sepolia wallet for payouts — we store it so you
+              won&apos;t need to reconnect next time.
+            </p>
+            <Pressable
+              type="button"
+              className="btn-primary mt-3"
+              onClick={() => openConnect({ step: "wallet" })}
+            >
+              Link payout wallet
+            </Pressable>
           </MasonryPin>
         ) : (
           tasks.map((task) => {

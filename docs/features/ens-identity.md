@@ -31,7 +31,7 @@ One **Connect** button (navbar, board, settings, create-task) opens a multi-step
 
 **Reset:** Organiser Log out calls `DELETE /api/identity/link` (clears DB link + GitHub cookie + wallet session). Connect again: GitHub → wallet → search ENS on address → link to GitHub.
 
-**Worker Connect** — GitHub → wallet only (no personal ENS). Links `payout_address` under org payee `{login}.{parent}`.
+**Worker Connect** — GitHub → **payout wallet** (no personal ENS). Links `payout_address` under org payee `{login}.{parent}` in Postgres and caches the address in `localStorage`. Next visit: if GitHub session + stored payout exist, Connect opens on **done** (no wallet re-prompt). Desk **Connect GitHub** uses the same modal (not GitHub-only OAuth).
 
 **Worker profile chrome** — navbar, settings, and desk profile show **truncated connected wallet** (`0x1234…abcd`) only. They do **not** show `{login}.volpay.eth`. Org payee ENS stays an assign/pay-time label for the organiser.
 
