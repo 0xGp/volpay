@@ -54,14 +54,21 @@ type SyncPhase =
  * Human label for a connect step.
  * Inputs: step. Output: short title. Errors: exhaustive never.
  */
-function stepTitle(step: ConnectModalStep): string {
+/**
+ * Step title; worker skips personal ENS wording.
+ * Inputs: step + role. Output: title. Errors: exhaustive never.
+ */
+function stepTitle(
+  step: ConnectModalStep,
+  role: "organiser" | "worker",
+): string {
   switch (step) {
     case "github":
       return "Connect GitHub";
     case "wallet":
       return "Connect wallet";
     case "link":
-      return "Link ENS";
+      return role === "organiser" ? "Link ENS" : "Link wallet";
     case "done":
       return "Connected";
     default: {
@@ -92,7 +99,7 @@ function syncLabel(phase: SyncPhase): string | null {
     case "binding":
       return "Syncing GitHub ↔ wallet ↔ ENS…";
     case "linking":
-      return "Linking organiser ENS…";
+      return "Linking GitHub ↔ wallet…";
     default: {
       const _never: never = phase;
       return _never;
@@ -409,7 +416,9 @@ export function ConnectIdentityModal() {
             <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
               Connect
             </p>
-            <h2 className="font-display text-title font-semibold">{stepTitle(step)}</h2>
+            <h2 className="font-display text-title font-semibold">
+              {stepTitle(step, role)}
+            </h2>
           </div>
           <button
             type="button"
@@ -460,7 +469,9 @@ export function ConnectIdentityModal() {
           {step === "github" ? (
             <div className="space-y-4">
               <p className="text-[13px] leading-relaxed text-ink-mute">
-                Connect your GitHub account. You will return here to finish wallet and ENS.
+                {role === "organiser"
+                  ? "Connect your GitHub account. You will return here to finish wallet and ENS."
+                  : "Connect GitHub, then your payout wallet. No personal ENS needed — org payee is auto from your login."}
               </p>
               <Pressable
                 type="button"
@@ -497,8 +508,9 @@ export function ConnectIdentityModal() {
                 </div>
               ) : null}
               <p className="text-[13px] leading-relaxed text-ink-mute">
-                Choose a Sepolia wallet. Volpay reads the ENS name on that address, then links it to
-                your GitHub.
+                {role === "organiser"
+                  ? "Choose a Sepolia wallet. Volpay reads the ENS name on that address, then links it to your GitHub."
+                  : "Choose the Sepolia wallet that should receive payouts. It links to your GitHub; money to your org ENS name settles here."}
               </p>
               <ul className="space-y-2">
                 <li>

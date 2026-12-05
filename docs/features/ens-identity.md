@@ -31,7 +31,9 @@ One **Connect** button (navbar, board, settings, create-task) opens a multi-step
 
 **Reset:** Organiser Log out calls `DELETE /api/identity/link` (clears DB link + GitHub cookie + wallet session). Connect again: GitHub → wallet → search ENS on address → link to GitHub.
 
-**On-chain** — `/api/ens/resolve` uses `SEPOLIA_RPC_URL` + viem. Create-task assign writes the auto payee (`{login}.{parent}`) as a Permissioned Resolver `addr` record to the **organiser wallet** (browser-signed `setAddress` — no server private key). Until that write succeeds, resolve returns null.
+**Worker Connect** — GitHub → wallet only (no personal ENS). Links `payout_address` under org payee `{login}.{parent}`.
+
+**On-chain** — `/api/ens/resolve` uses `SEPOLIA_RPC_URL` + viem. Create-task assign writes `{login}.{parent}` `addr` to the **worker’s linked wallet** (organiser signs Permissioned Resolver `setAddress`). If the worker has not linked a wallet yet, assign waits / shows retry.
 
 Settings: `/organiser/settings` (status + Connect). Lookup: `/organiser/ens`.
 
