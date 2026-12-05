@@ -13,11 +13,14 @@ Worker proof for `github_security_pr` is a **signed structured receipt**, not a 
 | PROOFS-4 | `mockProofs.tsk_02` | Inspect stored proof | `receipt` present; no bare `https://github.com/...` URL as proof |
 | PROOFS-5 | Valid receipt already used to pay a task | Same binding re-checked via hard facts | **Task not paid before** fails |
 | PROOFS-6 | Organiser create-task / settings | Page loads | `MOCK_CONNECTED_GITHUB` shows Connected + `0xGp/volpay` |
+| PROOFS-10 | No `GITHUB_TOKEN` (fixture mode) | `GET /api/github/pulls/0xGp/volpay/42` | JSON pull snapshot with `source: "fixture"`, merged + `#12` linked |
+| PROOFS-11 | Fixture mode | `verifyGithubHardFacts` for PR 42 / tsk_02 binding | All hard facts pass; `source: "fixture"` |
 
 ## Automated selftest
 
 ```bash
 npx --yes tsx lib/mock/verify-proof.selftest.ts
+npx --yes tsx lib/github/github.selftest.ts
 ```
 
-Expect: `VERIFIED: verify-proof.selftest passed (N checks)`.
+Expect: verify-proof + github.selftest both pass (fixture path; live needs `GITHUB_TOKEN`).

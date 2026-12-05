@@ -40,11 +40,12 @@ Photo/link proofs stay organiser-review only (out of MVP AI checks).
 | Mock hard-fact + signature verify | Present in `lib/mock/verify-proof.ts` (+ `verify-proof.selftest.ts`) |
 | Worker submit UI | Dedicated **Submit** desk: sidebar → `/worker/submit` + `/worker/submit/[id]`. Two columns: **checklist** \| **multi-step sign proof receipt** (bound fields → PR+SHA → review & sign). Task detail keeps agent pipeline only. No URL paste. Submissions table + toasts on the submit page |
 | Organiser create-task / proof review | Repo/issue + mock GitHub connect; review shows receipt JSON + live hard facts |
-| Production `lib/proofs` / live GitHub OAuth | Not wired — fixtures + mock EIP-712 for demo (SCOPE cut list #2) |
+| `lib/github` hard facts + PR/user REST | Wired — fixture by default; live when `GITHUB_TOKEN` set |
+| Production `lib/proofs` persistence / OAuth Connect UI | Pending — PAT path first; OAuth next within GitHub vertical |
 
 - GitHub API / OAuth / PAT setup: [../research/06-github-org-bounty-proof/README.md](../research/06-github-org-bounty-proof/README.md)
 - Scope: see [../SCOPE.md](../SCOPE.md), [ADR 008](../decisions/008-github-security-bounty-proof.md), [ADR 004](../decisions/004-ai-verification-layers.md)
-- Module: `lib/proofs` (production); UI-first mock under `lib/mock/` (see [../reference/module-map.md](../reference/module-map.md))
-- Tests: `test/features/proofs.spec.md`; mock self-test `lib/mock/verify-proof.selftest.ts`
-- Status: UI-first receipt model in place; production domain modules pending
-- Evidence: `npx --yes tsx lib/mock/verify-proof.selftest.ts` → VERIFIED (11 checks), 2026-05-03
+- Module: `lib/github` (REST + hard facts); `lib/proofs` (persistence later); UI mock under `lib/mock/`
+- Tests: `test/features/proofs.spec.md`; `lib/mock/verify-proof.selftest.ts`; `lib/github/github.selftest.ts`
+- Status: GitHub vertical started — hard facts + API routes (fixture/live)
+- Evidence: `npx --yes tsx lib/github/github.selftest.ts` (fixture path)
