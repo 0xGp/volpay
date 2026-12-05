@@ -9,6 +9,8 @@ Not an open marketplace: worker is assigned at create (owner choice A). Open cla
 
 **Phase 02 (UI mock + later live):** create-task requires **Import repo** (success shows repo name, then form unlocks). GitHub PR path: **search users** (dropdown: avatar + login) → exclusive org ENSv2 → toast notify now or when they Connect GitHub — [../phases/02-functionality-github-ens-assign.md](../phases/02-functionality-github-ens-assign.md). Check-in path still uses a manual ENS field.
 
+**Session mock wire:** `lib/mock/session-store.ts` holds live tasks + pending assignment notifies. Organiser create → queues notify for `@tunde-dev` until worker **Connect GitHub** on `/worker` or settings → bell delivers assignment → worker can open the task and proceed. Seeded `data.ts` stays the baseline; session grows in the browser tab.
+
 GitHub proof for the task is a **signed structured receipt**, not a PR URL — [proofs.md](proofs.md).
 
 ## Three views (UI-first)
@@ -44,6 +46,6 @@ The desk bar stays white and fixed while the main column scrolls. Every button w
 Navbar: avatar (wallet / identity popover) + notification bell (organiser + worker). The organiser identity panel puts **Open Wallet** and **Payouts** side by side in two columns. Dialogs are solid white cards (opaque in light and dark): worker wallet shows **USDC mark**, balance, and **Send** (mock amount → ENS/address); notifications are rows with a kind icon, date, and unread mark. Opening either dialog blurs the page and pops the panel. Moving the pointer onto the blur, clicking it, or pressing Escape closes the dialog and clears the blur.
 
 - Scope: see [../SCOPE.md](../SCOPE.md), [ADR 008](../decisions/008-github-security-bounty-proof.md)
-- Module: `lib/tasks`; UI-first: `app/organiser`, `app/worker`, `app/board`, `lib/mock/data.ts`
-- Tests: [../../test/features/tasks.spec.md](../../test/features/tasks.spec.md); `lib/mock/worker-flow.selftest.ts`
-- Status: UI-first GitHub desks + validation debate + worker payouts table; wire to `lib/tasks` pending
+- Module: `lib/tasks`; UI-first: `app/organiser`, `app/worker`, `app/board`, `lib/mock/data.ts`, `lib/mock/session-store.ts`
+- Tests: [../../test/features/tasks.spec.md](../../test/features/tasks.spec.md); `lib/mock/worker-flow.selftest.ts`; `lib/mock/session-store.selftest.ts`
+- Status: UI-first GitHub desks + session assign→Connect→notify wire; wire to `lib/tasks` pending

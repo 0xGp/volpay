@@ -47,6 +47,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/architecture.md`](../../docs/architecture.md) | System architecture: Next.js app, lib domains, chain |
 | [`docs/phases/README.md`](../../docs/phases/README.md) | Build phases after UI-first |
 | [`docs/phases/02-functionality-github-ens-assign.md`](../../docs/phases/02-functionality-github-ens-assign.md) | Phase 02: GitHub search → exclusive ENSv2 assign → notify |
+| [`docs/phases/03-deadline-build-order.md`](../../docs/phases/03-deadline-build-order.md) | Deadline order: GH → ENS → chain → Uniswap → live/debug → ship → landing last |
 | [`docs/decisions/000-product-name.md`](../../docs/decisions/000-product-name.md) | ADR 000: product name Volpay (Accepted) |
 | [`docs/decisions/001-stack.md`](../../docs/decisions/001-stack.md) | ADR 001: Next.js App Router + Drizzle + Vercel (Accepted) |
 | [`docs/decisions/002-ensv2-sepolia.md`](../../docs/decisions/002-ensv2-sepolia.md) | ADR 002: ENSv2 on Sepolia for identity |
@@ -134,6 +135,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/payouts/README.md`](../../lib/payouts/README.md) | lib/payouts |
 | [`lib/swaps/README.md`](../../lib/swaps/README.md) | lib/swaps (Uniswap treasury fund) |
 | [`lib/mock/data.ts`](../../lib/mock/data.ts) | Mock tasks/proofs/payouts/ENS (+ avatar/displayName) + `getEnsProfile` + receipt fixtures |
+| [`lib/mock/session-store.ts`](../../lib/mock/session-store.ts) | Browser session mock: createAssignedTask, Connect GitHub → deliver assignment notifies |
+| [`lib/mock/session-store.selftest.ts`](../../lib/mock/session-store.selftest.ts) | Self-test: assign → Connect → bell notify |
 | [`lib/mock/ens-profile.selftest.ts`](../../lib/mock/ens-profile.selftest.ts) | Self-test for mock ENS avatar profiles |
 | [`lib/mock/worker-flow.selftest.ts`](../../lib/mock/worker-flow.selftest.ts) | Self-test for GitHub worker flow mock (notify / wallet / agent) |
 | [`lib/mock/verify-proof.ts`](../../lib/mock/verify-proof.ts) | Mock hard-fact + signature verify for GitHub proof receipts |

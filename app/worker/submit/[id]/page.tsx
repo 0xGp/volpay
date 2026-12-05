@@ -11,13 +11,13 @@ import { SubmissionStatusPill, TaskStatusBadge, type SubmissionStatus } from "@/
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import {
   MOCK_ORGANISER,
-  getTask,
   mockEns,
   mockProofs,
   suggestGithubFixtureForTask,
   type MockTask,
   type TaskStatus,
 } from "@/lib/mock/data";
+import { getSessionTask, useMockSession } from "@/lib/mock/session-store";
 import { buildSignedGithubReceipt } from "@/lib/mock/verify-proof";
 
 type GithubStep = 1 | 2 | 3;
@@ -72,7 +72,11 @@ function seedSubmissions(task: MockTask): SubmissionRow[] {
  */
 export default function WorkerSubmitTaskPage() {
   const params = useParams<{ id: string }>();
-  const task = useMemo(() => getTask(params.id), [params.id]);
+  const session = useMockSession();
+  const task = useMemo(
+    () => getSessionTask(params.id) ?? session.tasks.find((t) => t.id === params.id),
+    [params.id, session.tasks],
+  );
 
   if (!task) {
     return (

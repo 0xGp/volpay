@@ -72,9 +72,9 @@ Store mapping in DB (Drizzle): e.g. `worker_identities(github_login unique, ens_
 |---|---|
 | **Import repo** button → success chip with repo name → unlock form | Live GitHub App / OAuth import |
 | Search GitHub fixtures → dropdown avatar + name → exclusive ENSv2 | Live GitHub user search API |
-| Toast: notify now vs when Connect GitHub | Real notification delivery |
-| Mock identities in `lib/mock/data.ts` | Drizzle `worker_identities` 1:1 |
+| Toast + `session-store` queue: notify now vs when Connect GitHub | Real notification delivery |
+| Mock identities in `lib/mock/data.ts`; live desk state in `lib/mock/session-store.ts` | Drizzle `worker_identities` 1:1 |
 
-UI mock route: `app/organiser/tasks/new/page.tsx`.
+UI mock routes: `app/organiser/tasks/new/page.tsx` (create+assign), `/worker` + settings (Connect → bell), shared `useMockSession` on organiser/worker/board/nav.
 
 Do **not** treat Phase 02 as replacing SCOPE demo acceptance (ENS resolve, allow/block, signed receipt).
