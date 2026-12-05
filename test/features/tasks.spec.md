@@ -16,5 +16,6 @@ Creating a task requires checklist, proof type, bounty and worker ENSv2 name.
 | TASKS-9 | Organiser / worker / public dashboards | Page loads | Exactly three StatCards in one responsive row |
 | TASKS-11 | Organiser, worker, and public dashboards | Viewport is `lg` or wider | Content under the KPI row is a masonry board (`data-layout="masonry"`, three columns). Organiser mixes review pins and status lanes. Worker mixes a profile pin, a wallet pin, and bounty pins. Public board packs status lanes |
 | TASKS-10 | Organiser opens proof with AI unsure | Validation debate panel renders | Gate held; hard facts + AI listed; approve still available for debate |
+| TASKS-13 | A button uses a black fill (`btn-primary`, selected theme pill, or active chip) | The control renders in light or dark | The label is white (`#FFFFFF`) on `#1C1C1C` |
 
 Self-tests: `lib/mock/worker-flow.selftest.ts`, `lib/mock/ens-profile.selftest.ts`
