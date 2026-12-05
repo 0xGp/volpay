@@ -8,6 +8,7 @@ export {
 } from "@/lib/ens/config";
 export {
   generateAndResolvePayeeEns,
+  getEnsResolverAddress,
   isHexAddress,
   lookupEnsNameForAddress,
   normaliseAddress,
