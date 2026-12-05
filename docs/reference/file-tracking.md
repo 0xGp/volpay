@@ -161,7 +161,9 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/wallet/connect-client.ts`](../../lib/wallet/connect-client.ts) | Browser wallet connect + auto Sepolia switch (EIP-1193) |
 | [`lib/wallet/connect-client.selftest.ts`](../../lib/wallet/connect-client.selftest.ts) | Sepolia chain constant self-test |
 | [`app/api/ens/resolve/route.ts`](../../app/api/ens/resolve/route.ts) | GET live ENS resolve / generate from GitHub |
-| [`app/api/identity/link/route.ts`](../../app/api/identity/link/route.ts) | GET/POST exclusive GitHub ↔ ENS ↔ wallet |
+| [`app/api/identity/link/route.ts`](../../app/api/identity/link/route.ts) | GET/POST/DELETE identity; organiser wallet ENS → GitHub |
+| [`scripts/clear-organiser-identity.ts`](../../scripts/clear-organiser-identity.ts) | CLI clear organiser identity rows for re-link |
+| [`scripts/list-workers.ts`](../../scripts/list-workers.ts) | CLI list worker identity rows |
 | [`lib/payouts/decide.ts`](../../lib/payouts/decide.ts) | Pure payout-agent decision from merge SHA |
 | [`lib/payouts/payouts.ts`](../../lib/payouts/payouts.ts) | Persist payout request; clear unpaid rows when the PR is closed |
 | [`lib/payouts/payouts.selftest.ts`](../../lib/payouts/payouts.selftest.ts) | Decision self-test |
