@@ -53,6 +53,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/notifications/notifications.ts`](../../lib/notifications/notifications.ts) | Live desk notifications create/list |
 | [`lib/notifications/notifications.selftest.ts`](../../lib/notifications/notifications.selftest.ts) | Desk notifications self-test |
 | [`lib/live/use-live-tasks.ts`](../../lib/live/use-live-tasks.ts) | Client hook for `/api/tasks` |
+| [`lib/live/optimistic-task.ts`](../../lib/live/optimistic-task.ts) | sessionStorage bridge: create-task → board optimistic pin |
+| [`components/ui/task-board-skeleton.tsx`](../../components/ui/task-board-skeleton.tsx) | Organiser board pulse skeleton while live tasks load |
 | [`lib/live/use-live-notifications.ts`](../../lib/live/use-live-notifications.ts) | Client hook for `/api/notifications` |
 | [`docs/features/worker-human-pr-pipeline.md`](../features/worker-human-pr-pipeline.md) | Human PR # → auto merge SHA → organiser notify |
 | [`test/features/worker-human-pr-pipeline.spec.md`](../../test/features/worker-human-pr-pipeline.spec.md) | Spec: human PR pipeline |
@@ -215,7 +217,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`public/avatars/`](../../public/avatars/) | Mock ENS avatar SVGs (amaka, tunde, payout, volpay) |
 | [`components/ui/avatar.tsx`](../../components/ui/avatar.tsx) | ENS/worker avatar with initials fallback |
 | [`app/organiser/proofs/[id]/page.tsx`](../../app/organiser/proofs/[id]/page.tsx) | Proof review: merge commit when the PR is merged; rejected only when the PR is closed or deleted |
-| [`app/organiser/tasks/new/page.tsx`](../../app/organiser/tasks/new/page.tsx) | Create task + mock connected GitHub |
+| [`app/organiser/tasks/new/page.tsx`](../../app/organiser/tasks/new/page.tsx) | Create task; Save loader → stash optimistic → `/organiser` |
 | [`app/organiser/settings/page.tsx`](../../app/organiser/settings/page.tsx) | Organiser settings: left-aligned 3-column board, pill links |
 | [`app/worker/settings/page.tsx`](../../app/worker/settings/page.tsx) | Worker settings: left-aligned 3-column board, USDC Send wallet, payments pill |
 | [`components/brand/usdc-mark.tsx`](../../components/brand/usdc-mark.tsx) | MockUSDC / USDC-style mark for wallet UI |

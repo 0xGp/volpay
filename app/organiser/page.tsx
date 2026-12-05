@@ -11,6 +11,10 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Avatar } from "@/components/ui/avatar";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
 import { TaskCard } from "@/components/ui/task-card";
+import {
+  TaskBoardSkeleton,
+  TaskBoardStatSkeleton,
+} from "@/components/ui/task-board-skeleton";
 import { IconBoard, IconPayout, IconPlus } from "@/components/ui/icons";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
@@ -21,6 +25,7 @@ import {
   type MockProof,
   type MockTask,
 } from "@/lib/mock/data";
+import { takeOptimisticTask } from "@/lib/live/optimistic-task";
 import { useLiveTasks } from "@/lib/live/use-live-tasks";
 import { useMockSession } from "@/lib/mock/session-store";
 
@@ -125,9 +130,11 @@ export default function OrganiserTaskBoardPage() {
   const session = useMockSession();
   const {
     tasks: liveTasks,
+    loading: tasksLoading,
     source: tasksSource,
     reload: reloadTasks,
   } = useLiveTasks(8000);
+  const [optimisticTask, setOptimisticTask] = useState<MockTask | null>(null);
   const [proofsByTask, setProofsByTask] = useState<Record<string, MockProof>>(
     {},
   );
@@ -137,15 +144,43 @@ export default function OrganiserTaskBoardPage() {
   const githubName = gh?.displayName ?? githubLogin;
   const githubAvatar =
     gh?.avatarUrl || `https://github.com/${githubLogin}.png`;
-  const open = liveTasks.filter((t) => t.status === "open" || t.status === "submitted").length;
-  const review = liveTasks.filter((t) => t.status === "reviewing" || t.status === "submitted")
-    .length;
-  const paid = liveTasks.filter((t) => t.status === "paid").length;
+
+  useEffect(() => {
+    const stashed = takeOptimisticTask();
+    if (!stashed) return;
+    setOptimisticTask(stashed);
+    void reloadTasks({ showLoading: true });
+  }, [reloadTasks]);
+
+  const boardTasks = useMemo(() => {
+    if (!optimisticTask) return liveTasks;
+    if (liveTasks.some((t) => t.id === optimisticTask.id)) return liveTasks;
+    return [optimisticTask, ...liveTasks];
+  }, [liveTasks, optimisticTask]);
+
+  useEffect(() => {
+    if (
+      optimisticTask &&
+      liveTasks.some((t) => t.id === optimisticTask.id)
+    ) {
+      setOptimisticTask(null);
+    }
+  }, [liveTasks, optimisticTask]);
+
+  const open = boardTasks.filter(
+    (t) => t.status === "open" || t.status === "submitted",
+  ).length;
+  const review = boardTasks.filter(
+    (t) => t.status === "reviewing" || t.status === "submitted",
+  ).length;
+  const paid = boardTasks.filter((t) => t.status === "paid").length;
 
   const prTasks = useMemo(
-    () => liveTasks.filter((task) => task.proofType === "github_security_pr"),
-    [liveTasks],
+    () => boardTasks.filter((task) => task.proofType === "github_security_pr"),
+    [boardTasks],
   );
+
+  const showSkeleton = tasksLoading;
 
   useEffect(() => {
     let cancelled = false;
@@ -162,7 +197,7 @@ export default function OrganiserTaskBoardPage() {
     return () => {
       cancelled = true;
     };
-  }, [liveTasks.length]);
+  }, [boardTasks.length]);
 
   return (
     <PageEnter className="space-y-6">
@@ -170,10 +205,14 @@ export default function OrganiserTaskBoardPage() {
       <PageHeader
         eyebrow="Organiser desk"
         title="Org bounty board"
-        description={`Connect GitHub → assign ENSv2 workers → validate proof → governed payout. Board: ${tasksSource}${liveTasks.length ? ` · ${liveTasks.length} live` : ""}.`}
+        description={`Connect GitHub → assign ENSv2 workers → validate proof → governed payout. Board: ${tasksSource}${boardTasks.length ? ` · ${boardTasks.length} live` : ""}${optimisticTask && tasksLoading ? " · updating…" : ""}.`}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Pressable type="button" className="btn-ghost" onClick={() => void reloadTasks()}>
+            <Pressable
+              type="button"
+              className="btn-ghost"
+              onClick={() => void reloadTasks({ showLoading: true })}
+            >
               Refresh
             </Pressable>
             <Link href="/organiser/tasks/new" className="btn-primary gap-2">
@@ -184,6 +223,13 @@ export default function OrganiserTaskBoardPage() {
         }
       />
 
+      {showSkeleton ? (
+        <>
+          <TaskBoardStatSkeleton />
+          <TaskBoardSkeleton pins={5} />
+        </>
+      ) : (
+        <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
           label="Active"
@@ -260,7 +306,7 @@ export default function OrganiserTaskBoardPage() {
         </MasonryPin>
 
         {columns.map((column, index) => {
-          const items = liveTasks.filter((task) => task.status === column.id);
+          const items = boardTasks.filter((task) => task.status === column.id);
           const reviewTask = prTasks[index];
           return (
             <Fragment key={column.id}>
@@ -280,11 +326,7 @@ export default function OrganiserTaskBoardPage() {
                         key={item.id}
                         task={item}
                         compact
-                        href={
-                          item.status === "submitted" || item.status === "reviewing"
-                            ? `/organiser/proofs/${item.id}`
-                            : `/organiser/proofs/${item.id}`
-                        }
+                        href={`/organiser/proofs/${item.id}`}
                         actionLabel={
                           item.status === "submitted" || item.status === "reviewing"
                             ? "Review"
@@ -305,6 +347,8 @@ export default function OrganiserTaskBoardPage() {
           <ReviewPin key={task.id} task={task} />
         ))}
       </Masonry>
+        </>
+      )}
     </PageEnter>
   );
 }
