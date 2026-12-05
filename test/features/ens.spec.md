@@ -16,5 +16,6 @@ Worker ENSv2 resolves to payout address; GitHub is profile; personal ENS is disp
 | ENS-7d | Organiser logs out | DELETE identity + GitHub session | DB link and cookie cleared; Connect starts fresh |
 | ENS-8 | Prior link exists; user logged out then Connect + GitHub again | Modal reloads identity | Advances to Done and shows GitHub + ENSv2 (no re-link required) |
 | ENS-9 | `SEPOLIA_RPC_URL` set | `/organiser/ens` resolve | API returns `source: live` (address may be null until registered) |
+| ENS-10 | Create-task selects `@login` | Auto payee not on-chain | Organiser wallet signs `setAddress` on parent Permissioned Resolver → name resolves to organiser address |
 
 Self-test: `npx --yes tsx lib/mock/ens-profile.selftest.ts`; `npx --yes tsx lib/ens/ens.selftest.ts`; `npx --yes tsx lib/github/oauth-state.selftest.ts`
