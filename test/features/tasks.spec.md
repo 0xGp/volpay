@@ -12,6 +12,7 @@ Creating a task requires checklist, proof type, bounty and worker ENSv2 name.
 | TASKS-4 | Guest opens `/board` | They view the public board | They see three KPI cards + tasks with GitHub avatars and bounties; no claim/bid |
 | TASKS-5 | Home role chooser | User lands on `/` | Three views offered: Public, Organiser, Worker |
 | TASKS-6 | Worker desk as `tunde.volpay.eth` | GitHub connected and a bounty is assigned | Bell shows assignment; task offers Start agent → PR ready → Sign proof SHA |
+| TASKS-6b | Organiser assigns `@tunde-dev` while worker GitHub is disconnected | Worker clicks **Connect GitHub** on `/worker` or settings | Pending assignment(s) flush to the bell; new task appears on desk / submit / board |
 | TASKS-7 | Navbar avatar | Worker clicks avatar | Wallet popover shows USDC mark, balance, **Send** control, ENSv2 payee, GitHub profile. The page behind blurs. Moving onto the blur or clicking it closes the popover and the page is sharp again |
 | TASKS-14 | Organiser opens the top-right profile | The identity panel is open | **Open Wallet** and **Payouts** sit side by side in two columns, not stacked |
 | TASKS-12 | Worker wallet Send | Worker enters amount + ENS and confirms Send | Balance decreases (mock); success feedback; over-balance or empty fields show an error |
@@ -22,4 +23,4 @@ Creating a task requires checklist, proof type, bounty and worker ENSv2 name.
 | TASKS-10 | Organiser opens proof with AI unsure | Validation debate panel renders | Gate held; hard facts + AI listed; approve still available for debate |
 | TASKS-13 | A button uses a black fill (`btn-primary`, selected theme pill, or active chip) | The control renders in light or dark | The label is white (`#FFFFFF`) on `#1C1C1C` |
 
-Self-tests: `lib/mock/worker-flow.selftest.ts`, `lib/mock/ens-profile.selftest.ts`
+Self-tests: `lib/mock/worker-flow.selftest.ts`, `lib/mock/ens-profile.selftest.ts`, `lib/mock/session-store.selftest.ts`

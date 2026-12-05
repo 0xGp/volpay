@@ -8,11 +8,8 @@ import { Pressable } from "@/components/motion/pressable";
 import { Chip } from "@/components/ui/chip";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
-import {
-  getTask,
-  type AgentWorkPhase,
-  type MockTask,
-} from "@/lib/mock/data";
+import { type AgentWorkPhase, type MockTask } from "@/lib/mock/data";
+import { getSessionTask, useMockSession } from "@/lib/mock/session-store";
 
 const steps: { id: AgentWorkPhase; label: string }[] = [
   { id: "awaiting_start", label: "1. Start agent" },
@@ -51,7 +48,11 @@ function nextPhase(phase: AgentWorkPhase): AgentWorkPhase {
  */
 export default function WorkerTaskDetailPage() {
   const params = useParams<{ id: string }>();
-  const task = useMemo(() => getTask(params.id), [params.id]);
+  const session = useMockSession();
+  const task = useMemo(
+    () => getSessionTask(params.id) ?? session.tasks.find((t) => t.id === params.id),
+    [params.id, session.tasks],
+  );
 
   if (!task) {
     return (

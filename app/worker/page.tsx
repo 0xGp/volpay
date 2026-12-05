@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { PageHeader } from "@/components/ui/page-header";
@@ -15,12 +15,15 @@ import { WalletSend } from "@/components/ui/wallet-send";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import {
   getEnsProfile,
-  getGithubTasksForWorker,
   getPayoutsForWorker,
   MOCK_WORKER,
   MOCK_WORKER_WALLET,
   type AgentWorkPhase,
 } from "@/lib/mock/data";
+import {
+  connectWorkerGithub,
+  useMockSession,
+} from "@/lib/mock/session-store";
 
 const phaseLabel: Record<AgentWorkPhase, string> = {
   awaiting_start: "Start agent",
@@ -36,9 +39,17 @@ const phaseLabel: Record<AgentWorkPhase, string> = {
  * Profile = GitHub; payouts settle to ENSv2 only.
  */
 export default function WorkerTasksPage() {
-  const [githubConnected, setGithubConnected] = useState(MOCK_WORKER.github.connected);
+  const session = useMockSession();
   const { toasts, notify } = useToasts();
-  const tasks = getGithubTasksForWorker(MOCK_WORKER.ens);
+  const githubConnected = session.workerGithubConnected;
+  const tasks = useMemo(
+    () =>
+      session.tasks.filter(
+        (t) =>
+          t.workerEns === MOCK_WORKER.ens && t.proofType === "github_security_pr",
+      ),
+    [session.tasks],
+  );
   const profile = getEnsProfile(MOCK_WORKER.ens);
   const awaiting = tasks.filter((t) => t.agentPhase === "awaiting_start").length;
   const inFlight = tasks.filter(
@@ -49,6 +60,21 @@ export default function WorkerTasksPage() {
   ).length;
   const received = getPayoutsForWorker(MOCK_WORKER.ens).filter((p) => p.badge === "allowed")
     .length;
+
+  /**
+   * Connects GitHub and delivers any queued assignment notifications.
+   */
+  function onConnectGithub() {
+    const delivered = connectWorkerGithub();
+    if (delivered > 0) {
+      notify(
+        "success",
+        `${delivered} assignment${delivered === 1 ? "" : "s"} from the organiser — check the bell, then start your agent.`,
+      );
+    } else {
+      notify("success", "GitHub connected. New assignments will notify the bell.");
+    }
+  }
 
   return (
     <PageEnter className="space-y-6">
@@ -128,14 +154,17 @@ export default function WorkerTasksPage() {
             {githubConnected ? (
               <Chip tone="info" className="self-start">Connected</Chip>
             ) : (
-              <Pressable
-                type="button"
-                className="btn-primary"
-                onClick={() => setGithubConnected(true)}
-              >
+              <Pressable type="button" className="btn-primary" onClick={onConnectGithub}>
                 Connect GitHub
               </Pressable>
             )}
+            {!githubConnected && session.pendingAssignmentCount > 0 ? (
+              <p className="text-[12px] text-ink-mute">
+                {session.pendingAssignmentCount} assignment
+                {session.pendingAssignmentCount === 1 ? "" : "s"} waiting — connect to open the
+                bell.
+              </p>
+            ) : null}
           </section>
         </MasonryPin>
 
