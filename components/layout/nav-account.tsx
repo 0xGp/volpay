@@ -17,6 +17,7 @@ import {
 import gsap from "gsap";
 import { Avatar } from "@/components/ui/avatar";
 import { WalletSend } from "@/components/ui/wallet-send";
+import { useConnectIdentityOptional } from "@/components/identity/connect-identity-context";
 import {
   getEnsProfile,
   MOCK_WORKER,
@@ -106,6 +107,7 @@ export function NavAccount({
   const bellId = useId();
 
   const session = useMockSession();
+  const connectIdentity = useConnectIdentityOptional();
   const liveAudience =
     role === "Worker" ? "worker" : role === "Organiser" ? "organiser" : null;
   const { notifications: liveNotes, source: liveNoteSource } =
@@ -159,7 +161,7 @@ export function NavAccount({
       setSessionWallet(null);
       setPanel("none");
       window.location.assign(
-        role === "Worker" ? "/worker/settings?loggedOut=1" : "/organiser/settings?loggedOut=1",
+        role === "Worker" ? "/worker/settings?loggedOut=1" : "/organiser?loggedOut=1",
       );
     } catch {
       setWalletNote("Logout failed — try again");
@@ -302,12 +304,14 @@ export function NavAccount({
 
   const primaryName = isConnected && githubLabel ? `@${githubLabel}` : "Not connected";
   const secondaryLine = isConnected
-    ? githubDisplay
-      ? githubDisplay
-      : role === "Worker"
-        ? `pay → ${ens}`
-        : ens
-    : "Connect GitHub in Settings";
+    ? ens && !ens.startsWith("organiser.")
+      ? ens
+      : githubDisplay
+        ? githubDisplay
+        : role === "Worker"
+          ? `pay → ${ens}`
+          : ens
+    : "Connect to link GitHub + ENS";
   const openRing = "ring-2 ring-sky/30";
 
   if (role === "Guest") {
@@ -319,6 +323,28 @@ export function NavAccount({
           size="sm"
           alt={`${ens} avatar`}
         />
+      </div>
+    );
+  }
+
+  if (!isConnected && connectIdentity) {
+    return (
+      <div ref={rootRef} className="relative z-[100] flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Notifications"
+          disabled
+          className="relative grid h-10 w-10 place-items-center rounded-card border border-mist-line bg-white text-ink-faint opacity-60 dark:border-white/10 dark:bg-[#111827]"
+        >
+          <Bell className="h-4 w-4" strokeWidth={1.75} />
+        </button>
+        <button
+          type="button"
+          onClick={() => connectIdentity.openConnect()}
+          className="rounded-card bg-black-100 px-4 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky/40"
+        >
+          Connect
+        </button>
       </div>
     );
   }
@@ -526,6 +552,17 @@ export function NavAccount({
                       Disconnects GitHub and this browser wallet session
                     </p>
                   </>
+                ) : connectIdentity ? (
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-center rounded-card bg-black-100 px-3 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
+                    onClick={() => {
+                      setPanel("none");
+                      connectIdentity.openConnect();
+                    }}
+                  >
+                    Connect
+                  </button>
                 ) : (
                   <Link
                     href={role === "Worker" ? "/worker/settings" : "/organiser/settings"}

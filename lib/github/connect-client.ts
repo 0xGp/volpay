@@ -31,33 +31,47 @@ export async function fetchGithubMe(): Promise<GithubMeResponse> {
 }
 
 /**
- * Starts OAuth redirect when configured; otherwise returns false so UI can mock-connect.
- * Inputs: role. Outputs: true if browser navigates to GitHub. Errors: network.
+ * Starts OAuth redirect when configured; otherwise returns "mock" so UI can mock-connect.
+ * Inputs: role, optional connectModal (return into Connect modal after OAuth).
+ * Outputs: "oauth" if browser navigates to GitHub, else "mock". Errors: network.
  */
 export async function startGithubOAuthOrMock(
   role: GithubConnectRole,
+  options?: { connectModal?: boolean },
 ): Promise<"oauth" | "mock"> {
   const me = await fetchGithubMe();
   if (!me.oauthConfigured) {
     return "mock";
   }
-  window.location.assign(`/api/github/oauth/start?role=${role}`);
+  const qs = new URLSearchParams({ role });
+  if (options?.connectModal) qs.set("connect", "1");
+  window.location.assign(`/api/github/oauth/start?${qs.toString()}`);
   return "oauth";
+}
+
+export interface GithubCallbackParams {
+  status: "connected" | "error" | null;
+  login: string | null;
+  reason: string | null;
+  /** True when callback asked to reopen the Connect identity modal. */
+  connectModal: boolean;
 }
 
 /**
  * Parses desk return query after OAuth callback.
+ * Inputs: location search string. Output: status + connectModal flag. Errors: none.
  */
-export function readGithubCallbackParams(
-  search: string,
-): { status: "connected" | "error" | null; login: string | null; reason: string | null } {
+export function readGithubCallbackParams(search: string): GithubCallbackParams {
   const params = new URLSearchParams(search);
+  const connectModal =
+    params.get("connect") === "1" || params.get("connect") === "true";
   const github = params.get("github");
   if (github === "connected") {
     return {
       status: "connected",
       login: params.get("login"),
       reason: null,
+      connectModal,
     };
   }
   if (github === "error") {
@@ -65,7 +79,8 @@ export function readGithubCallbackParams(
       status: "error",
       login: null,
       reason: params.get("reason"),
+      connectModal,
     };
   }
-  return { status: null, login: null, reason: null };
+  return { status: null, login: null, reason: null, connectModal };
 }

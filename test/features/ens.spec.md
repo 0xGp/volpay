@@ -8,9 +8,10 @@ Worker ENSv2 resolves to payout address; GitHub is profile; personal ENS is disp
 | ENS-2 | A task card for an assigned worker | The board renders | Shows `@github` + avatar and `pay → {ensv2}` |
 | ENS-3 | Organiser ENS lookup for `tunde-dev.volpay.eth` | User selects the name | GitHub profile, personal ENS (display), ENSv2 address |
 | ENS-4 | Task assigned to `tunde-dev.volpay.eth` with personal `tunde.eth` | Payout is requested | Payee is ENSv2 only — personal ENS never used |
-| ENS-5 | Organiser has no GitHub session | Opens `/organiser/settings` | Step 1 shows Connect GitHub |
-| ENS-6 | GitHub connected, no wallet | Settings | Step 2 Connect wallet enabled; Link ENS disabled |
-| ENS-7 | Wallet connected | Clicks Link ENS | Exclusive `{login}.{parent}` stored with payout address; conflict if already taken |
-| ENS-8 | `SEPOLIA_RPC_URL` set | `/organiser/ens` resolve | API returns `source: live` (address may be null until registered) |
+| ENS-5 | Organiser has no GitHub session | Clicks Connect (navbar) | Modal opens on GitHub step |
+| ENS-6 | User continues with GitHub OAuth (`state=organiser:connect`) | Callback returns | Desk URL has `connect=1`; modal reopens on wallet step |
+| ENS-7 | Wallet connected in modal | Clicks Link ENS | Exclusive `{login}.{parent}` stored; modal shows Done with `@github` + ENS |
+| ENS-8 | Prior link exists; user logged out then Connect + GitHub again | Modal reloads identity | Advances to Done and shows GitHub + ENSv2 (no re-link required) |
+| ENS-9 | `SEPOLIA_RPC_URL` set | `/organiser/ens` resolve | API returns `source: live` (address may be null until registered) |
 
-Self-test: `npx --yes tsx lib/mock/ens-profile.selftest.ts`; `npx --yes tsx lib/ens/ens.selftest.ts`
+Self-test: `npx --yes tsx lib/mock/ens-profile.selftest.ts`; `npx --yes tsx lib/ens/ens.selftest.ts`; `npx --yes tsx lib/github/oauth-state.selftest.ts`
