@@ -2,6 +2,8 @@
  * Browser wallet connect (EIP-1193). No wagmi — organiser links the address to ENS.
  */
 
+const WALLET_STORAGE_KEY = "volpay.wallet.session";
+
 export interface ConnectedWallet {
   address: string;
   chainId: number | null;
@@ -44,7 +46,9 @@ export async function connectBrowserWallet(): Promise<ConnectedWallet> {
   } catch {
     chainId = null;
   }
-  return { address, chainId };
+  const connected = { address, chainId };
+  rememberWalletSession(connected);
+  return connected;
 }
 
 /**
@@ -53,4 +57,51 @@ export async function connectBrowserWallet(): Promise<ConnectedWallet> {
  */
 export function hasBrowserWallet(): boolean {
   return Boolean(getEthereum());
+}
+
+/**
+ * Persists the connected wallet address for this browser tab session.
+ * Inputs: connected wallet. Output: none. Errors: none.
+ */
+export function rememberWalletSession(wallet: ConnectedWallet): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(WALLET_STORAGE_KEY, JSON.stringify(wallet));
+  } catch {
+    // private mode
+  }
+}
+
+/**
+ * Reads the remembered wallet for this tab, if any.
+ * Inputs: none. Output: wallet or null. Errors: none.
+ */
+export function readWalletSession(): ConnectedWallet | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(WALLET_STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as Partial<ConnectedWallet>;
+    const address = data.address?.trim().toLowerCase();
+    if (!address || !/^0x[0-9a-f]{40}$/.test(address)) return null;
+    return {
+      address,
+      chainId: typeof data.chainId === "number" ? data.chainId : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Clears the remembered wallet (profile logout). Does not touch on-chain ENS.
+ * Inputs: none. Output: none. Errors: none.
+ */
+export function clearWalletSession(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(WALLET_STORAGE_KEY);
+  } catch {
+    // private mode
+  }
 }
