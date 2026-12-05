@@ -14,6 +14,10 @@ import {
   type MockGithubAssignableUser,
   type ProofType,
 } from "@/lib/mock/data";
+import {
+  createAssignedTask,
+  isWorkerGithubConnected,
+} from "@/lib/mock/session-store";
 
 /** Solid white menu panel — matches docs Dropdown (opaque + shadow, not transparent). */
 const dropdownPanelClass =
@@ -138,6 +142,20 @@ export default function CreateTaskPage() {
           className="surface space-y-5 p-6"
           onSubmit={(e) => {
             e.preventDefault();
+            const form = e.currentTarget;
+            const fd = new FormData(form);
+            const title = String(fd.get("title") ?? "").trim();
+            const checklistRaw = String(fd.get("checklist") ?? "");
+            const checklist = checklistRaw
+              .split("\n")
+              .map((line) => line.trim())
+              .filter(Boolean);
+            const bountyUsd = Number(fd.get("bounty"));
+            if (!title || checklist.length === 0 || !Number.isFinite(bountyUsd)) {
+              notify("error", "Title, checklist, and bounty are required.");
+              return;
+            }
+
             if (proofType === "github_security_pr") {
               if (!assignee) {
                 notify("error", "Search and select a GitHub user to assign.");
@@ -151,23 +169,44 @@ export default function CreateTaskPage() {
                 notify("error", conflict);
                 return;
               }
-            }
-            setSaved(true);
-            if (proofType === "github_security_pr" && assignee) {
-              if (assignee.githubConnected) {
+              createAssignedTask({
+                title,
+                checklist,
+                bountyUsd,
+                proofType,
+                workerEns: assignee.workerEns,
+                githubLogin: assignee.login,
+                repo: importedRepo ?? undefined,
+                issue: issue.trim() || undefined,
+              });
+              setSaved(true);
+              const liveConnected =
+                assignee.login === "tunde-dev"
+                  ? isWorkerGithubConnected()
+                  : assignee.githubConnected;
+              if (liveConnected) {
                 notify(
                   "success",
-                  `Task assigned · notify @${assignee.login} (GitHub connected) · pay → ${assignee.workerEns}`,
+                  `Task assigned · notify @${assignee.login} now · pay → ${assignee.workerEns}`,
                 );
               } else {
                 notify(
                   "success",
-                  `Task saved · @${assignee.login} will be notified when they Connect GitHub · pay → ${assignee.workerEns}`,
+                  `Task saved · @${assignee.login} gets a bell notify when they Connect GitHub · pay → ${assignee.workerEns}`,
                 );
               }
-            } else {
-              notify("success", `Check-in task assigned · pay → ${manualEns}`);
+              return;
             }
+
+            createAssignedTask({
+              title,
+              checklist,
+              bountyUsd,
+              proofType: "signed_check_in",
+              workerEns: manualEns.trim(),
+            });
+            setSaved(true);
+            notify("success", `Check-in task assigned · pay → ${manualEns}`);
           }}
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-mist-line pb-4">

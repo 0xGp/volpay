@@ -134,6 +134,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/payouts/README.md`](../../lib/payouts/README.md) | lib/payouts |
 | [`lib/swaps/README.md`](../../lib/swaps/README.md) | lib/swaps (Uniswap treasury fund) |
 | [`lib/mock/data.ts`](../../lib/mock/data.ts) | Mock tasks/proofs/payouts/ENS (+ avatar/displayName) + `getEnsProfile` + receipt fixtures |
+| [`lib/mock/session-store.ts`](../../lib/mock/session-store.ts) | Browser session mock: createAssignedTask, Connect GitHub → deliver assignment notifies |
+| [`lib/mock/session-store.selftest.ts`](../../lib/mock/session-store.selftest.ts) | Self-test: assign → Connect → bell notify |
 | [`lib/mock/ens-profile.selftest.ts`](../../lib/mock/ens-profile.selftest.ts) | Self-test for mock ENS avatar profiles |
 | [`lib/mock/worker-flow.selftest.ts`](../../lib/mock/worker-flow.selftest.ts) | Self-test for GitHub worker flow mock (notify / wallet / agent) |
 | [`lib/mock/verify-proof.ts`](../../lib/mock/verify-proof.ts) | Mock hard-fact + signature verify for GitHub proof receipts |

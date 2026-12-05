@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
@@ -10,6 +9,7 @@ import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { WalletSend } from "@/components/ui/wallet-send";
 import { useTheme } from "@/components/theme/theme-provider";
 import { getEnsProfile, MOCK_WORKER, MOCK_WORKER_WALLET } from "@/lib/mock/data";
+import { connectWorkerGithub, useMockSession } from "@/lib/mock/session-store";
 
 /**
  * Worker settings in the left-aligned three-column board.
@@ -21,7 +21,8 @@ import { getEnsProfile, MOCK_WORKER, MOCK_WORKER_WALLET } from "@/lib/mock/data"
 export default function WorkerSettingsPage() {
   const { theme, setTheme } = useTheme();
   const { toasts, notify } = useToasts();
-  const [githubConnected, setGithubConnected] = useState(MOCK_WORKER.github.connected);
+  const session = useMockSession();
+  const githubConnected = session.workerGithubConnected;
   const profile = getEnsProfile(MOCK_WORKER.ens);
 
   return (
@@ -59,7 +60,15 @@ export default function WorkerSettingsPage() {
               <Pressable
                 type="button"
                 className="btn-primary"
-                onClick={() => setGithubConnected(true)}
+                onClick={() => {
+                  const n = connectWorkerGithub();
+                  notify(
+                    "success",
+                    n > 0
+                      ? `${n} assignment${n === 1 ? "" : "s"} delivered to the bell`
+                      : "GitHub connected",
+                  );
+                }}
               >
                 Connect GitHub (mock)
               </Pressable>
