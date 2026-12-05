@@ -33,7 +33,7 @@ One **Connect** button (navbar, board, settings, create-task) opens a multi-step
 
 **Worker Connect** — GitHub → wallet only (no personal ENS). Links `payout_address` under org payee `{login}.{parent}`.
 
-**On-chain** — `/api/ens/resolve` uses `SEPOLIA_RPC_URL` + viem. Create-task assign writes `{login}.{parent}` `addr` to the **worker’s linked wallet** (organiser signs Permissioned Resolver `setAddress`). If the worker has not linked a wallet yet, assign waits / shows retry.
+**On-chain** — `/api/ens/resolve` uses `SEPOLIA_RPC_URL` + viem. Create-task assign first checks whether `{login}.{parent}` already resolves: if yes → **On-chain · active** (no rewrite). If unresolved, organiser signs Permissioned Resolver `setAddress` to the **worker’s linked wallet**. If the worker has not linked a wallet yet and the name is unset, assign stays idle with retry (**Resolve on-chain**) — not a failed write.
 
 Settings: `/organiser/settings` (status + Connect). Lookup: `/organiser/ens`.
 
