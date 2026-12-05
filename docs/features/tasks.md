@@ -28,7 +28,7 @@ Under that row, cards pack in a Pinterest layout (`components/ui/masonry.tsx`): 
 | View | Arrangement |
 |---|---|
 | Organiser | Mixed pins: GitHub connect, validation intro, status lanes, and security-PR review cards interleaved so lane height and receipt height stagger |
-| Worker | Personal feed: profile pin, short wallet pin, then one bounty pin per assignment (checklist length changes the height) |
+| Worker | Personal feed: profile pin, wallet pin (USDC mark + **Send** mock funds), then one bounty pin per assignment (checklist length changes the height) |
 | Public board | Guest note plus the four status lanes; the extra lane packs under the three-column row |
 
 ### Identity on cards
@@ -39,7 +39,7 @@ Under that row, cards pack in a Pinterest layout (`components/ui/masonry.tsx`): 
 
 The desk bar stays white and fixed while the main column scrolls. Every button with a black fill uses white text, in light and in dark.
 
-Navbar: avatar (wallet / identity popover) + notification bell (organiser + worker). Dialogs are solid white cards (opaque in light and dark): profile shows avatar, ENS payee, and balance; notifications are rows with a kind icon, date, and unread mark. Opening either dialog blurs the page and pops the panel. Moving the pointer onto the blur, clicking it, or pressing Escape closes the dialog and clears the blur.
+Navbar: avatar (wallet / identity popover) + notification bell (organiser + worker). The organiser identity panel puts **Open Wallet** and **Payouts** side by side in two columns. Dialogs are solid white cards (opaque in light and dark): worker wallet shows **USDC mark**, balance, and **Send** (mock amount → ENS/address); notifications are rows with a kind icon, date, and unread mark. Opening either dialog blurs the page and pops the panel. Moving the pointer onto the blur, clicking it, or pressing Escape closes the dialog and clears the blur.
 
 - Scope: see [../SCOPE.md](../SCOPE.md), [ADR 008](../decisions/008-github-security-bounty-proof.md)
 - Module: `lib/tasks`; UI-first: `app/organiser`, `app/worker`, `app/board`, `lib/mock/data.ts`
