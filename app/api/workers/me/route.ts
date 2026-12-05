@@ -3,13 +3,12 @@ import { isDatabaseConfigured } from "@/lib/db";
 import { getGithubConnectSession } from "@/lib/github/session";
 import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
 import { listLiveGithubTasksForWorker } from "@/lib/tasks/tasks";
-import {
-  getWorkerByGithubLogin,
-  markWorkerGithubConnected,
-} from "@/lib/workers/workers";
+import { getWorkerByGithubLogin } from "@/lib/workers/workers";
 
 /**
  * GET /api/workers/me — connected worker identity + their live GitHub tasks.
+ * Does not upsert identity rows — OAuth callback / Connect link create those.
+ * Inputs: GitHub cookie. Output: connected + worker + tasks. Errors: 503/500 JSON.
  */
 export async function GET() {
   if (!isDatabaseConfigured()) {
@@ -26,16 +25,9 @@ export async function GET() {
       });
     }
 
-    let worker = await getWorkerByGithubLogin(session.login);
-    if (!worker || !worker.githubConnectedAt) {
-      worker = await markWorkerGithubConnected({
-        login: session.login,
-        displayName: session.displayName,
-        avatarUrl: session.avatarUrl,
-      });
-    }
-
-    const ens = worker.ensName || payeeEnsFromGithubLogin(session.login);
+    const worker = await getWorkerByGithubLogin(session.login);
+    const ens =
+      worker?.ensName || payeeEnsFromGithubLogin(session.login);
     const tasks = await listLiveGithubTasksForWorker({
       workerEns: ens,
       githubLogin: session.login,
@@ -44,15 +36,25 @@ export async function GET() {
     return NextResponse.json({
       source: "live",
       connected: true,
-      worker: {
-        ensName: worker.ensName,
-        githubLogin: worker.githubLogin,
-        displayName: worker.displayName,
-        avatarUrl: worker.avatarUrl,
-        payoutAddress: worker.payoutAddress,
-        githubConnectedAt: worker.githubConnectedAt?.toISOString() ?? null,
-        allowlisted: worker.allowlisted,
-      },
+      worker: worker
+        ? {
+            ensName: worker.ensName,
+            githubLogin: worker.githubLogin,
+            displayName: worker.displayName,
+            avatarUrl: worker.avatarUrl,
+            payoutAddress: worker.payoutAddress,
+            githubConnectedAt: worker.githubConnectedAt?.toISOString() ?? null,
+            allowlisted: worker.allowlisted,
+          }
+        : {
+            ensName: ens,
+            githubLogin: session.login,
+            displayName: session.displayName,
+            avatarUrl: session.avatarUrl,
+            payoutAddress: null,
+            githubConnectedAt: null,
+            allowlisted: false,
+          },
       tasks,
     });
   } catch (err) {

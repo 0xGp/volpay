@@ -20,5 +20,5 @@ void (async () => {
       `@${r.githubLogin} · ${r.ensName} · ${r.payoutAddress ?? "no wallet"}`,
     );
   }
-  process.exit(0);
+  setTimeout(() => process.exit(0), 50);
 })();
