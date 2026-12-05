@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
-import { MOCK_ORGANISER } from "@/lib/mock/data";
+import { getOrgEnsParent } from "@/lib/github/org-ens";
 
 const nav = [
   { href: "/organiser", label: "Task board" },
@@ -13,11 +15,38 @@ const nav = [
 ];
 
 /**
- * Organiser dashboard chrome.
+ * Organiser dashboard chrome. ENS label comes from the live identity link.
  */
 export default function OrganiserLayout({ children }: { children: ReactNode }) {
+  const [ens, setEns] = useState(`organiser.${getOrgEnsParent()}`);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/identity/link", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          identity?: { ensName?: string } | null;
+          github?: { login?: string } | null;
+        };
+        if (cancelled) return;
+        if (data.identity?.ensName) {
+          setEns(data.identity.ensName);
+        } else if (data.github?.login) {
+          setEns(`${data.github.login}.${getOrgEnsParent()}`);
+        }
+      } catch {
+        // keep default
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
-    <AppShell role="Organiser" ens={MOCK_ORGANISER.ens} nav={nav}>
+    <AppShell role="Organiser" ens={ens} nav={nav}>
       {children}
     </AppShell>
   );

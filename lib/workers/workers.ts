@@ -12,6 +12,18 @@ export interface UpsertWorkerInput {
   displayName?: string;
   avatarUrl?: string;
   markConnected?: boolean;
+  payoutAddress?: string | null;
+}
+
+export interface LinkedIdentity {
+  githubLogin: string;
+  ensName: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  payoutAddress: string | null;
+  githubConnectedAt: string | null;
+  onChainAddress: string | null;
+  exclusive: true;
 }
 
 /**
@@ -37,6 +49,9 @@ export async function upsertWorkerIdentity(
         githubConnectedAt: input.markConnected
           ? now
           : existing.githubConnectedAt,
+        ...(input.payoutAddress !== undefined
+          ? { payoutAddress: input.payoutAddress }
+          : {}),
         updatedAt: now,
       })
       .where(eq(workers.id, existing.id))
@@ -54,6 +69,7 @@ export async function upsertWorkerIdentity(
       displayName: input.displayName ?? login,
       avatarUrl: input.avatarUrl ?? null,
       githubConnectedAt: input.markConnected ? now : null,
+      payoutAddress: input.payoutAddress ?? null,
       allowlisted: false,
       createdAt: now,
       updatedAt: now,
@@ -149,4 +165,72 @@ export async function liveExclusiveGithubEnsConflict(
  */
 export async function listWorkers(): Promise<WorkerRow[]> {
   return db.select().from(workers);
+}
+
+/**
+ * Builds the public linked-identity shape for UI.
+ * Inputs: worker row + optional on-chain address. Output: LinkedIdentity. Errors: none.
+ */
+export function workerToLinkedIdentity(
+  row: WorkerRow,
+  onChainAddress: string | null = null,
+): LinkedIdentity {
+  return {
+    githubLogin: row.githubLogin,
+    ensName: row.ensName,
+    displayName: row.displayName,
+    avatarUrl: row.avatarUrl,
+    payoutAddress: row.payoutAddress,
+    githubConnectedAt: row.githubConnectedAt?.toISOString() ?? null,
+    onChainAddress,
+    exclusive: true,
+  };
+}
+
+/**
+ * Links a GitHub login to the auto-generated org ENS and a wallet address.
+ * Exclusive 1:1 — nobody else can claim that ENS or that GitHub login.
+ * Inputs: GitHub profile + wallet address. Output: linked identity.
+ * Errors: throws on conflict or invalid address.
+ */
+export async function linkGithubWalletEns(input: {
+  githubLogin: string;
+  displayName?: string;
+  avatarUrl?: string;
+  walletAddress: string;
+  ensName?: string;
+}): Promise<LinkedIdentity> {
+  const login = input.githubLogin.trim().replace(/^@/, "");
+  if (!login) throw new Error("Connect GitHub first");
+  const address = input.walletAddress.trim().toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(address)) {
+    throw new Error("Connect a wallet with a valid address");
+  }
+  const ensName = (
+    input.ensName?.trim() || payeeEnsFromGithubLogin(login)
+  ).toLowerCase();
+
+  const conflict = await liveExclusiveGithubEnsConflict(login, ensName);
+  if (conflict) throw new Error(conflict);
+
+  const byEns = await getWorkerByEns(ensName);
+  if (
+    byEns &&
+    byEns.payoutAddress &&
+    byEns.payoutAddress.toLowerCase() !== address &&
+    byEns.githubLogin.toLowerCase() !== login.toLowerCase()
+  ) {
+    throw new Error(`${ensName} is already linked to another wallet`);
+  }
+
+  const row = await upsertWorkerIdentity({
+    githubLogin: login,
+    ensName,
+    displayName: input.displayName,
+    avatarUrl: input.avatarUrl,
+    markConnected: true,
+    payoutAddress: address,
+  });
+
+  return workerToLinkedIdentity(row);
 }

@@ -20,4 +20,13 @@ Task **titles** differ per bounty; many tasks map to **one** assigned ENSv2 paye
 - Research: [../research/04-identity-ens/README.md](../research/04-identity-ens/README.md)
 - Module: `lib/workers`; UI-first: `components/ui/avatar.tsx`, `components/ui/task-card.tsx`
 - Tests: [../../test/features/ens.spec.md](../../test/features/ens.spec.md); `npx --yes tsx lib/mock/ens-profile.selftest.ts`
-- Status: UI-first GitHub profile + ENSv2 payee mapping; live Sepolia pending
+## Organiser live link (GitHub → wallet → ENS)
+
+1. **Connect GitHub** (OAuth cookie).
+2. **Connect wallet** (browser EIP-1193, Sepolia).
+3. **Link ENS** — Volpay generates `{githubLogin}.{ENS_PARENT_NAME}` and stores an exclusive 1:1 map with the wallet as `payout_address`. Nobody else can claim that GitHub or that ENS in the product.
+4. **On-chain** — `/api/ens/resolve` uses `SEPOLIA_RPC_URL` + viem. Until the name is registered on Sepolia ENS, Volpay still keeps the exclusive link; the lookup page shows unresolved.
+
+Settings: `/organiser/settings`. Lookup: `/organiser/ens`.
+
+- Status: live identity link + Sepolia resolve wired; parent registration still owner action on sepolia.app.ens.domains
