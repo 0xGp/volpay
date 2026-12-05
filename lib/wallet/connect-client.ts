@@ -4,6 +4,12 @@
 
 const WALLET_STORAGE_KEY = "volpay.wallet.session";
 
+/** Sepolia chain id used for ENS + Bloxchain MVP. */
+export const SEPOLIA_CHAIN_ID = 11155111;
+
+/** Hex chain id for wallet_switchEthereumChain. */
+export const SEPOLIA_CHAIN_ID_HEX = "0xaa36a7";
+
 export interface ConnectedWallet {
   address: string;
   chainId: number | null;
@@ -24,8 +30,85 @@ function getEthereum(): EthereumProvider | null {
 }
 
 /**
- * Asks the browser wallet for accounts and returns the first address.
- * Inputs: none. Output: connected wallet. Errors: throws when no provider or user rejects.
+ * Reads the current chain id from the browser wallet.
+ * Inputs: ethereum provider. Output: decimal chain id or null. Errors: none.
+ */
+async function readChainId(eth: EthereumProvider): Promise<number | null> {
+  try {
+    const raw = (await eth.request({ method: "eth_chainId" })) as string;
+    return Number.parseInt(raw, 16);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Adds Sepolia to the wallet when missing (EIP-3085).
+ * Inputs: ethereum provider. Output: none. Errors: throws when the wallet rejects.
+ */
+async function addSepoliaChain(eth: EthereumProvider): Promise<void> {
+  await eth.request({
+    method: "wallet_addEthereumChain",
+    params: [
+      {
+        chainId: SEPOLIA_CHAIN_ID_HEX,
+        chainName: "Sepolia",
+        nativeCurrency: { name: "Sepolia Ether", symbol: "ETH", decimals: 18 },
+        rpcUrls: ["https://rpc.sepolia.org"],
+        blockExplorerUrls: ["https://sepolia.etherscan.io"],
+      },
+    ],
+  });
+}
+
+/**
+ * Switches the browser wallet to Sepolia, adding the chain if needed.
+ * Inputs: none (uses window.ethereum). Output: resulting chain id.
+ * Errors: throws when no wallet or user rejects the switch.
+ */
+export async function ensureSepoliaChain(): Promise<number> {
+  const eth = getEthereum();
+  if (!eth) {
+    throw new Error("No browser wallet found. Install MetaMask or a Sepolia wallet.");
+  }
+  let chainId = await readChainId(eth);
+  if (chainId === SEPOLIA_CHAIN_ID) return SEPOLIA_CHAIN_ID;
+
+  try {
+    await eth.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: SEPOLIA_CHAIN_ID_HEX }],
+    });
+  } catch (err) {
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? Number((err as { code: unknown }).code)
+        : null;
+    // 4902 = unrecognized chain — add then switch.
+    if (code === 4902) {
+      await addSepoliaChain(eth);
+      await eth.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: SEPOLIA_CHAIN_ID_HEX }],
+      });
+    } else {
+      throw err instanceof Error
+        ? err
+        : new Error("Could not switch wallet to Sepolia");
+    }
+  }
+
+  chainId = await readChainId(eth);
+  if (chainId !== SEPOLIA_CHAIN_ID) {
+    throw new Error("Wallet is not on Sepolia after switch");
+  }
+  return SEPOLIA_CHAIN_ID;
+}
+
+/**
+ * Asks the browser wallet for accounts, switches to Sepolia, returns the address.
+ * Inputs: none. Output: connected wallet on Sepolia.
+ * Errors: throws when no provider, user rejects, or Sepolia switch fails.
  */
 export async function connectBrowserWallet(): Promise<ConnectedWallet> {
   const eth = getEthereum();
@@ -39,13 +122,8 @@ export async function connectBrowserWallet(): Promise<ConnectedWallet> {
   if (!address || !/^0x[0-9a-f]{40}$/.test(address)) {
     throw new Error("Wallet did not return an address");
   }
-  let chainId: number | null = null;
-  try {
-    const raw = (await eth.request({ method: "eth_chainId" })) as string;
-    chainId = Number.parseInt(raw, 16);
-  } catch {
-    chainId = null;
-  }
+
+  const chainId = await ensureSepoliaChain();
   const connected = { address, chainId };
   rememberWalletSession(connected);
   return connected;
