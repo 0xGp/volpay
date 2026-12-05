@@ -3,7 +3,8 @@
  */
 
 import { isGithubLive, parseRepoFullName } from "@/lib/github/config";
-import { githubGetJson } from "@/lib/github/rest";
+import { classifyPullLife, type PullLife } from "@/lib/github/pull-life";
+import { GithubApiError, githubGetJson } from "@/lib/github/rest";
 import type { GithubPullSnapshot } from "@/lib/github/types";
 import {
   findGithubPrFixture,
@@ -13,6 +14,7 @@ import {
 /** Subset of GitHub Get Pull Request JSON we consume. */
 interface GithubPullApiResponse {
   number: number;
+  state: "open" | "closed";
   merged: boolean;
   merge_commit_sha: string | null;
   body: string | null;
@@ -42,6 +44,7 @@ export function snapshotFromFixture(fixture: MockGithubPrFixture): GithubPullSna
   return {
     repo: fixture.repo,
     prNumber: fixture.prNumber,
+    state: fixture.merged ? "closed" : "open",
     merged: fixture.merged,
     mergeCommitSha: fixture.mergeCommitSha,
     authorLogin: fixture.authorLogin,
@@ -80,6 +83,7 @@ export async function fetchPullSnapshotLive(
   return {
     repo,
     prNumber: data.number,
+    state: data.state === "closed" ? "closed" : "open",
     merged: Boolean(data.merged),
     mergeCommitSha: data.merge_commit_sha,
     authorLogin: data.user?.login ?? "",
@@ -103,4 +107,28 @@ export async function getPullSnapshot(
     return getPullSnapshotFromFixture(repo, prNumber);
   }
   return fetchPullSnapshotLive(repo, prNumber);
+}
+
+/**
+ * Reads whether a pull request is merged, still open, or rejected.
+ * Inputs: repo full name and PR number. Output: pull life, or null when GitHub cannot be read.
+ * Errors: none — upstream failures return null so a task is not marked rejected by a blip.
+ * A 404 is deleted, which is rejected. A fixture miss is null, not deleted.
+ */
+export async function readPullLife(
+  repo: string,
+  prNumber: number,
+): Promise<PullLife | null> {
+  try {
+    const snapshot = await getPullSnapshot(repo, prNumber);
+    if (!snapshot) return null;
+    return classifyPullLife({
+      found: true,
+      merged: snapshot.merged,
+      state: snapshot.state,
+    });
+  } catch (err) {
+    if (err instanceof GithubApiError && err.status === 404) return "rejected";
+    return null;
+  }
 }

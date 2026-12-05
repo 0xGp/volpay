@@ -5,6 +5,7 @@
 import { desc, eq } from "drizzle-orm";
 import { payouts, type PayoutRow } from "@/db/schema";
 import { db } from "@/lib/db";
+import { getPullSnapshot, readPullLife, type PullLife } from "@/lib/github";
 import type { MockPayout, MockTask } from "@/lib/mock/data";
 import { createDeskNotification } from "@/lib/notifications/notifications";
 import { getLiveProof } from "@/lib/proofs/proofs";
@@ -66,6 +67,57 @@ export async function listPayouts(): Promise<MockPayout[]> {
 }
 
 /**
+ * Drops an unpaid payout row. A confirmed tx is left in place.
+ * Inputs: task id. Output: none. Errors: throws on database failure.
+ */
+async function deleteUnpaidPayout(taskId: string): Promise<void> {
+  const existing = await getPayoutForTask(taskId);
+  if (!existing || existing.txHash || existing.badge === "allowed") return;
+  await db.delete(payouts).where(eq(payouts.taskId, taskId));
+}
+
+/**
+ * Aligns a GitHub task with the live pull request.
+ * Closed, cancelled, deleted, or unmerged PRs become rejected: merge hash cleared, no payout.
+ * Inputs: task id. Output: task plus pull life. Errors: throws when the task is missing.
+ */
+export async function syncTaskPullLife(taskId: string): Promise<{
+  task: MockTask;
+  pullLife: PullLife | null;
+}> {
+  const task = await getLiveTask(taskId);
+  if (!task) throw new Error("Task not found");
+  if (
+    task.proofType !== "github_security_pr" ||
+    !task.repo ||
+    !task.agentPrNumber ||
+    task.status === "paid"
+  ) {
+    return { task, pullLife: null };
+  }
+
+  const pullLife = await readPullLife(task.repo, task.agentPrNumber);
+  if (pullLife === "rejected") {
+    await deleteUnpaidPayout(taskId);
+    const updated = await updateLiveTask(taskId, {
+      status: "rejected",
+      agentMergeSha: null,
+    });
+    return { task: updated ?? task, pullLife };
+  }
+  if (pullLife === "merged" && task.status === "rejected" && task.repo && task.agentPrNumber) {
+    const snapshot = await getPullSnapshot(task.repo, task.agentPrNumber);
+    const sha = snapshot?.mergeCommitSha?.toLowerCase();
+    const updated = await updateLiveTask(taskId, {
+      status: "reviewing",
+      ...(sha && /^[0-9a-f]{40}$/.test(sha) ? { agentMergeSha: sha } : {}),
+    });
+    return { task: updated ?? task, pullLife };
+  }
+  return { task, pullLife };
+}
+
+/**
  * Asks the payout agent to request this task's bounty from the Bloxchain account.
  * Binds the request to the merge commit hash on the receipt or the recorded PR.
  * Inputs: task id. Output: payout row plus updated task. Errors: throws with a readable message on refusal or a missing task.
@@ -75,8 +127,18 @@ export async function requestAgentPayout(taskId: string): Promise<{
   task: MockTask;
   decision: AgentPayoutDecision;
 }> {
-  const task = await getLiveTask(taskId);
-  if (!task) throw new Error("Task not found");
+  const synced = await syncTaskPullLife(taskId);
+  const task = synced.task;
+  if (task.proofType === "github_security_pr" && synced.pullLife !== "merged") {
+    const life = synced.pullLife;
+    const message =
+      life === "rejected"
+        ? "This pull request was cancelled, deleted, or closed without a merge. No merge commit and no payment."
+        : life === "open"
+          ? "No merge commit yet. The payout agent pays only after the pull request is merged."
+          : "No confirmed merge commit. No payment.";
+    throw new Error(message);
+  }
 
   const existing = await getPayoutForTask(taskId);
   if (existing && (existing.badge === "waiting" || existing.badge === "blocked" || existing.badge === "allowed")) {
@@ -110,6 +172,7 @@ export async function requestAgentPayout(taskId: string): Promise<{
     chainReady: isBloxchainReady(),
     alreadySettled: false,
     amountUsd: task.bountyUsd,
+    pullLife: synced.pullLife,
   });
 
   if (decision.outcome === "refuse") {
@@ -152,49 +215,4 @@ export async function requestAgentPayout(taskId: string): Promise<{
   });
 
   return { payout: payoutRowToMock(row), task: updated, decision };
-}
-
-/**
- * Organiser rejects a proof. Does not pay. Marks any open request blocked.
- * Inputs: task id. Output: updated task and payout if one existed.
- * Errors: throws when the task is missing or already paid.
- */
-export async function rejectTaskProof(taskId: string): Promise<{
-  task: MockTask;
-  payout: MockPayout | null;
-}> {
-  const task = await getLiveTask(taskId);
-  if (!task) throw new Error("Task not found");
-  if (task.status === "paid") throw new Error("This bounty is already paid");
-
-  const existing = await getPayoutForTask(taskId);
-  if (existing?.badge === "allowed" || existing?.txHash) {
-    throw new Error("This bounty is already paid");
-  }
-
-  let payout: MockPayout | null = existing;
-  if (existing && existing.badge !== "blocked") {
-    const [row] = await db
-      .update(payouts)
-      .set({
-        badge: "blocked",
-        reason: "Organiser rejected the proof. The payout agent did not submit it.",
-      })
-      .where(eq(payouts.taskId, taskId))
-      .returning();
-    payout = row ? payoutRowToMock(row) : existing;
-  }
-
-  const updated = await updateLiveTask(taskId, { status: "rejected" });
-  if (!updated) throw new Error("Failed to reject task");
-
-  await createDeskNotification({
-    audience: "worker",
-    kind: "proof",
-    title: "Proof rejected",
-    body: `The organiser rejected the proof for ${task.title}. No bounty was requested.`,
-    taskId,
-  });
-
-  return { task: updated, payout };
 }

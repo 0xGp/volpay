@@ -2,6 +2,7 @@
  * Pure payout-agent decision for a submitted or recorded proof.
  * Does not talk to the chain or the database.
  */
+import type { PullLife } from "@/lib/github/pull-life";
 import type { AiVerdict, PayoutBadge, ProofType, TaskStatus } from "@/lib/mock/data";
 
 const SHA_RE = /^[0-9a-f]{40}$/;
@@ -22,6 +23,11 @@ export interface DecideAgentPayoutInput {
   chainReady: boolean;
   alreadySettled: boolean;
   amountUsd: number;
+  /**
+   * Live pull request life. GitHub payouts require `merged`.
+   * `rejected` is cancelled, deleted, or closed with no merge. `open` has no merge yet.
+   */
+  pullLife?: PullLife | null;
 }
 
 export type AgentPayoutDecision =
@@ -68,8 +74,30 @@ export function decideAgentPayout(input: DecideAgentPayoutInput): AgentPayoutDec
   if (input.alreadySettled || input.taskStatus === "paid") {
     return { outcome: "refuse", error: "This bounty is already paid" };
   }
+  if (input.proofType === "github_security_pr" && input.pullLife !== "merged") {
+    if (input.pullLife === "rejected") {
+      return {
+        outcome: "refuse",
+        error:
+          "This pull request was cancelled, deleted, or closed without a merge. No merge commit and no payment.",
+      };
+    }
+    if (input.pullLife === "open") {
+      return {
+        outcome: "refuse",
+        error: "No merge commit yet. The payout agent pays only after the pull request is merged.",
+      };
+    }
+    return {
+      outcome: "refuse",
+      error: "No confirmed merge commit. No payment.",
+    };
+  }
   if (input.taskStatus === "rejected") {
-    return { outcome: "refuse", error: "This proof was rejected" };
+    return {
+      outcome: "refuse",
+      error: "This pull request was closed without a merge. No payment.",
+    };
   }
 
   const receiptSha = normaliseMergeSha(input.receiptMergeSha);

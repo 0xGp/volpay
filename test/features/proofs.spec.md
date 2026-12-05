@@ -21,7 +21,7 @@ Worker proof for `github_security_pr` is a **signed structured receipt**, not a 
 | PROOFS-15 | Worker Sign & submit | Valid receipt posted | `POST /api/github/verify` runs; toast reports pass/hold + source |
 | PROOFS-16 | Task has `agentMergeSha` and no signed receipt | Organiser opens `/organiser/proofs/[id]` | Full merge commit hash is visible, with PR number and bounty |
 | PROOFS-17 | That proof desk | Organiser clicks **Pay bounty** | `POST /api/tasks/[id]/payout` records a waiting request bound to the hash; task is not marked paid |
-| PROOFS-18 | Same desk | Organiser clicks **Reject proof** | Task status becomes `rejected` |
+| PROOFS-18 | Recorded PR is cancelled, deleted, or closed without a merge | Organiser opens `/organiser/proofs/[id]` | Status is rejected. No merge commit is shown. No pay button. No payout row |
 
 ## Automated selftest
 

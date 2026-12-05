@@ -28,7 +28,7 @@ Organiser mock-connects a GitHub org/repo (`MOCK_CONNECTED_GITHUB` in UI-first),
 
 ### Organiser validation debate (UI)
 
-Proof review (`/organiser/proofs/[id]`) is a client desk: receipt fields (not a raw JSON dump), the **full merge commit hash**, hard-fact rows, AI checklist, sticky validation debate. The hash comes from the signed receipt, or from the merge SHA saved when the worker recorded the PR. **Pay bounty** asks the payout agent to request that bounty from the Bloxchain account for that hash. **Reject proof** persists `rejected`. Fail → the pay button stays disabled. A task with a recorded PR and no receipt yet still shows the hash and the agent request; hard facts run after the worker signs. Payee shown as GitHub profile + **ENSv2** (`pay → …`), never personal ENS.
+Proof review (`/organiser/proofs/[id]`) is a client desk: receipt fields (not a raw JSON dump), the **full merge commit hash**, hard-fact rows, AI checklist, sticky validation debate. The hash is shown only when GitHub reports the pull request **merged**. **Pay bounty** asks the payout agent to request that bounty for that hash. There is no organiser reject control. **Rejected** appears only when the pull request is cancelled, deleted, or closed without a merge — then the desk shows no merge commit and no payment. Fail → the pay button stays disabled. Payee shown as GitHub profile + **ENSv2** (`pay → …`), never personal ENS.
 
 Photo/link proofs stay organiser-review only (out of MVP AI checks).
 
