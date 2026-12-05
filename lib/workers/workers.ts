@@ -188,9 +188,25 @@ export function workerToLinkedIdentity(
 }
 
 /**
- * Links a GitHub login to the auto-generated org ENS and a wallet address.
+ * Removes the exclusive GitHub ↔ ENS ↔ wallet row for a login (organiser reset).
+ * Inputs: GitHub login. Output: true when a row was deleted. Errors: DB throws.
+ */
+export async function clearIdentityForGithubLogin(
+  githubLogin: string,
+): Promise<boolean> {
+  const login = githubLogin.trim().replace(/^@/, "");
+  if (!login) return false;
+  const existing = await getWorkerByGithubLogin(login);
+  if (!existing) return false;
+  await db.delete(workers).where(eq(workers.id, existing.id));
+  return true;
+}
+
+/**
+ * Links a GitHub login to an ENS name and wallet address.
  * Exclusive 1:1 — nobody else can claim that ENS or that GitHub login.
- * Inputs: GitHub profile + wallet address. Output: linked identity.
+ * When `replaceExisting` is true, clears a prior map for this login first (organiser re-link).
+ * Inputs: GitHub profile + wallet + optional ens. Output: linked identity.
  * Errors: throws on conflict or invalid address.
  */
 export async function linkGithubWalletEns(input: {
@@ -199,6 +215,7 @@ export async function linkGithubWalletEns(input: {
   avatarUrl?: string;
   walletAddress: string;
   ensName?: string;
+  replaceExisting?: boolean;
 }): Promise<LinkedIdentity> {
   const login = input.githubLogin.trim().replace(/^@/, "");
   if (!login) throw new Error("Connect GitHub first");
@@ -209,6 +226,10 @@ export async function linkGithubWalletEns(input: {
   const ensName = (
     input.ensName?.trim() || payeeEnsFromGithubLogin(login)
   ).toLowerCase();
+
+  if (input.replaceExisting) {
+    await clearIdentityForGithubLogin(login);
+  }
 
   const conflict = await liveExclusiveGithubEnsConflict(login, ensName);
   if (conflict) throw new Error(conflict);

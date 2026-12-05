@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
 import { lookupEnsNameForAddress, resolveEnsName } from "@/lib/ens";
-import { getGithubConnectSession, toPublicGithubSession } from "@/lib/github/session";
 import {
+  clearGithubConnectSession,
+  getGithubConnectSession,
+  toPublicGithubSession,
+} from "@/lib/github/session";
+import {
+  clearIdentityForGithubLogin,
   getWorkerByGithubLogin,
   linkGithubWalletEns,
   workerToLinkedIdentity,
@@ -52,9 +57,9 @@ export async function GET() {
 
 /**
  * POST /api/identity/link — bind connected GitHub to wallet + ENS.
- * Organiser: prefers the wallet's primary Sepolia ENS (reverse resolve); falls back to generated.
- * Worker: always `{github}.{parent}`.
- * Body: { walletAddress: "0x…", ensName?: string }.
+ * Organiser: reverse-resolves ENS from the wallet address (required), then links that name to GitHub.
+ * Worker: `{github}.{parent}`.
+ * Body: { walletAddress: "0x…" }.
  */
 export async function POST(request: Request) {
   if (!isDatabaseConfigured()) {
@@ -70,7 +75,6 @@ export async function POST(request: Request) {
     }
     const body = (await request.json()) as {
       walletAddress?: string;
-      ensName?: string;
     };
     const walletAddress = body.walletAddress?.trim();
     if (!walletAddress) {
@@ -80,15 +84,24 @@ export async function POST(request: Request) {
       );
     }
 
-    let ensName = body.ensName?.trim() || undefined;
-    let ensSource: "wallet" | "generated" | "body" = ensName ? "body" : "generated";
+    let ensName: string | undefined;
+    let ensSource: "wallet" | "generated" = "generated";
 
-    if (session.role === "organiser" && !ensName) {
+    if (session.role === "organiser") {
       const reverse = await lookupEnsNameForAddress(walletAddress);
-      if (reverse.name) {
-        ensName = reverse.name;
-        ensSource = "wallet";
+      if (!reverse.name) {
+        return NextResponse.json(
+          {
+            error:
+              reverse.error ??
+              "No ENS name on this wallet — set a primary name on Sepolia, then link again",
+            reverse,
+          },
+          { status: 400 },
+        );
       }
+      ensName = reverse.name;
+      ensSource = "wallet";
     }
 
     const identity = await linkGithubWalletEns({
@@ -97,6 +110,7 @@ export async function POST(request: Request) {
       avatarUrl: session.avatarUrl,
       walletAddress,
       ensName,
+      replaceExisting: session.role === "organiser",
     });
 
     const onChain = await resolveEnsName(identity.ensName);
@@ -116,5 +130,34 @@ export async function POST(request: Request) {
       message.includes("already") || message.includes("Connect") ? 409 : 400;
     console.error("[api/identity/link] post failed", message);
     return NextResponse.json({ error: message }, { status });
+  }
+}
+
+/**
+ * DELETE /api/identity/link — clear the exclusive identity link and GitHub Connect session.
+ * Used for organiser reset before re-linking wallet ENS → GitHub.
+ */
+export async function DELETE() {
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: "DATABASE_URL not configured" }, { status: 503 });
+  }
+  try {
+    const session = await getGithubConnectSession();
+    let clearedIdentity = false;
+    if (session?.login) {
+      clearedIdentity = await clearIdentityForGithubLogin(session.login);
+    }
+    await clearGithubConnectSession();
+    return NextResponse.json({
+      ok: true,
+      clearedIdentity,
+      clearedGithubSession: true,
+    });
+  } catch (err) {
+    console.error(
+      "[api/identity/link] delete failed",
+      err instanceof Error ? err.message : "unknown",
+    );
+    return NextResponse.json({ error: "Failed to clear identity" }, { status: 500 });
   }
 }
