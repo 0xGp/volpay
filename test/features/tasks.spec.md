@@ -7,6 +7,8 @@ Creating a task requires checklist, proof type, bounty and worker ENSv2 name.
 | TASKS-1 | Create-task with no imported repo | Organiser opens `/organiser/tasks/new` | **Import repository** is required; create form is locked until import succeeds and shows the repo name |
 | TASKS-1b | Organiser imports `0xGp/volpay` | Import succeeds | Success state shows repo name; create-task form unlocks |
 | TASKS-1c | GitHub PR proof + imported repo | Organiser searches GitHub users and picks a row | Dropdown shows avatar left + name; selection maps exclusive `pay → *.volpay.eth`; save toasts notify-now or notify-on-connect |
+| TASKS-1d | Organiser clicks **Save live task** | Issue (if needed) + task POST succeed | Button shows Saving…; then navigates to `/organiser` |
+| TASKS-1e | Board after create | `/organiser` loads with stashed optimistic task | Skeleton KPIs + pins while `/api/tasks` reloads; new task appears in To do when live confirms |
 | TASKS-2 | A proof type selector is shown in the create-task UI | The organiser switches between `signed_check_in` and `github_security_pr` | The selected chip becomes active and only the relevant fields remain visible |
 | TASKS-3 | Organiser and worker dashboards list the same task statuses | A user scans cards, chips and rows across both views | Status pills, chips, and bordered rows use one consistent flat design system |
 | TASKS-4 | Guest opens `/board` | They view the public board | They see three KPI cards + tasks with GitHub avatars and bounties; no claim/bid |
