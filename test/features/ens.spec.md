@@ -10,8 +10,9 @@ Worker ENSv2 resolves to payout address; GitHub is profile; personal ENS is disp
 | ENS-4 | Task assigned to `tunde-dev.volpay.eth` with personal `tunde.eth` | Payout is requested | Payee is ENSv2 only — personal ENS never used |
 | ENS-5 | Organiser has no GitHub session | Clicks Connect (navbar) | Modal opens on GitHub step |
 | ENS-6 | User continues with GitHub OAuth (`state=organiser:connect`) | Callback returns | Desk URL has `connect=1`; modal reopens on wallet step |
-| ENS-7 | Wallet connected on wrong chain | Connect wallet | Auto-switches to Sepolia (11155111), then link step syncs and stores exclusive `{login}.{parent}`; Done shows `@github` + ENS |
-| ENS-7b | Wallet already on Sepolia | Connect wallet | Link step shows syncing pulse then auto-links; Done shows `@github` + ENS |
+| ENS-7 | Wallet connected on wrong chain | Connect wallet | Auto-switches to Sepolia (11155111), then link step syncs; Done shows `@github` + ENS |
+| ENS-7b | Organiser wallet has primary ENS on Sepolia | Connect + link | Identity stores that wallet ENS (not generated `{login}.{parent}`); navbar shows it |
+| ENS-7c | Organiser wallet has no primary ENS | Connect + link | Falls back to generated `{login}.{parent}` |
 | ENS-8 | Prior link exists; user logged out then Connect + GitHub again | Modal reloads identity | Advances to Done and shows GitHub + ENSv2 (no re-link required) |
 | ENS-9 | `SEPOLIA_RPC_URL` set | `/organiser/ens` resolve | API returns `source: live` (address may be null until registered) |
 

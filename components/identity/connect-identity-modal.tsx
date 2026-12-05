@@ -34,6 +34,7 @@ interface IdentityResponse {
   identity?: LinkedIdentity | null;
   step?: "connect_github" | "connect_wallet" | "linked";
   error?: string;
+  ensSource?: "wallet" | "generated" | "body";
   resolve?: { address: string | null; source: string; error?: string | null };
 }
 
@@ -45,6 +46,7 @@ type SyncPhase =
   | "github"
   | "wallet"
   | "sepolia"
+  | "ens"
   | "binding"
   | "linking";
 
@@ -85,10 +87,12 @@ function syncLabel(phase: SyncPhase): string | null {
       return "Connecting wallet…";
     case "sepolia":
       return "Switching wallet to Sepolia…";
+    case "ens":
+      return "Reading ENS name on this wallet…";
     case "binding":
       return "Syncing GitHub ↔ wallet ↔ ENS…";
     case "linking":
-      return "Linking exclusive ENSv2 name…";
+      return "Linking organiser ENS…";
     default: {
       const _never: never = phase;
       return _never;
@@ -111,11 +115,18 @@ export function ConnectIdentityModal() {
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
   const [walletAvailable, setWalletAvailable] = useState(false);
+  /** Primary ENS already on the connected wallet (organiser prefers this). */
+  const [walletEns, setWalletEns] = useState<string | null>(null);
   const autoLinkStarted = useRef(false);
 
   const generatedEns = github
     ? payeeEnsFromGithubLogin(github.login)
     : identity?.ensName ?? payeeEnsFromGithubLogin("you");
+  const organiserEnsHint =
+    walletEns ||
+    identity?.ensName ||
+    (role === "organiser" ? MOCK_ORGANISER.ens : null) ||
+    generatedEns;
 
   /**
    * Loads GitHub session + linked identity; picks the right modal step.
@@ -228,6 +239,27 @@ export function ConnectIdentityModal() {
   }
 
   /**
+   * Reverse-resolves the wallet's primary ENS on Sepolia (organiser identity).
+   * Inputs: wallet address. Output: ENS name or null. Errors: none — returns null.
+   */
+  async function fetchWalletEns(address: string): Promise<string | null> {
+    try {
+      const res = await fetch(
+        `/api/ens/resolve?address=${encodeURIComponent(address)}`,
+        { cache: "no-store" },
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as { ensName?: string | null };
+      const name = data.ensName?.trim().toLowerCase() || null;
+      setWalletEns(name);
+      return name;
+    } catch {
+      setWalletEns(null);
+      return null;
+    }
+  }
+
+  /**
    * Opens the browser wallet, auto-switches to Sepolia, then advances to link.
    * Inputs: none. Output: none. Errors: sets error.
    */
@@ -246,6 +278,11 @@ export function ConnectIdentityModal() {
       setChainId(wallet.chainId);
       rememberWalletSession(wallet);
 
+      if (role === "organiser") {
+        setSyncPhase("ens");
+        await fetchWalletEns(wallet.address);
+      }
+
       if (identity?.ensName && identity.payoutAddress) {
         setStep("done");
         window.dispatchEvent(new Event("volpay:identity-updated"));
@@ -263,6 +300,7 @@ export function ConnectIdentityModal() {
 
   /**
    * POSTs exclusive GitHub ↔ wallet ↔ ENS link, then shows done.
+   * Organiser sends the wallet's primary ENS when present.
    * Inputs: none. Output: none. Errors: sets error.
    */
   const onLinkEns = useCallback(async (): Promise<void> => {
@@ -274,10 +312,19 @@ export function ConnectIdentityModal() {
     setError(null);
     setSyncPhase("linking");
     try {
+      let ensForLink = walletEns;
+      if (role === "organiser" && !ensForLink) {
+        setSyncPhase("ens");
+        ensForLink = await fetchWalletEns(walletAddress);
+        setSyncPhase("linking");
+      }
       const res = await fetch("/api/identity/link", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ walletAddress }),
+        body: JSON.stringify({
+          walletAddress,
+          ...(role === "organiser" && ensForLink ? { ensName: ensForLink } : {}),
+        }),
       });
       const data = (await res.json()) as IdentityResponse;
       if (!res.ok) {
@@ -285,6 +332,7 @@ export function ConnectIdentityModal() {
         return;
       }
       setIdentity(data.identity ?? null);
+      if (data.identity?.ensName) setWalletEns(data.identity.ensName);
       if (data.github) setGithub(data.github);
       setStep("done");
       window.dispatchEvent(new Event("volpay:identity-updated"));
@@ -294,7 +342,7 @@ export function ConnectIdentityModal() {
       setBusy(false);
       setSyncPhase(null);
     }
-  }, [walletAddress, setStep]);
+  }, [walletAddress, walletEns, role, setStep]);
 
   /**
    * On the link step: brief syncing pulse, then auto-run the exclusive ENS link.
@@ -318,6 +366,7 @@ export function ConnectIdentityModal() {
     clearWalletSession();
     setWalletAddress(null);
     setChainId(null);
+    setWalletEns(null);
     autoLinkStarted.current = false;
     setSyncPhase(null);
     setStep("wallet");
@@ -327,13 +376,17 @@ export function ConnectIdentityModal() {
 
   const stepIndex = STEP_ORDER.indexOf(step);
   const displayGithub = github?.login ?? identity?.githubLogin ?? null;
-  const displayEns = identity?.ensName ?? (displayGithub ? generatedEns : null);
+  const displayEns =
+    identity?.ensName ??
+    walletEns ??
+    (role === "organiser" ? organiserEnsHint : displayGithub ? generatedEns : null);
   const avatarUrl =
     github?.avatarUrl ||
     (displayGithub ? `https://github.com/${displayGithub}.png` : undefined);
   const syncing = syncPhase !== null;
   const syncText = syncLabel(syncPhase);
-  const linkSyncing = syncPhase === "binding" || syncPhase === "linking";
+  const linkSyncing =
+    syncPhase === "binding" || syncPhase === "linking" || syncPhase === "ens";
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
@@ -487,8 +540,14 @@ export function ConnectIdentityModal() {
                   Binding
                 </p>
                 <p className="font-mono text-[13px]">
-                  @{displayGithub ?? "…"} → {generatedEns}
+                  @{displayGithub ?? "…"} →{" "}
+                  {role === "organiser" ? organiserEnsHint : generatedEns}
                 </p>
+                {role === "organiser" && walletEns ? (
+                  <p className="text-[12px] text-ink-mute">
+                    Using the ENS already on this wallet
+                  </p>
+                ) : null}
                 <p className="break-all font-mono text-[11px] text-ink-mute">
                   {walletAddress ?? "no wallet"}
                   {chainId !== null
@@ -499,7 +558,9 @@ export function ConnectIdentityModal() {
                   <p className="pt-1 text-[12px] text-sky-deep dark:text-sky">
                     {syncPhase === "binding"
                       ? "Preparing exclusive map…"
-                      : "Writing identity link…"}
+                      : syncPhase === "ens"
+                        ? "Looking up wallet ENS…"
+                        : "Writing identity link…"}
                   </p>
                 ) : null}
               </div>

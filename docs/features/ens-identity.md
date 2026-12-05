@@ -26,8 +26,8 @@ One **Connect** button (navbar, board, settings, create-task) opens a multi-step
 
 1. **GitHub** — OAuth with `state=organiser:connect`. Callback returns to the desk with `?connect=1` and the modal reopens mid-flow (syncing → wallet).
 2. **Wallet** — EIP-1193 browser wallet; Volpay auto-switches to Sepolia (`wallet_switchEthereumChain` / add chain if missing). Address is remembered for link.
-3. **Link ENS** — short syncing pulse, then Volpay generates `{githubLogin}.{ENS_PARENT_NAME}` and stores an exclusive 1:1 map with the wallet as `payout_address`.
-4. **Done** — shows `@github` + ENSv2 name.
+3. **Link ENS** — short syncing pulse. **Organiser** uses the primary ENS already on the wallet (Sepolia reverse resolve, e.g. `volpay.eth`); falls back to `{githubLogin}.{ENS_PARENT_NAME}` only if the wallet has no name. **Worker** always uses the generated org payee. Stores an exclusive 1:1 map with the wallet as `payout_address`.
+4. **Done** — shows `@github` + that ENS name (navbar secondary line too).
 
 **Return visit:** Log out clears cookie + wallet session. Connect again → GitHub OAuth → if the exclusive link already exists in Postgres, the modal advances to **Done** and shows GitHub + ENS immediately.
 
