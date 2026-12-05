@@ -10,6 +10,7 @@ Each domain folder will later hold (no code yet): schema types, queries (Drizzle
 | [proofs/](proofs/README.md) | Receive proof submissions, store hash |
 | [verification/](verification/README.md) | Hard fact checks + AI verdict + decision |
 | [payouts/](payouts/README.md) | Payout state machine, signed requests, tx status |
+| [swaps/](swaps/README.md) | Uniswap treasury fund (convert into payout token; not payee selection) |
 | [workers/](workers/README.md) | Workers and their ENS names / payout addresses |
 | [organisers/](organisers/README.md) | Organisers / DAOs and their Bloxchain account |
 | [agents/](agents/README.md) | Agent registry (which agent did what) |

@@ -13,7 +13,10 @@ Check a worker's proof against the task checklist and give a verdict: PASS, FAIL
 
 ## Allowed tools
 - Read proof and task
-- LLM call (server-side key)
+- LLM call (server-side key) — OpenAI research: [docs/research/07-openai-proof-verifier/README.md](../../docs/research/07-openai-proof-verifier/README.md)
+
+## Must never (money / trust)
+- See also ADR 004 three layers; OpenAI judges checklist only, does not pay
 
 ## Must never
 - Override a failed hard fact check

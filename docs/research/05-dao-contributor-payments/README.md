@@ -10,5 +10,6 @@ DAOs and projects pay contributors for tasks (code, docs, design, **security fix
 
 ## What it means for the build
 - Same task board for event, DAO, and **developer security / bug-bounty** tasks.
-- Developer proof = **merged GitHub PR** bound to the task ([ADR 008](../../decisions/008-github-security-bounty-proof.md), now **in MVP**).
+- Developer proof = **signed structured receipt** over a merged GitHub PR bound to the task ([ADR 008](../../decisions/008-github-security-bounty-proof.md), now **in MVP**; URL alone is not proof).
 - Still **assigned** worker ENS at create (not an open bug-bounty marketplace).
+- GitHub setup (API, OAuth, PAT, env): [06-github-org-bounty-proof](../06-github-org-bounty-proof/README.md).

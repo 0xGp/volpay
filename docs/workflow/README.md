@@ -2,7 +2,9 @@
 
 How every agent (build or runtime) works, step by step.
 
-**reframe → plan → build → verify → PR review canvas → continual learning**
+**reframe → plan → build → verify → PR into `dev` → continual learning**
+
+Interface work uses a `ui/` branch. Every change updates the docs. Finished branches merge into `dev`. `main` is production and is not the daily target.
 
 | Step | File | Reference |
 |---|---|---|

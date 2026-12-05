@@ -1,13 +1,47 @@
 # Feature: tasks
 
-Organiser creates a task with checklist, **proof type** (`signed_check_in` \| `github_security_pr`), fixed bounty, and worker ENS name.
+Organiser creates a task with checklist, **proof type** (`signed_check_in` \| `github_security_pr`), fixed bounty, and **assigned worker ENSv2** name.
 
-- Event path: volunteer check-in tasks.
-- Developer path: assigned security / bug-bounty tasks (GitHub repo/issue fields as needed for proof binding).
+- Event path: volunteer check-in tasks (`signed_check_in`) — thin second path for demo criterion.
+- Developer path (**core narrative**): organiser mock-connects GitHub; creates security / bug-bounty from issue/PR; binds `repo` / `issue` for receipt verification; assigns worker ENSv2.
 
-Not an open marketplace: worker is assigned at create (owner choice A).
+Not an open marketplace: worker is assigned at create (owner choice A). Open claim marketplace is parked — [../questions/open-questions.md](../questions/open-questions.md).
+
+GitHub proof for the task is a **signed structured receipt**, not a PR URL — [proofs.md](proofs.md).
+
+## Three views (UI-first)
+
+| View | Route | Who | Can do |
+|---|---|---|---|
+| Public eye (guest) | `/board` | Anyone | Read-only board: task titles, GitHub profile avatars, ENSv2 payee line, bounties |
+| Organiser | `/organiser` | Owner | Connect GitHub org, assign ENSv2, review/validate proofs, fund, payouts |
+| Worker (dev desk) | `/worker` | Assigned ENS (`tunde.volpay.eth`) | Connect GitHub → notify → start agent → PR + sign SHA → **Payouts** table |
+
+### Dashboard KPI row
+
+Organiser, worker, and public boards each show **three StatCards in one row** (`sm:grid-cols-3`).
+
+### Masonry below the KPI row
+
+Under that row, cards pack in a Pinterest layout (`components/ui/masonry.tsx`): one column on small screens, two from `sm`, **three from `lg`**. Pins keep their own height (`break-inside: avoid`).
+
+| View | Arrangement |
+|---|---|
+| Organiser | Mixed pins: GitHub connect, validation intro, status lanes, and security-PR review cards interleaved so lane height and receipt height stagger |
+| Worker | Personal feed: profile pin, short wallet pin, then one bounty pin per assignment (checklist length changes the height) |
+| Public board | Guest note plus the four status lanes; the extra lane packs under the three-column row |
+
+### Identity on cards
+
+- Profile line: `@githubLogin` + avatar  
+- Payout line: `pay → {workerEns}` (ENSv2)  
+- Optional personal ENS chip (display only)
+
+The desk bar stays white and fixed while the main column scrolls. Primary button labels are white on an ink fill.
+
+Navbar: avatar (wallet / identity popover) + notification bell (organiser + worker). Dialogs are solid white cards (opaque in light and dark): profile shows avatar, ENS payee, and balance; notifications are rows with a kind icon, date, and unread mark. Opening either dialog blurs the page and pops the panel. Moving the pointer onto the blur, clicking it, or pressing Escape closes the dialog and clears the blur.
 
 - Scope: see [../SCOPE.md](../SCOPE.md), [ADR 008](../decisions/008-github-security-bounty-proof.md)
-- Module: `lib/tasks` (see [../reference/module-map.md](../reference/module-map.md))
-- Tests: test/features/
-- Status: not started
+- Module: `lib/tasks`; UI-first: `app/organiser`, `app/worker`, `app/board`, `lib/mock/data.ts`
+- Tests: [../../test/features/tasks.spec.md](../../test/features/tasks.spec.md); `lib/mock/worker-flow.selftest.ts`
+- Status: UI-first GitHub desks + validation debate + worker payouts table; wire to `lib/tasks` pending

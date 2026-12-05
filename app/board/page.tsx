@@ -1,0 +1,100 @@
+import Link from "next/link";
+import { PageEnter } from "@/components/motion/page-enter";
+import { PageHeader } from "@/components/ui/page-header";
+import { Chip } from "@/components/ui/chip";
+import { Masonry, MasonryPin } from "@/components/ui/masonry";
+import { StatCard } from "@/components/ui/stat-card";
+import { TaskCard } from "@/components/ui/task-card";
+import { IconBoard } from "@/components/ui/icons";
+import { MOCK_CONNECTED_GITHUB, mockTasks } from "@/lib/mock/data";
+
+const columns = [
+  { id: "open", label: "Open" },
+  { id: "submitted", label: "In progress" },
+  { id: "reviewing", label: "Review" },
+  { id: "paid", label: "Paid" },
+] as const;
+
+/**
+ * Public guest board: anyone can see org tasks, assignees (ENS + avatar), and bounties.
+ * Read-only — no assign, bid, claim, or proof submit (MVP stays assigned-worker only).
+ */
+export default function PublicBoardPage() {
+  const visible = mockTasks.filter((t) => t.status !== "blocked" && t.status !== "rejected");
+  const open = visible.filter((t) => t.status === "open").length;
+  const paid = visible.filter((t) => t.status === "paid").length;
+
+  return (
+    <PageEnter className="space-y-6">
+      <PageHeader
+        eyebrow="Public eye"
+        title="Live org board"
+        description={`${MOCK_CONNECTED_GITHUB.org} · ${MOCK_CONNECTED_GITHUB.repo}. Guest view — watch assigned ENS workers and bounties. No wallet required.`}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/organiser" className="btn-ghost">
+              Organiser
+            </Link>
+            <Link href="/worker" className="btn-primary">
+              Worker desk
+            </Link>
+          </div>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard
+          label="Open"
+          value={String(open)}
+          hint="awaiting proof"
+          tone="sky"
+          icon={<IconBoard className="h-3.5 w-3.5" />}
+        />
+        <StatCard label="Paid" value={String(paid)} hint="settled" tone="lilac" />
+        <StatCard
+          label="Visibility"
+          value="Public"
+          hint="read-only · ENSv2 payees"
+          tone="white"
+        />
+      </div>
+      <Masonry>
+        <MasonryPin>
+          <div className="surface p-4">
+            <p className="label-caps">Guest</p>
+            <p className="mt-1 text-[13px] text-ink dark:text-white">
+              GitHub profile on cards · payout via ENSv2
+            </p>
+            <div className="mt-3">
+              <Chip tone="neutral">Read-only</Chip>
+            </div>
+          </div>
+        </MasonryPin>
+        {columns.map((column) => {
+          const items = visible.filter((task) => task.status === column.id);
+          return (
+            <MasonryPin key={column.id}>
+              <div className="surface p-4">
+                <div className="mb-4 flex items-center justify-between gap-2 border-b border-mist-line pb-3 dark:border-white/10">
+                  <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                    {column.label}
+                  </h2>
+                  <Chip>
+                    {items.length} {items.length === 1 ? "task" : "tasks"}
+                  </Chip>
+                </div>
+                <div className="space-y-3">
+                  {items.length === 0 ? (
+                    <p className="text-[12px] text-ink-mute">Nothing in this lane.</p>
+                  ) : (
+                    items.map((task) => <TaskCard key={task.id} task={task} compact />)
+                  )}
+                </div>
+              </div>
+            </MasonryPin>
+          );
+        })}
+      </Masonry>
+    </PageEnter>
+  );
+}

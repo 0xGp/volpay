@@ -2,8 +2,20 @@
 
 ENSv2 on Sepolia: parent `volpay.eth`, worker subnames (`amaka.`, `tunde.`) and payout agent (`payout.`) as **resolver records**. Worker `addr` is the payout address; agent gets ENSIP-26 `agent-context` + `agent-endpoint[web]`. Payout path resolves the worker ENS at pay time (not hard-coded).
 
+## Profile vs payee (UI-first)
+
+| Layer | What it is | Used for |
+|---|---|---|
+| **GitHub profile** | `githubLogin` + avatar | Boards, navbar, “who is working” |
+| **Personal / legacy ENS** | Optional label (e.g. `tunde.eth`) — user-facing “ENSv1” | Display only |
+| **Central ENSv2** | `*.volpay.eth` assigned on the task (`workerEns`) | **Only** Bloxchain payee resolve |
+
+Task **titles** differ per bounty; many tasks map to **one** assigned ENSv2 payee. Personal ENS never receives payout.
+
+**MVP UI:** `getEnsProfile` / `profileLabelForEns` in `lib/mock/data.ts`. Live Sepolia later uses ENSIP-12 `avatar` on the ENSv2 name.
+
 - Scope: see [../SCOPE.md](../SCOPE.md), [ADR 002](../decisions/002-ensv2-sepolia.md)
-- Research (what we use ENSv2 for): [../research/04-identity-ens/README.md](../research/04-identity-ens/README.md)
-- Module: `lib/workers` (ENS identity) — see [../reference/module-map.md](../reference/module-map.md)
-- Tests: test/features/
-- Status: not started
+- Research: [../research/04-identity-ens/README.md](../research/04-identity-ens/README.md)
+- Module: `lib/workers`; UI-first: `components/ui/avatar.tsx`, `components/ui/task-card.tsx`
+- Tests: [../../test/features/ens.spec.md](../../test/features/ens.spec.md); `npx --yes tsx lib/mock/ens-profile.selftest.ts`
+- Status: UI-first GitHub profile + ENSv2 payee mapping; live Sepolia pending

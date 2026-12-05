@@ -1,0 +1,501 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  Bell,
+  Bot,
+  Coins,
+  GitBranch,
+  ShieldCheck,
+  UserPlus,
+  UserRound,
+  Wallet,
+} from "lucide-react";
+import gsap from "gsap";
+import { Avatar } from "@/components/ui/avatar";
+import {
+  getEnsProfile,
+  getOrganiserNotifications,
+  getWorkerNotifications,
+  MOCK_ORGANISER,
+  MOCK_WORKER,
+  MOCK_WORKER_WALLET,
+  unreadNotificationCount,
+  unreadOrganiserNotificationCount,
+  type MockNotification,
+  type NotificationKind,
+} from "@/lib/mock/data";
+
+type Panel = "none" | "wallet" | "notifications";
+
+const panelShell =
+  "w-[min(100vw-2rem,380px)] overflow-hidden rounded-modal bg-white-100 text-ink shadow-[0_22px_48px_-16px_rgba(15,23,42,0.42)] dark:bg-white-100 dark:text-ink";
+
+/**
+ * Closes a scheduled dialog dismiss.
+ * Inputs: timer id from `window.setTimeout`, or null.
+ * Output: none. The timer is cleared when present.
+ * Errors: none.
+ */
+function clearCloseTimer(timer: number | null) {
+  if (timer != null) window.clearTimeout(timer);
+}
+
+/**
+ * Short calendar label for a notification timestamp.
+ * Inputs: ISO date string.
+ * Output: day and short month, or an empty string when the date is invalid.
+ * Errors: none. Invalid input returns "".
+ */
+function formatNoteTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+/**
+ * Line icon for a notification kind.
+ * Inputs: notification kind.
+ * Output: a Lucide icon in the shared stroke weight.
+ * Errors: none. An unknown kind fails the type check.
+ */
+function KindIcon({ kind }: { kind: NotificationKind }) {
+  const className = "h-4 w-4";
+  switch (kind) {
+    case "assignment":
+      return <UserPlus className={className} strokeWidth={1.75} />;
+    case "agent":
+      return <Bot className={className} strokeWidth={1.75} />;
+    case "proof":
+      return <ShieldCheck className={className} strokeWidth={1.75} />;
+    case "payout":
+      return <Coins className={className} strokeWidth={1.75} />;
+    case "github":
+      return <GitBranch className={className} strokeWidth={1.75} />;
+    default: {
+      const unknown: never = kind;
+      return unknown;
+    }
+  }
+}
+
+/**
+ * Top-right navbar: notification bell + avatar icon.
+ * Opening either dialog blurs the page and pops the panel out.
+ * Moving onto the blur, or clicking it, closes the dialog and restores a clear page.
+ */
+export function NavAccount({
+  ens,
+  role,
+}: {
+  ens: string;
+  role: "Organiser" | "Worker" | "Guest";
+}) {
+  const profile = getEnsProfile(ens);
+  const [panel, setPanel] = useState<Panel>("none");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<number | null>(null);
+  const openedAt = useRef(0);
+  const walletId = useId();
+  const bellId = useId();
+
+  const unread =
+    role === "Worker"
+      ? unreadNotificationCount()
+      : role === "Organiser"
+        ? unreadOrganiserNotificationCount()
+        : 0;
+
+  const notes: MockNotification[] =
+    role === "Worker"
+      ? getWorkerNotifications()
+      : role === "Organiser"
+        ? getOrganiserNotifications()
+        : [];
+
+  const wallet = role === "Worker" ? MOCK_WORKER_WALLET : null;
+  const githubLabel =
+    role === "Worker"
+      ? MOCK_WORKER.github.login
+      : role === "Organiser"
+        ? MOCK_ORGANISER.github.login
+        : profile?.githubLogin;
+
+  /**
+   * Closes from a pointer move on the blur, after the panel has popped in.
+   * A move during the open click is ignored so the dialog can finish appearing.
+   * Inputs: none.
+   * Output: panel returns to none once the pop has settled.
+   * Errors: none.
+   */
+  function closeIfMoved() {
+    if (performance.now() - openedAt.current < 280) return;
+    closeNow();
+  }
+
+  /**
+   * Drops the open dialog immediately and clears any pending dismiss.
+   * Inputs: none.
+   * Output: panel returns to none, which unmounts the blur.
+   * Errors: none.
+   */
+  function closeNow() {
+    clearCloseTimer(closeTimer.current);
+    closeTimer.current = null;
+    setPanel("none");
+  }
+
+  /**
+   * Dismisses the dialog shortly after the pointer leaves the cluster,
+   * so a move from the button onto the panel does not snap it shut.
+   * Inputs: none.
+   * Output: a timeout that calls `closeNow`.
+   * Errors: none.
+   */
+  function closeSoon() {
+    clearCloseTimer(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      setPanel("none");
+    }, 140);
+  }
+
+  /**
+   * Cancels a pending dismiss when the pointer comes back onto the cluster.
+   * Inputs: none.
+   * Output: none.
+   * Errors: none.
+   */
+  function keepOpen() {
+    clearCloseTimer(closeTimer.current);
+    closeTimer.current = null;
+  }
+
+  useEffect(() => {
+    return () => clearCloseTimer(closeTimer.current);
+  }, []);
+
+  useEffect(() => {
+    if (panel === "none") return;
+    /**
+     * Escape restores the page. A click outside the cluster does the same.
+     */
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") closeNow();
+    }
+    function onDocClick(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) closeNow();
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDocClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDocClick);
+    };
+  }, [panel]);
+
+  useLayoutEffect(() => {
+    if (panel === "none") return;
+    openedAt.current = performance.now();
+    const el = panelRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.style.opacity = "1";
+      el.style.transform = "none";
+      return;
+    }
+    const tween = gsap.fromTo(
+      el,
+      { autoAlpha: 0, y: 12, scale: 0.94 },
+      {
+        autoAlpha: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.28,
+        ease: "back.out(1.6)",
+        transformOrigin: "top right",
+      },
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [panel]);
+
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el,
+        { autoAlpha: 0, x: 8 },
+        { autoAlpha: 1, x: 0, duration: 0.4, ease: "power2.out" },
+      );
+    }, el);
+    return () => ctx.revert();
+  }, []);
+
+  const primaryName = githubLabel ? `@${githubLabel}` : profile?.displayName ?? ens;
+  const openRing = "ring-2 ring-sky/30";
+
+  if (role === "Guest") {
+    return (
+      <div ref={rootRef} className="relative z-[100] flex items-center gap-1.5">
+        <Avatar
+          src={profile?.avatar}
+          name={profile?.githubLogin ?? profile?.displayName ?? ens}
+          size="sm"
+          alt={`${ens} avatar`}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {panel !== "none" ? (
+        <div
+          data-scrim="blur"
+          className="fixed inset-0 z-[80] bg-slate-950/25 backdrop-blur-md"
+          onMouseDown={closeNow}
+          onMouseMove={closeIfMoved}
+        />
+      ) : null}
+      <div
+        ref={rootRef}
+        className="relative z-[100] flex items-center gap-2"
+        onMouseEnter={keepOpen}
+        onMouseLeave={() => {
+          if (panel !== "none") closeSoon();
+        }}
+      >
+        <button
+          type="button"
+          aria-expanded={panel === "notifications"}
+          aria-controls={bellId}
+          aria-label={unread ? `${unread} unread notifications` : "Notifications"}
+          onClick={() =>
+            setPanel((p) => (p === "notifications" ? "none" : "notifications"))
+          }
+          className={`relative grid h-10 w-10 place-items-center rounded-card border border-mist-line bg-white text-ink-mute transition duration-200 hover:bg-mist-inset hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky/40 dark:border-white/10 dark:bg-[#111827] dark:hover:bg-white/5 dark:hover:text-white ${
+            panel === "notifications" ? openRing : ""
+          }`}
+        >
+          <Bell className="h-4 w-4" strokeWidth={1.75} />
+          {unread > 0 ? (
+            <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-sky px-1 text-[10px] font-bold text-white">
+              {unread}
+            </span>
+          ) : null}
+        </button>
+
+        <button
+          type="button"
+          aria-expanded={panel === "wallet"}
+          aria-controls={walletId}
+          aria-label="Profile and wallet"
+          onClick={() => setPanel((p) => (p === "wallet" ? "none" : "wallet"))}
+          className={`flex items-center gap-2.5 rounded-card border border-mist-line bg-white py-1.5 pl-1.5 pr-3 text-left transition hover:bg-mist-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky/40 dark:border-white/10 dark:bg-[#111827] dark:hover:bg-white/5 ${
+            panel === "wallet" ? openRing : ""
+          }`}
+        >
+          {profile?.avatar ? (
+            <Avatar
+              src={profile.avatar}
+              name={primaryName}
+              size="md"
+              alt={`${primaryName} avatar`}
+            />
+          ) : (
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mist-inset text-ink dark:bg-white/10 dark:text-white">
+              <UserRound className="h-4 w-4" strokeWidth={1.75} />
+            </span>
+          )}
+          <span className="hidden min-w-0 sm:block">
+            <span className="block text-[12px] font-semibold text-ink dark:text-white">
+              {primaryName}
+            </span>
+            <span className="block truncate font-mono text-[10px] text-ink-faint">
+              {role === "Worker" ? `pay → ${ens}` : ens}
+            </span>
+          </span>
+          {role === "Worker" ? (
+            <Wallet className="hidden h-3.5 w-3.5 text-ink-faint sm:block" strokeWidth={1.75} />
+          ) : null}
+        </button>
+
+        {panel === "wallet" ? (
+          <div ref={panelRef} className="absolute right-0 top-full z-[200] pt-2">
+            <div
+              id={walletId}
+              role="dialog"
+              aria-label={role === "Worker" ? "Agent wallet" : "Organiser identity"}
+              className={panelShell}
+            >
+              <div className="flex items-center gap-3 bg-mist px-5 py-4">
+                <Avatar
+                  src={profile?.avatar}
+                  name={primaryName}
+                  size="lg"
+                  alt={`${primaryName} avatar`}
+                />
+                <div className="min-w-0">
+                  <p className="truncate font-display text-title font-semibold text-ink">
+                    {primaryName}
+                  </p>
+                  <p className="truncate font-mono text-[11px] text-ink-mute">
+                    {role === "Worker" ? `pay → ${ens}` : ens}
+                  </p>
+                </div>
+              </div>
+
+              {wallet ? (
+                <div className="px-5 py-4">
+                  <div className="flex items-end justify-between gap-3 rounded-card bg-mist-inset px-4 py-3">
+                    <div>
+                      <p className="font-display text-metric font-semibold tabular-nums text-ink">
+                        ${wallet.balanceUsd.toFixed(2)}
+                      </p>
+                      <p className="text-[12px] text-ink-mute">{wallet.tokenLabel}</p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                        wallet.allowlisted
+                          ? "bg-[#E8F8EE] text-[#15803D]"
+                          : "bg-[#FFF1EF] text-[#C5221F]"
+                      }`}
+                    >
+                      {wallet.allowlisted ? "Allowlisted" : "Not listed"}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-[12px] text-ink-mute">
+                    GitHub @{MOCK_WORKER.github.login}
+                    {MOCK_WORKER.personalEns ? ` · personal ${MOCK_WORKER.personalEns}` : ""}
+                  </p>
+                  <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">{wallet.address}</p>
+                  <ul className="mt-4 space-y-2 border-t border-mist-line pt-3">
+                    {wallet.recent.map((row) => (
+                      <li
+                        key={`${row.at}-${row.label}`}
+                        className="flex items-baseline justify-between gap-3 text-[12px]"
+                      >
+                        <span className="truncate text-ink-mute">{row.label}</span>
+                        <span className="shrink-0 font-semibold tabular-nums text-ink">
+                          +${row.amountUsd}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/worker/payouts"
+                    className="mt-4 flex items-center justify-between rounded-card bg-ink px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-ink-soft"
+                    onClick={() => setPanel("none")}
+                  >
+                    Payments received
+                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
+                  </Link>
+                </div>
+              ) : (
+                <div className="px-5 py-4">
+                  <p className="text-[13px] leading-relaxed text-ink-mute">
+                    Org GitHub connected. Treasury sits under Fund treasury. Worker payees resolve
+                    via ENSv2 only.
+                  </p>
+                  <Link
+                    href="/organiser/payouts"
+                    className="mt-4 flex items-center justify-between rounded-card bg-ink px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-ink-soft"
+                    onClick={() => setPanel("none")}
+                  >
+                    Treasury payouts
+                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {panel === "notifications" ? (
+          <div ref={panelRef} className="absolute right-0 top-full z-[200] pt-2">
+            <div id={bellId} role="dialog" aria-label="Notifications" className={panelShell}>
+              <div className="flex items-center justify-between gap-3 border-b border-mist-line bg-white-100 px-4 py-3.5">
+                <p className="font-display text-title font-semibold text-ink">
+                  Notifications
+                </p>
+                {unread > 0 ? (
+                  <span className="rounded-full bg-sky px-2 py-0.5 text-[11px] font-semibold text-white">
+                    {unread} new
+                  </span>
+                ) : (
+                  <span className="text-[12px] text-ink-mute">All caught up</span>
+                )}
+              </div>
+              <ul className="max-h-80 overflow-y-auto bg-white-100 [scrollbar-color:rgba(15,23,42,0.28)_transparent] [scrollbar-width:thin]">
+                {notes.length === 0 ? (
+                  <li className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+                    <Bell className="h-5 w-5 text-ink-faint" strokeWidth={1.75} />
+                    <p className="text-[13px] text-ink-mute">No notifications yet.</p>
+                  </li>
+                ) : (
+                  notes.map((note) => {
+                    const href =
+                      role === "Worker"
+                        ? note.taskId
+                          ? `/worker/tasks/${note.taskId}`
+                          : "/worker"
+                        : note.taskId
+                          ? `/organiser/proofs/${note.taskId}`
+                          : "/organiser";
+                    return (
+                      <li key={note.id} className="border-b border-mist-line bg-white-100 last:border-b-0">
+                        <Link
+                          href={href}
+                          onClick={() => setPanel("none")}
+                          className={`flex gap-3 px-4 py-3.5 transition hover:bg-mist-inset ${
+                            note.read ? "bg-white-100" : "bg-[#E5F1FF]"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-card ${
+                              note.read
+                                ? "bg-mist-inset text-ink-mute"
+                                : "bg-white-100 text-sky-deep shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+                            }`}
+                          >
+                            <KindIcon kind={note.kind} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-baseline justify-between gap-3">
+                              <span className="truncate text-[13px] font-semibold text-ink">
+                                {note.title}
+                              </span>
+                              <time
+                                dateTime={note.at}
+                                className="shrink-0 text-[11px] text-ink-faint"
+                              >
+                                {formatNoteTime(note.at)}
+                              </time>
+                            </span>
+                            <span className="mt-0.5 block text-[12px] leading-5 text-ink-mute">
+                              {note.body}
+                            </span>
+                          </span>
+                          {!note.read ? (
+                            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky" />
+                          ) : null}
+                        </Link>
+                      </li>
+                    );
+                  })
+                )}
+              </ul>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}

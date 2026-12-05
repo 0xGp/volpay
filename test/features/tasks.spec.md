@@ -1,8 +1,20 @@
 # Test spec: tasks
 
-Creating a task requires checklist, proof type, bounty and worker ENS name.
+Creating a task requires checklist, proof type, bounty and worker ENSv2 name.
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| TASKS-1 | (to fill) | | |
+| TASKS-1 | An organiser is creating an assigned worker task | They submit title, checklist, proof type, bounty and worker ENS | The task saves with assigned worker semantics, not an open marketplace flow |
+| TASKS-2 | A proof type selector is shown in the create-task UI | The organiser switches between `signed_check_in` and `github_security_pr` | The selected chip becomes active and only the relevant fields remain visible |
+| TASKS-3 | Organiser and worker dashboards list the same task statuses | A user scans cards, chips and rows across both views | Status pills, chips, and bordered rows use one consistent flat design system |
+| TASKS-4 | Guest opens `/board` | They view the public board | They see three KPI cards + tasks with GitHub avatars and bounties; no claim/bid |
+| TASKS-5 | Home role chooser | User lands on `/` | Three views offered: Public, Organiser, Worker |
+| TASKS-6 | Worker desk as `tunde.volpay.eth` | GitHub connected and a bounty is assigned | Bell shows assignment; task offers Start agent → PR ready → Sign proof SHA |
+| TASKS-7 | Navbar avatar | Worker clicks avatar | Wallet popover shows balance, ENSv2 payee, GitHub profile, with padding. The page behind blurs. Moving onto the blur or clicking it closes the popover and the page is sharp again |
+| TASKS-12 | Notification bell | Worker or organiser opens notifications | The list is padded, the page behind blurs, and the panel pops out. Moving onto the blur closes it |
+| TASKS-8 | Worker opens `/worker/payouts` | They view payments received | Table lists rows for their ENSv2 with allow/wait/block |
+| TASKS-9 | Organiser / worker / public dashboards | Page loads | Exactly three StatCards in one responsive row |
+| TASKS-11 | Organiser, worker, and public dashboards | Viewport is `lg` or wider | Content under the KPI row is a masonry board (`data-layout="masonry"`, three columns). Organiser mixes review pins and status lanes. Worker mixes a profile pin, a wallet pin, and bounty pins. Public board packs status lanes |
+| TASKS-10 | Organiser opens proof with AI unsure | Validation debate panel renders | Gate held; hard facts + AI listed; approve still available for debate |
 
+Self-tests: `lib/mock/worker-flow.selftest.ts`, `lib/mock/ens-profile.selftest.ts`

@@ -8,14 +8,19 @@ Full agent workflow: [docs/workflow/](docs/workflow/README.md). Commit and PR ru
 
 ## Branching
 
+`dev` is the integration branch. `main` is production. Day-to-day work never lands on `main`.
+
 | Rule | Detail |
 |---|---|
-| Default branch | `main` (protected; no direct commits) |
-| Work branches | Create from latest `main` |
-| Naming | `feat/<short-slug>`, `fix/<short-slug>`, `docs/<short-slug>`, `chore/<short-slug>`, `test/<short-slug>` |
-| Lifetime | One concern per branch; delete after merge |
+| Production | `main` (protected; no direct commits; merge only when the owner releases) |
+| Integration | `dev` — merge finished work here before production |
+| Work branches | Create from latest `dev` |
+| Interface | `ui/<short-slug>` |
+| Other work | `feat/<short-slug>`, `fix/<short-slug>`, `docs/<short-slug>`, `chore/<short-slug>`, `test/<short-slug>` |
+| Docs | Update the feature doc, test spec, and file-tracking in the same change |
+| Lifetime | One concern per branch; delete after it merges to `dev` |
 
-Examples: `feat/task-board`, `fix/ens-resolve`, `docs/ensv2-research`.
+Examples: `ui/submission-table`, `feat/task-board`, `fix/ens-resolve`, `docs/ensv2-research`.
 
 ## Commits (Conventional Commits)
 
@@ -59,13 +64,13 @@ test(proofs): add github_security_pr hard-fact specs
 ## Pull requests
 
 1. Push the branch to `origin` (`git push -u origin HEAD`).
-2. Open a PR into `main` using the [PR template](.github/PULL_REQUEST_TEMPLATE.md).
+2. Open a PR into `dev` using the [PR template](.github/PULL_REQUEST_TEMPLATE.md).
 3. Title uses the same Conventional Commit style as commits (e.g. `feat(tasks): add organiser task board`).
 4. Fill **Summary**, **Test plan**, and **Scope check**.
 5. Link related docs/ADR if behaviour or money rules change.
 6. Wait for review (owner / supervisor checklist in [docs/workflow/05-pr-review.md](docs/workflow/05-pr-review.md)).
-7. Prefer **Squash and merge** so `main` history stays one conventional commit per PR.
-8. Never `--force` push to `main`. Do not skip hooks unless the owner explicitly asks.
+7. Merge into `dev` when the task is done. A release to production is a separate PR from `dev` into `main`.
+8. Never `--force` push to `main` or `dev`. Do not skip hooks unless the owner explicitly asks.
 
 ### PR size
 
@@ -82,7 +87,7 @@ test(proofs): add github_security_pr hard-fact specs
 
 ## GitHub branch protection (owner setup)
 
-On [github.com/0xGp/volpay](https://github.com/0xGp/volpay) → Settings → Branches → protect `main`:
+On [github.com/0xGp/volpay](https://github.com/0xGp/volpay) → Settings → Branches → protect `main` and `dev`:
 
 1. Require a pull request before merging.
 2. Require approvals: at least 1 (or yourself as sole owner via rules that still force the PR path).
