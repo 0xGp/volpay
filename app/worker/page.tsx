@@ -22,6 +22,7 @@ import {
   type MockTask,
 } from "@/lib/mock/data";
 import { useMockSession } from "@/lib/mock/session-store";
+import { useLiveWalletBalance } from "@/lib/live/use-live-wallet-balance";
 import {
   readWalletSession,
   rememberWalletSession,
@@ -58,6 +59,16 @@ export default function WorkerTasksPage() {
   const [linkedWallet, setLinkedWallet] = useState<string | null>(null);
   const truncatedWallet = truncateAddress(linkedWallet);
   const needsPayoutWallet = githubConnected && !linkedWallet;
+  const { balance: liveBalance, loading: balanceLoading } =
+    useLiveWalletBalance(linkedWallet, 15_000);
+  const liveEthLabel = liveBalance
+    ? `${Number(liveBalance.eth).toLocaleString("en-US", { maximumFractionDigits: 4 })} ETH`
+    : balanceLoading
+      ? "…"
+      : "—";
+  const liveTokenLabel = liveBalance?.token
+    ? `${Number(liveBalance.token.formatted).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${liveBalance.token.symbol}`
+    : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -190,9 +201,15 @@ export default function WorkerTasksPage() {
           icon={<IconBoard className="h-3.5 w-3.5" />}
         />
         <StatCard
-          label="Received"
-          value={`${received} · $${MOCK_WORKER_WALLET.balanceUsd}`}
-          hint={MOCK_WORKER_WALLET.tokenLabel}
+          label="Wallet"
+          value={liveTokenLabel ?? liveEthLabel}
+          hint={
+            linkedWallet
+              ? liveBalance?.source === "live"
+                ? `Live Sepolia · ${received} paid`
+                : `On-chain · ${received} paid`
+              : "Link payout wallet"
+          }
           tone="white"
           icon={<IconPayout className="h-3.5 w-3.5" />}
         />
@@ -269,20 +286,43 @@ export default function WorkerTasksPage() {
 
         <MasonryPin>
           <section className="surface space-y-3 p-4">
-            <p className="label-caps">Wallet</p>
+            <p className="label-caps">Live wallet</p>
+            {linkedWallet ? (
+              <div className="space-y-2 rounded-card border border-mist-line bg-mist-inset/50 p-3 dark:border-white/10">
+                <p className="break-all font-mono text-[11px] text-ink-mute">{linkedWallet}</p>
+                <p className="font-display text-title font-semibold tabular-nums text-ink dark:text-white">
+                  {liveEthLabel}
+                </p>
+                {liveTokenLabel ? (
+                  <p className="text-[13px] font-semibold tabular-nums text-ink-mute">
+                    {liveTokenLabel}
+                  </p>
+                ) : null}
+                <a
+                  href={`https://sepolia.etherscan.io/address/${linkedWallet}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary inline-flex px-3 py-2 text-[13px]"
+                >
+                  Open wallet
+                </a>
+              </div>
+            ) : (
+              <p className="text-[13px] text-ink-mute">
+                Link a payout wallet in Connect to see live on-chain balance.
+              </p>
+            )}
             <WalletSend
               compact
-              balanceUsd={MOCK_WORKER_WALLET.balanceUsd}
-              tokenLabel={MOCK_WORKER_WALLET.tokenLabel}
+              balanceUsd={
+                liveBalance?.token
+                  ? Number(liveBalance.token.formatted) || MOCK_WORKER_WALLET.balanceUsd
+                  : MOCK_WORKER_WALLET.balanceUsd
+              }
+              tokenLabel={liveBalance?.token?.symbol ?? MOCK_WORKER_WALLET.tokenLabel}
               onError={(message) => notify("error", message)}
               onSuccess={(message) => notify("success", message)}
             />
-            <Link
-              href="/worker/payouts"
-              className="inline-block text-[12px] font-semibold text-sky-deep dark:text-sky-soft"
-            >
-              Payments table →
-            </Link>
           </section>
         </MasonryPin>
 
