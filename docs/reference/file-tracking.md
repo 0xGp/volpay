@@ -134,6 +134,18 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/organisers/README.md`](../../lib/organisers/README.md) | lib/organisers |
 | [`lib/payouts/README.md`](../../lib/payouts/README.md) | lib/payouts |
 | [`lib/swaps/README.md`](../../lib/swaps/README.md) | lib/swaps (Uniswap treasury fund) |
+| [`lib/github/README.md`](../../lib/github/README.md) | GitHub domain overview (fixture vs live) |
+| [`lib/github/config.ts`](../../lib/github/config.ts) | GITHUB_TOKEN / mode config (no secret logging) |
+| [`lib/github/rest.ts`](../../lib/github/rest.ts) | Native fetch GitHub REST helper |
+| [`lib/github/types.ts`](../../lib/github/types.ts) | Receipt / PR snapshot / hard-fact types |
+| [`lib/github/pulls.ts`](../../lib/github/pulls.ts) | PR snapshot fixture + live Get Pull Request |
+| [`lib/github/hard-facts.ts`](../../lib/github/hard-facts.ts) | ADR 008 hard-fact checks from PR snapshot |
+| [`lib/github/users.ts`](../../lib/github/users.ts) | User search (fixture or live) |
+| [`lib/github/index.ts`](../../lib/github/index.ts) | GitHub domain exports |
+| [`lib/github/github.selftest.ts`](../../lib/github/github.selftest.ts) | Self-test for fixture hard facts + issue parse |
+| [`app/api/github/README.md`](../../app/api/github/README.md) | GitHub API routes |
+| [`app/api/github/pulls/[owner]/[repo]/[number]/route.ts`](../../app/api/github/pulls/[owner]/[repo]/[number]/route.ts) | GET normalized PR snapshot |
+| [`app/api/github/users/route.ts`](../../app/api/github/users/route.ts) | GET user search `?q=` |
 | [`lib/mock/data.ts`](../../lib/mock/data.ts) | Mock tasks/proofs/payouts/ENS (+ avatar/displayName) + `getEnsProfile` + receipt fixtures |
 | [`lib/mock/session-store.ts`](../../lib/mock/session-store.ts) | Browser session mock: createAssignedTask, Connect GitHub → deliver assignment notifies |
 | [`lib/mock/session-store.selftest.ts`](../../lib/mock/session-store.selftest.ts) | Self-test: assign → Connect → bell notify |
