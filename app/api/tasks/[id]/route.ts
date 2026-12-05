@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
+import { syncTaskPullLife } from "@/lib/payouts/payouts";
 import { getLiveProof } from "@/lib/proofs/proofs";
 import { getLiveTask, updateLiveTask } from "@/lib/tasks/tasks";
 import type { AgentWorkPhase, TaskStatus } from "@/lib/mock/data";
@@ -16,12 +17,18 @@ export async function GET(
   }
   const { id } = await context.params;
   try {
-    const task = await getLiveTask(id);
-    if (!task) {
+    const loaded = await getLiveTask(id);
+    if (!loaded) {
       return NextResponse.json({ error: "Task not found" }, { status: 404 });
     }
+    const synced = await syncTaskPullLife(id);
     const proof = await getLiveProof(id);
-    return NextResponse.json({ source: "live", task, proof });
+    return NextResponse.json({
+      source: "live",
+      task: synced.task,
+      proof,
+      pullLife: synced.pullLife,
+    });
   } catch (err) {
     console.error(
       "[api/tasks/id] get failed",

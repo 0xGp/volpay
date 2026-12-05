@@ -28,6 +28,7 @@ import {
   type MockProof,
   type MockTask,
 } from "@/lib/mock/data";
+import type { PullLife } from "@/lib/github/pull-life";
 import { reviewMergeSha } from "@/lib/payouts/decide";
 import {
   verifyGithubProof,
@@ -54,12 +55,12 @@ function debateGate(
     case "fail":
       return {
         passed: false,
-        summary: "AI failed checklist — reject or request rework.",
+        summary: "AI failed the checklist — no payout.",
       };
     case "unsure":
       return {
         passed: false,
-        summary: "AI unsure — organiser must debate and approve or reject.",
+        summary: "AI unsure — payout waits for a merged pull request.",
       };
     default: {
       const _exhaustive: never = aiVerdict;
@@ -94,6 +95,7 @@ export default function ProofReviewPage() {
   const [proof, setProof] = useState<MockProof | null>(null);
   const [loading, setLoading] = useState(true);
   const [source, setSource] = useState<"live" | "fixture" | "missing">("missing");
+  const [pullLife, setPullLife] = useState<PullLife | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,10 +110,12 @@ export default function ProofReviewPage() {
             task?: MockTask;
             proof?: MockProof | null;
             source?: string;
+            pullLife?: PullLife | null;
           };
           if (!cancelled && data.task) {
             setTask(data.task);
             setProof(data.proof ?? mockProofs[id] ?? null);
+            setPullLife(data.pullLife ?? null);
             setSource("live");
             setLoading(false);
             return;
@@ -172,18 +176,20 @@ export default function ProofReviewPage() {
         notify={notify}
         toasts={toasts}
         onUpdated={setTask}
+        pullLife={pullLife}
       />
     );
   }
 
   return (
-      <ProofReviewBody
+    <ProofReviewBody
       task={task}
       proof={proof}
       source={source}
       notify={notify}
       toasts={toasts}
       onUpdated={setTask}
+      pullLife={pullLife}
     />
   );
 }
@@ -201,23 +207,33 @@ function mergeShaFor(task: MockTask, proof: MockProof | null): string | null {
 
 /**
  * Payout agent controls on the proof desk.
- * Shows the merge commit hash and requests or rejects the bounty.
- * Inputs: task, optional proof, toast + task updater.
- * Output: hash, request state, pay and reject buttons.
- * Errors: shown as toasts; the hash stays visible.
+ * Shows the merge commit only when the pull request is merged, then requests the bounty.
+ * Inputs: task, optional proof, live pull life, toast + task updater.
+ * Output: hash or a closed-PR notice, and the pay button when a merge exists.
+ * Errors: shown as toasts.
  */
 function AgentPayPanel({
   task,
   proof,
+  pullLife,
   notify,
   onUpdated,
 }: {
   task: MockTask;
   proof: MockProof | null;
+  pullLife: PullLife | null;
   notify: (tone: "success" | "error", message: string) => void;
   onUpdated: (task: MockTask) => void;
 }) {
-  const mergeSha = mergeShaFor(task, proof);
+  const github = task.proofType === "github_security_pr";
+  const prRejected =
+    pullLife === "rejected" || (task.status === "rejected" && pullLife !== "merged");
+  const storedSha = mergeShaFor(task, proof);
+  const canPay =
+    !github ||
+    pullLife === "merged" ||
+    (pullLife === null && Boolean(storedSha) && !prRejected);
+  const mergeSha = prRejected || pullLife === "open" ? null : storedSha;
   const [payout, setPayout] = useState<MockPayout | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -241,16 +257,16 @@ function AgentPayPanel({
   }, [task.id]);
 
   /**
-   * Sends pay or reject to the payout agent.
-   * Inputs: action. Output: none. Errors: toast.
+   * Asks the payout agent to request the bounty for a merged pull request.
+   * Inputs: none. Output: none. Errors: toast.
    */
-  async function act(action: "pay" | "reject"): Promise<void> {
+  async function pay(): Promise<void> {
     setBusy(true);
     try {
       const res = await fetch(`/api/tasks/${encodeURIComponent(task.id)}/payout`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action: "pay" }),
       });
       const data = (await res.json()) as {
         error?: string;
@@ -264,13 +280,10 @@ function AgentPayPanel({
       }
       if (data.task) onUpdated(data.task);
       setPayout(data.payout ?? null);
-      const message =
-        data.decision?.reason ??
-        data.payout?.reason ??
-        (action === "reject" ? "Proof rejected" : "Payout requested");
-      const tone =
-        action === "reject" || data.payout?.badge === "blocked" ? "error" : "success";
-      notify(tone, message);
+      notify(
+        data.payout?.badge === "blocked" ? "error" : "success",
+        data.decision?.reason ?? data.payout?.reason ?? "Payout requested",
+      );
     } catch {
       notify("error", "Payout agent could not be reached");
     } finally {
@@ -284,11 +297,21 @@ function AgentPayPanel({
   const payDisabled =
     busy ||
     task.status === "paid" ||
-    task.status === "rejected" ||
+    prRejected ||
+    !canPay ||
     requested ||
     !factsOk ||
     aiBlocks ||
     (task.proofType === "github_security_pr" && !mergeSha);
+
+  if (prRejected) {
+    return (
+      <div className="rounded-card border border-[#F6C8C3] bg-[#FFF1EF] px-4 py-3 text-[13px] text-[#C5221F]">
+        This pull request was cancelled, deleted, or closed without a merge. There is no
+        merge commit and no payment.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -297,7 +320,7 @@ function AgentPayPanel({
           Merge commit
         </p>
         <p className="mt-1 break-all font-mono text-[13px] text-ink dark:text-white">
-          {mergeSha ?? "No merge commit hash on this proof yet"}
+          {mergeSha ?? "No merge commit. No payment."}
         </p>
         <p className="mt-2 text-[12px] text-ink-mute">
           {task.agentPrNumber ? `PR #${task.agentPrNumber} · ` : ""}
@@ -305,7 +328,7 @@ function AgentPayPanel({
         </p>
       </div>
 
-      {payout ? (
+      {canPay && payout ? (
         <div className="space-y-2">
           <PayoutBadgePill badge={payout.badge} />
           {payout.reason ? (
@@ -314,17 +337,18 @@ function AgentPayPanel({
         </div>
       ) : (
         <p className="text-[13px] text-ink-mute">
-          The payout agent requests this bounty from the Bloxchain account for the merge
-          commit above. It is not marked paid until that transaction confirms.
+          {canPay
+            ? "The payout agent requests this bounty from the Bloxchain account for the merge commit above. It is not marked paid until that transaction confirms."
+            : "The payout agent pays only after GitHub reports a merge commit."}
         </p>
       )}
 
-      <div className="grid gap-2">
+      {canPay ? (
         <Pressable
           type="button"
           className="btn-primary w-full"
           disabled={payDisabled}
-          onClick={() => void act("pay")}
+          onClick={() => void pay()}
         >
           {payout?.badge === "waiting"
             ? "Payout requested"
@@ -332,15 +356,7 @@ function AgentPayPanel({
               ? "Payout blocked"
               : "Pay bounty"}
         </Pressable>
-        <Pressable
-          type="button"
-          className="btn-ghost w-full text-[#C5221F]"
-          disabled={busy || task.status === "paid" || task.status === "rejected"}
-          onClick={() => void act("reject")}
-        >
-          Reject proof
-        </Pressable>
-      </div>
+      ) : null}
     </div>
   );
 }
@@ -354,17 +370,19 @@ function AwaitingProof({
   notify,
   toasts,
   onUpdated,
+  pullLife,
 }: {
   task: MockTask;
   source: string;
   notify: (tone: "success" | "error", message: string) => void;
   toasts: ReturnType<typeof useToasts>["toasts"];
   onUpdated: (task: MockTask) => void;
+  pullLife: PullLife | null;
 }) {
   const profile = getEnsProfile(task.workerEns);
   const githubLabel = profileLabelForEns(task.workerEns);
-
-  const mergeSha = mergeShaFor(task, null);
+  const status = pullLife === "rejected" ? "rejected" : task.status;
+  const hasPr = Boolean(task.agentPrNumber) || pullLife !== null;
 
   return (
     <PageEnter className="mx-auto max-w-3xl space-y-6">
@@ -404,27 +422,28 @@ function AwaitingProof({
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <TaskStatusBadge status={task.status} />
+            <TaskStatusBadge status={status} />
             <Chip tone="neutral">${task.bountyUsd}</Chip>
           </div>
         </div>
 
-        {mergeSha ? (
+        {hasPr ? (
           <div className="space-y-4">
             <div>
               <h2 className="font-display text-title font-semibold text-ink dark:text-white">
                 Recorded pull request
               </h2>
               <p className="mt-1 text-[13px] text-ink-mute">
-                The worker saved this merge commit
-                {task.repo ? ` on ${task.repo}` : ""}
-                {task.issue ? ` ${task.issue}` : ""}. Hard facts run when they sign the receipt.
-                The payout agent can request the bounty for this hash now.
+                {task.repo ? `${task.repo}` : "GitHub"}
+                {task.issue ? ` ${task.issue}` : ""}. The merge commit appears only after GitHub
+                reports the pull request merged. A cancelled, deleted, or closed pull request
+                has no payment.
               </p>
             </div>
             <AgentPayPanel
               task={task}
               proof={null}
+              pullLife={pullLife}
               notify={notify}
               onUpdated={onUpdated}
             />
@@ -462,6 +481,7 @@ function ProofReviewBody({
   notify,
   toasts,
   onUpdated,
+  pullLife,
 }: {
   task: MockTask;
   proof: MockProof;
@@ -469,6 +489,7 @@ function ProofReviewBody({
   notify: (tone: "success" | "error", message: string) => void;
   toasts: ReturnType<typeof useToasts>["toasts"];
   onUpdated: (task: MockTask) => void;
+  pullLife: PullLife | null;
 }) {
   const isGithub = task.proofType === "github_security_pr";
   const profile = getEnsProfile(task.workerEns);
@@ -557,7 +578,7 @@ function ProofReviewBody({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <TaskStatusBadge status={task.status} />
+            <TaskStatusBadge status={pullLife === "rejected" ? "rejected" : task.status} />
             <VerdictBadge verdict={proof.aiVerdict} />
             <Chip tone={gate.passed ? "success" : "danger"}>
               Gate {gate.passed ? "passed" : "held"}
@@ -733,7 +754,12 @@ function ProofReviewBody({
               {
                 n: "4",
                 label: "Bloxchain",
-                detail: mergeShaFor(task, proof) ?? "Allowlist pays or blocks",
+                detail:
+                  pullLife === "rejected"
+                    ? "No merge commit. No payment."
+                    : pullLife === "merged"
+                      ? (mergeShaFor(task, proof) ?? "Allowlist pays or blocks")
+                      : "Allowlist pays after a merge commit",
                 ok: gate.passed,
               },
             ].map((step) => (
@@ -763,6 +789,7 @@ function ProofReviewBody({
             <AgentPayPanel
               task={task}
               proof={proof}
+              pullLife={pullLife}
               notify={notify}
               onUpdated={onUpdated}
             />

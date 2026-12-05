@@ -16,8 +16,10 @@ export {
   fetchPullSnapshotLive,
   getPullSnapshot,
   getPullSnapshotFromFixture,
+  readPullLife,
   snapshotFromFixture,
 } from "@/lib/github/pulls";
+export { classifyPullLife, type PullLife } from "@/lib/github/pull-life";
 export {
   checkGithubHardFactsFromSnapshot,
   verifyGithubHardFacts,
