@@ -10,7 +10,9 @@ Creating a task requires checklist, proof type, bounty and worker ENSv2 name.
 | TASKS-4 | Guest opens `/board` | They view the public board | They see three KPI cards + tasks with GitHub avatars and bounties; no claim/bid |
 | TASKS-5 | Home role chooser | User lands on `/` | Three views offered: Public, Organiser, Worker |
 | TASKS-6 | Worker desk as `tunde.volpay.eth` | GitHub connected and a bounty is assigned | Bell shows assignment; task offers Start agent → PR ready → Sign proof SHA |
-| TASKS-7 | Navbar avatar | Worker clicks avatar | Wallet popover shows balance, ENSv2 payee, GitHub profile, with padding. The page behind blurs. Moving onto the blur or clicking it closes the popover and the page is sharp again |
+| TASKS-7 | Navbar avatar | Worker clicks avatar | Wallet popover shows USDC mark, balance, **Send** control, ENSv2 payee, GitHub profile. The page behind blurs. Moving onto the blur or clicking it closes the popover and the page is sharp again |
+| TASKS-14 | Organiser opens the top-right profile | The identity panel is open | **Open Wallet** and **Payouts** sit side by side in two columns, not stacked |
+| TASKS-12 | Worker wallet Send | Worker enters amount + ENS and confirms Send | Balance decreases (mock); success feedback; over-balance or empty fields show an error |
 | TASKS-12 | Notification bell | Worker or organiser opens notifications | The list is padded, the page behind blurs, and the panel pops out. Moving onto the blur closes it |
 | TASKS-8 | Worker opens `/worker/payouts` | They view payments received | Table lists rows for their ENSv2 with allow/wait/block |
 | TASKS-9 | Organiser / worker / public dashboards | Page loads | Exactly three StatCards in one responsive row |

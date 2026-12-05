@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import gsap from "gsap";
 import { Avatar } from "@/components/ui/avatar";
+import { WalletSend } from "@/components/ui/wallet-send";
 import {
   getEnsProfile,
   getOrganiserNotifications,
@@ -95,6 +96,7 @@ export function NavAccount({
 }) {
   const profile = getEnsProfile(ens);
   const [panel, setPanel] = useState<Panel>("none");
+  const [walletNote, setWalletNote] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
@@ -354,15 +356,9 @@ export function NavAccount({
 
               {wallet ? (
                 <div className="px-5 py-4">
-                  <div className="flex items-end justify-between gap-3 rounded-card bg-mist-inset px-4 py-3">
-                    <div>
-                      <p className="font-display text-metric font-semibold tabular-nums text-ink">
-                        ${wallet.balanceUsd.toFixed(2)}
-                      </p>
-                      <p className="text-[12px] text-ink-mute">{wallet.tokenLabel}</p>
-                    </div>
+                  <div className="mb-3 flex items-center justify-end">
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                         wallet.allowlisted
                           ? "bg-[#E8F8EE] text-[#15803D]"
                           : "bg-[#FFF1EF] text-[#C5221F]"
@@ -371,6 +367,18 @@ export function NavAccount({
                       {wallet.allowlisted ? "Allowlisted" : "Not listed"}
                     </span>
                   </div>
+                  <WalletSend
+                    compact
+                    balanceUsd={wallet.balanceUsd}
+                    tokenLabel={wallet.tokenLabel}
+                    onError={(message) => setWalletNote(message)}
+                    onSuccess={(message) => setWalletNote(message)}
+                  />
+                  {walletNote ? (
+                    <p className="mt-2 text-[12px] text-ink-mute" role="status">
+                      {walletNote}
+                    </p>
+                  ) : null}
                   <p className="mt-3 text-[12px] text-ink-mute">
                     GitHub @{MOCK_WORKER.github.login}
                     {MOCK_WORKER.personalEns ? ` · personal ${MOCK_WORKER.personalEns}` : ""}
@@ -401,17 +409,27 @@ export function NavAccount({
               ) : (
                 <div className="px-5 py-4">
                   <p className="text-[13px] leading-relaxed text-ink-mute">
-                    Org GitHub connected. Treasury sits under Fund treasury. Worker payees resolve
-                    via ENSv2 only.
+                    Org GitHub connected. Use Wallet to fund via Uniswap. Worker payees resolve via
+                    ENSv2 only.
                   </p>
-                  <Link
-                    href="/organiser/payouts"
-                    className="mt-4 flex items-center justify-between rounded-card bg-black-100 px-4 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
-                    onClick={() => setPanel("none")}
-                  >
-                    Treasury payouts
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-                  </Link>
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <Link
+                      href="/organiser/fund"
+                      className="flex items-center justify-center gap-1.5 rounded-card bg-black-100 px-3 py-2.5 text-center text-[13px] font-semibold text-white-100 transition hover:bg-ink"
+                      onClick={() => setPanel("none")}
+                    >
+                      Open Wallet
+                      <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    </Link>
+                    <Link
+                      href="/organiser/payouts"
+                      className="flex items-center justify-center gap-1.5 rounded-card border border-mist-line bg-white px-3 py-2.5 text-center text-[13px] font-semibold text-ink transition hover:bg-mist-inset"
+                      onClick={() => setPanel("none")}
+                    >
+                      Payouts
+                      <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>
