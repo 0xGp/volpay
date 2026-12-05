@@ -16,18 +16,16 @@ import {
 } from "lucide-react";
 import gsap from "gsap";
 import { Avatar } from "@/components/ui/avatar";
-import { WalletSend } from "@/components/ui/wallet-send";
 import { useConnectIdentityOptional } from "@/components/identity/connect-identity-context";
 import {
   getEnsProfile,
-  MOCK_WORKER,
-  MOCK_WORKER_WALLET,
   type MockNotification,
   type NotificationKind,
 } from "@/lib/mock/data";
 import { disconnectGithub, useMockSession } from "@/lib/mock/session-store";
 import { useLiveNotifications } from "@/lib/live/use-live-notifications";
 import { clearWalletSession, readWalletSession } from "@/lib/wallet/connect-client";
+import { truncateAddress } from "@/lib/wallet/format-address";
 
 type Panel = "none" | "wallet" | "notifications";
 
@@ -140,6 +138,36 @@ export function NavAccount({
     setSessionWallet(readWalletSession()?.address ?? null);
   }, [panel]);
 
+  useEffect(() => {
+    if (role !== "Worker") return;
+    let cancelled = false;
+    /**
+     * Loads linked payout address for worker profile (truncated display, not ENS name).
+     * Inputs: none. Output: sets sessionWallet when linked. Errors: none.
+     */
+    void (async () => {
+      try {
+        const remembered = readWalletSession()?.address ?? null;
+        if (remembered) {
+          if (!cancelled) setSessionWallet(remembered);
+          return;
+        }
+        const res = await fetch("/api/identity/link", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          identity?: { payoutAddress?: string | null } | null;
+        };
+        const payout = data.identity?.payoutAddress?.trim().toLowerCase() ?? null;
+        if (payout && !cancelled) setSessionWallet(payout);
+      } catch {
+        // keep prior
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [role, panel]);
+
   /**
    * Clears GitHub cookie + chrome and the remembered wallet session.
    * Inputs: none. Output: none. Errors: toast via walletNote.
@@ -170,7 +198,6 @@ export function NavAccount({
     }
   }
 
-  const wallet = role === "Worker" ? MOCK_WORKER_WALLET : null;
   const connectedGithub =
     role === "Worker"
       ? session.workerGithubConnected
@@ -304,9 +331,10 @@ export function NavAccount({
   }, []);
 
   const primaryName = isConnected && githubLabel ? `@${githubLabel}` : "Not connected";
+  const truncatedWallet = truncateAddress(sessionWallet);
   const secondaryLine = isConnected
     ? role === "Worker"
-      ? `pay → ${ens}`
+      ? truncatedWallet || "Link wallet"
       : ens
     : "Connect to link GitHub + ENS";
   const openRing = "ring-2 ring-sky/30";
@@ -438,60 +466,32 @@ export function NavAccount({
                   <p className="truncate font-display text-title font-semibold text-ink">
                     {primaryName}
                   </p>
-                  <p className="truncate text-[12px] text-ink-mute">{secondaryLine}</p>
-                  {isConnected ? (
-                    <p className="truncate font-mono text-[11px] text-ink-mute">
-                      {role === "Worker" ? `pay → ${ens}` : ens}
-                    </p>
+                  <p className="truncate font-mono text-[12px] text-ink-mute">
+                    {secondaryLine}
+                  </p>
+                  {isConnected && role !== "Worker" ? (
+                    <p className="truncate font-mono text-[11px] text-ink-mute">{ens}</p>
                   ) : null}
                 </div>
               </div>
 
-              {wallet ? (
+              {role === "Worker" ? (
                 <div className="px-5 py-4">
-                  <div className="mb-3 flex items-center justify-end">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                        wallet.allowlisted
-                          ? "bg-[#E8F8EE] text-[#15803D]"
-                          : "bg-[#FFF1EF] text-[#C5221F]"
-                      }`}
-                    >
-                      {wallet.allowlisted ? "Allowlisted" : "Not listed"}
-                    </span>
-                  </div>
-                  <WalletSend
-                    compact
-                    balanceUsd={wallet.balanceUsd}
-                    tokenLabel={wallet.tokenLabel}
-                    onError={(message) => setWalletNote(message)}
-                    onSuccess={(message) => setWalletNote(message)}
-                  />
+                  <p className="text-[13px] leading-relaxed text-ink-mute">
+                    Payouts settle to your linked wallet.
+                  </p>
+                  {sessionWallet ? (
+                    <p className="mt-3 break-all font-mono text-[12px] text-ink">
+                      {sessionWallet}
+                    </p>
+                  ) : (
+                    <p className="mt-3 text-[12px] text-ink-faint">No wallet linked yet</p>
+                  )}
                   {walletNote ? (
                     <p className="mt-2 text-[12px] text-ink-mute" role="status">
                       {walletNote}
                     </p>
                   ) : null}
-                  {githubLabel ? (
-                    <p className="mt-3 text-[12px] text-ink-mute">
-                      GitHub @{githubLabel}
-                      {MOCK_WORKER.personalEns ? ` · personal ${MOCK_WORKER.personalEns}` : ""}
-                    </p>
-                  ) : null}
-                  <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">{wallet.address}</p>
-                  <ul className="mt-4 space-y-2 border-t border-mist-line pt-3">
-                    {wallet.recent.map((row) => (
-                      <li
-                        key={`${row.at}-${row.label}`}
-                        className="flex items-baseline justify-between gap-3 text-[12px]"
-                      >
-                        <span className="truncate text-ink-mute">{row.label}</span>
-                        <span className="shrink-0 font-semibold tabular-nums text-ink">
-                          +${row.amountUsd}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
                   <Link
                     href="/worker/payouts"
                     className="mt-4 flex items-center justify-between rounded-card bg-black-100 px-4 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
