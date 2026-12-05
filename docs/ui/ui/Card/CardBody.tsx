@@ -1,0 +1,1 @@
+export const CardBody = () => <div>Body</div>;

@@ -53,7 +53,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/decisions/005-relay-broadcaster.md`](../../docs/decisions/005-relay-broadcaster.md) | ADR 005: Relay holds the Broadcaster key only |
 | [`docs/decisions/006-database.md`](../../docs/decisions/006-database.md) | ADR 006: Database |
 | [`docs/decisions/007-scope-lock.md`](../../docs/decisions/007-scope-lock.md) | ADR 007: Scope lock and supervisor gate |
-| [`docs/decisions/008-github-security-bounty-proof.md`](../../docs/decisions/008-github-security-bounty-proof.md) | ADR 008: GitHub security / bug-bounty PR proof in MVP (Accepted) |
+| [`docs/decisions/008-github-security-bounty-proof.md`](../../docs/decisions/008-github-security-bounty-proof.md) | ADR 008: GitHub security / bug-bounty proof + signed receipt amendment (Accepted) |
+| [`docs/decisions/009-uniswap-treasury-fund.md`](../../docs/decisions/009-uniswap-treasury-fund.md) | ADR 009: Uniswap treasury fund rail (Accepted) |
 | [`docs/decisions/README.md`](../../docs/decisions/README.md) | decisions/ (ADRs) |
 | [`docs/diagrams/agent-supervision.md`](../../docs/diagrams/agent-supervision.md) | Agent supervision |
 | [`docs/diagrams/data-model-erd.md`](../../docs/diagrams/data-model-erd.md) | Data model ERD (draft) |
@@ -69,6 +70,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/features/audit-log.md`](../../docs/features/audit-log.md) | Feature: audit-log |
 | [`docs/features/ens-identity.md`](../../docs/features/ens-identity.md) | Feature: ens-identity |
 | [`docs/features/payouts.md`](../../docs/features/payouts.md) | Feature: payouts |
+| [`docs/features/swaps.md`](../../docs/features/swaps.md) | Feature: Uniswap treasury fund swaps |
 | [`docs/features/proofs.md`](../../docs/features/proofs.md) | Feature: proofs |
 | [`docs/features/README.md`](../../docs/features/README.md) | features/ |
 | [`docs/features/tasks.md`](../../docs/features/tasks.md) | Feature: tasks |
@@ -95,6 +97,10 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/research/03-agent-spend-safety/README.md`](../../docs/research/03-agent-spend-safety/README.md) | 03: Agent spend safety |
 | [`docs/research/04-identity-ens/README.md`](../../docs/research/04-identity-ens/README.md) | 04: Identity with ENS |
 | [`docs/research/05-dao-contributor-payments/README.md`](../../docs/research/05-dao-contributor-payments/README.md) | 05: DAO contributor payments |
+| [`docs/research/06-github-org-bounty-proof/README.md`](../../docs/research/06-github-org-bounty-proof/README.md) | 06: GitHub org bounty proof (API, OAuth, PAT, env) |
+| [`docs/research/07-openai-proof-verifier/README.md`](../../docs/research/07-openai-proof-verifier/README.md) | 07: OpenAI proof-verifier integration (Structured Outputs, env) |
+| [`docs/research/08-uniswap-bloxchain-treasury/README.md`](../../docs/research/08-uniswap-bloxchain-treasury/README.md) | 08: Uniswap + Bloxchain treasury fund rail |
+| [`docs/research/08-uniswap-bloxchain-treasury/parallel-research.md`](../../docs/research/08-uniswap-bloxchain-treasury/parallel-research.md) | 08: Parallel deep-research raw report |
 | [`docs/research/competitors/README.md`](../../docs/research/competitors/README.md) | Competitors and prior art |
 | [`docs/research/prize-requirements/README.md`](../../docs/research/prize-requirements/README.md) | Prize requirements (quoted) |
 | [`docs/research/README.md`](../../docs/research/README.md) | research/ |
@@ -124,6 +130,40 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/observability/README.md`](../../lib/observability/README.md) | lib/observability |
 | [`lib/organisers/README.md`](../../lib/organisers/README.md) | lib/organisers |
 | [`lib/payouts/README.md`](../../lib/payouts/README.md) | lib/payouts |
+| [`lib/swaps/README.md`](../../lib/swaps/README.md) | lib/swaps (Uniswap treasury fund) |
+| [`lib/mock/data.ts`](../../lib/mock/data.ts) | Mock tasks/proofs/payouts/ENS (+ avatar/displayName) + `getEnsProfile` + receipt fixtures |
+| [`lib/mock/ens-profile.selftest.ts`](../../lib/mock/ens-profile.selftest.ts) | Self-test for mock ENS avatar profiles |
+| [`lib/mock/worker-flow.selftest.ts`](../../lib/mock/worker-flow.selftest.ts) | Self-test for GitHub worker flow mock (notify / wallet / agent) |
+| [`lib/mock/verify-proof.ts`](../../lib/mock/verify-proof.ts) | Mock hard-fact + signature verify for GitHub proof receipts |
+| [`lib/mock/verify-proof.selftest.ts`](../../lib/mock/verify-proof.selftest.ts) | Runnable self-test for mock GitHub receipt verification |
+| [`app/board/page.tsx`](../../app/board/page.tsx) | Public guest read-only task board |
+| [`app/board/layout.tsx`](../../app/board/layout.tsx) | Guest AppShell for `/board` |
+| [`public/avatars/`](../../public/avatars/) | Mock ENS avatar SVGs (amaka, tunde, payout, volpay) |
+| [`components/ui/avatar.tsx`](../../components/ui/avatar.tsx) | ENS/worker avatar with initials fallback |
+| [`app/organiser/proofs/[id]/page.tsx`](../../app/organiser/proofs/[id]/page.tsx) | Proof review: receipt JSON, signature, hard facts, AI |
+| [`app/organiser/tasks/new/page.tsx`](../../app/organiser/tasks/new/page.tsx) | Create task + mock connected GitHub |
+| [`app/organiser/settings/page.tsx`](../../app/organiser/settings/page.tsx) | Organiser settings: left-aligned 3-column board, pill links |
+| [`app/worker/settings/page.tsx`](../../app/worker/settings/page.tsx) | Worker settings: left-aligned 3-column board, payments pill |
+| [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker proof submit (check-in or signed GitHub receipt) |
+| [`app/worker/payouts/page.tsx`](../../app/worker/payouts/page.tsx) | Worker payments-received table (ENSv2 payee) |
+| [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar |
+| [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: padded dialogs, blur scrim, pop-in, dismiss on move |
+| [`components/brand/logo-mark.tsx`](../../components/brand/logo-mark.tsx) | Logo mark only (no wordmark) |
+| [`public/brand/volpay-mark.svg`](../../public/brand/volpay-mark.svg) | Primary logo SVG |
+| [`public/brand/volpay-logo-mark.jpg`](../../public/brand/volpay-logo-mark.jpg) | Raster logo for docs/pitch |
+| [`docs/brand/brand-identity.md`](../brand/brand-identity.md) | Volpay visual identity brief |
+| [`docs/brand/SKILL.md`](../brand/SKILL.md) | brand-identity skill (source for logo brief) |
+| [`components/ui/chip.tsx`](../../components/ui/chip.tsx) | Shared flat chip + bordered data-row primitives |
+| [`components/ui/data-table.tsx`](../../components/ui/data-table.tsx) | Clean bordered table shell + Th/Td/Tr |
+| [`components/ui/status-badge.tsx`](../../components/ui/status-badge.tsx) | Status / payout / verdict / kind pills, plus submission status pills |
+| [`components/ui/toast.tsx`](../../components/ui/toast.tsx) | Top-left slide-in success and error toasts |
+| [`.cursor/rules/ship-through-dev.mdc`](../../.cursor/rules/ship-through-dev.mdc) | Always-on rule: docs, work branch, merge to `dev` before `main` |
+| [`components/motion/page-enter.tsx`](../../components/motion/page-enter.tsx) | GSAP page enter |
+| [`components/motion/pressable.tsx`](../../components/motion/pressable.tsx) | GSAP press/hover control |
+| [`components/ui/task-card.tsx`](../../components/ui/task-card.tsx) | Shared organiser/worker task summary card |
+| [`components/ui/masonry.tsx`](../../components/ui/masonry.tsx) | Pinterest masonry: three columns of uneven pins on dashboards |
+| [`components/theme/theme-provider.tsx`](../../components/theme/theme-provider.tsx) | Light/dark theme |
+| [`package.json`](../../package.json) | Next.js 15, GSAP, Geist, Tailwind |
 | [`lib/proofs/README.md`](../../lib/proofs/README.md) | lib/proofs |
 | [`lib/README.md`](../../lib/README.md) | Domain logic folders |
 | [`lib/tasks/README.md`](../../lib/tasks/README.md) | lib/tasks |
@@ -136,6 +176,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`scripts/README.md`](../../scripts/README.md) | scripts/ |
 | [`test/features/ens.spec.md`](../../test/features/ens.spec.md) | Test spec: ens |
 | [`test/features/payouts.spec.md`](../../test/features/payouts.spec.md) | Test spec: payouts |
+| [`test/features/swaps.spec.md`](../../test/features/swaps.spec.md) | Test spec: Uniswap treasury fund swaps |
 | [`test/features/proofs.spec.md`](../../test/features/proofs.spec.md) | Test spec: proofs |
 | [`test/features/README.md`](../../test/features/README.md) | test/features |
 | [`test/features/tasks.spec.md`](../../test/features/tasks.spec.md) | Test spec: tasks |

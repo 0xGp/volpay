@@ -1,0 +1,1 @@
+export const CardHeader = () => <div>Header</div>;
