@@ -24,8 +24,23 @@ import {
 } from "@/lib/mock/data";
 import { disconnectGithub, useMockSession } from "@/lib/mock/session-store";
 import { useLiveNotifications } from "@/lib/live/use-live-notifications";
+import { useLiveWalletBalance } from "@/lib/live/use-live-wallet-balance";
 import { clearWalletSession, readWalletSession } from "@/lib/wallet/connect-client";
 import { truncateAddress } from "@/lib/wallet/format-address";
+
+/**
+ * Shortens a decimal string for display (e.g. 1.234567 → 1.2346).
+ */
+function formatBalanceDisplay(value: string, maxFrac = 4): string {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return value;
+  if (n === 0) return "0";
+  if (n > 0 && n < 0.0001) return "<0.0001";
+  return n.toLocaleString("en-US", {
+    maximumFractionDigits: maxFrac,
+    minimumFractionDigits: 0,
+  });
+}
 
 type Panel = "none" | "wallet" | "notifications";
 
@@ -139,19 +154,15 @@ export function NavAccount({
   }, [panel]);
 
   useEffect(() => {
-    if (role !== "Worker") return;
+    if (role !== "Worker" && role !== "Organiser") return;
     let cancelled = false;
     /**
-     * Loads linked payout address for worker profile (truncated display, not ENS name).
-     * Inputs: none. Output: sets sessionWallet when linked. Errors: none.
+     * Loads linked payout / wallet address for profile chrome.
      */
     void (async () => {
       try {
         const remembered = readWalletSession()?.address ?? null;
-        if (remembered) {
-          if (!cancelled) setSessionWallet(remembered);
-          return;
-        }
+        if (remembered && !cancelled) setSessionWallet(remembered);
         const res = await fetch("/api/identity/link", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
@@ -167,6 +178,15 @@ export function NavAccount({
       cancelled = true;
     };
   }, [role, panel]);
+
+  const {
+    balance: liveBalance,
+    loading: balanceLoading,
+    reload: reloadBalance,
+  } = useLiveWalletBalance(
+    role === "Worker" && panel === "wallet" ? sessionWallet : null,
+    12_000,
+  );
 
   /**
    * Clears GitHub cookie + chrome and the remembered wallet session.
@@ -476,30 +496,101 @@ export function NavAccount({
               </div>
 
               {role === "Worker" ? (
-                <div className="px-5 py-4">
+                <div className="space-y-4 px-5 py-4">
                   <p className="text-[13px] leading-relaxed text-ink-mute">
-                    Payouts settle to your linked wallet.
+                    Live Sepolia wallet — address and on-chain balances for the payout wallet that
+                    was paid.
                   </p>
                   {sessionWallet ? (
-                    <p className="mt-3 break-all font-mono text-[12px] text-ink">
-                      {sessionWallet}
-                    </p>
+                    <div className="space-y-3 rounded-card border border-mist-line bg-mist-inset/50 p-3">
+                      <div>
+                        <p className="label-caps">Address</p>
+                        <p className="mt-1 break-all font-mono text-[12px] text-ink">
+                          {sessionWallet}
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="label-caps">ETH</p>
+                          <p className="mt-1 font-display text-[15px] font-semibold tabular-nums text-ink">
+                            {balanceLoading && !liveBalance
+                              ? "…"
+                              : `${formatBalanceDisplay(liveBalance?.eth ?? "0")} ETH`}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="label-caps">
+                            {liveBalance?.token?.symbol ?? "Payout token"}
+                          </p>
+                          <p className="mt-1 font-display text-[15px] font-semibold tabular-nums text-ink">
+                            {balanceLoading && !liveBalance
+                              ? "…"
+                              : liveBalance?.token
+                                ? formatBalanceDisplay(liveBalance.token.formatted, 2)
+                                : "—"}
+                          </p>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-ink-faint">
+                        {liveBalance?.source === "live"
+                          ? "Live · Sepolia"
+                          : liveBalance?.error ?? "Balance unavailable"}
+                      </p>
+                    </div>
                   ) : (
-                    <p className="mt-3 text-[12px] text-ink-faint">No wallet linked yet</p>
+                    <p className="text-[12px] text-ink-faint">
+                      No payout wallet linked yet — Connect to add one.
+                    </p>
                   )}
                   {walletNote ? (
-                    <p className="mt-2 text-[12px] text-ink-mute" role="status">
+                    <p className="text-[12px] text-ink-mute" role="status">
                       {walletNote}
                     </p>
                   ) : null}
-                  <Link
-                    href="/worker/payouts"
-                    className="mt-4 flex items-center justify-between rounded-card bg-black-100 px-4 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
-                    onClick={() => setPanel("none")}
-                  >
-                    Payments received
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-                  </Link>
+                  <div className="grid grid-cols-2 gap-2">
+                    {sessionWallet ? (
+                      <a
+                        href={`https://sepolia.etherscan.io/address/${sessionWallet}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1.5 rounded-card bg-black-100 px-3 py-2.5 text-center text-[13px] font-semibold text-white-100 transition hover:bg-ink"
+                        onClick={() => {
+                          void reloadBalance();
+                        }}
+                      >
+                        Open wallet
+                        <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      </a>
+                    ) : connectIdentity ? (
+                      <button
+                        type="button"
+                        className="flex items-center justify-center gap-1.5 rounded-card bg-black-100 px-3 py-2.5 text-center text-[13px] font-semibold text-white-100 transition hover:bg-ink"
+                        onClick={() => {
+                          setPanel("none");
+                          connectIdentity.openConnect({ step: "wallet" });
+                        }}
+                      >
+                        Open wallet
+                      </button>
+                    ) : (
+                      <Link
+                        href="/worker/settings"
+                        className="flex items-center justify-center rounded-card bg-black-100 px-3 py-2.5 text-center text-[13px] font-semibold text-white-100 transition hover:bg-ink"
+                        onClick={() => setPanel("none")}
+                      >
+                        Open wallet
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      className="flex items-center justify-center gap-1.5 rounded-card border border-mist-line bg-white px-3 py-2.5 text-[13px] font-semibold text-[#C5221F] transition hover:bg-[#FFF1EF] disabled:opacity-50"
+                      disabled={loggingOut}
+                      onClick={() => void onLogout()}
+                    >
+                      <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      {loggingOut ? "…" : "Log out"}
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="px-5 py-4">
@@ -521,55 +612,43 @@ export function NavAccount({
                       Open Wallet
                       <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                     </Link>
-                    <Link
-                      href="/organiser/payouts"
-                      className="flex items-center justify-center gap-1.5 rounded-card border border-mist-line bg-white px-3 py-2.5 text-center text-[13px] font-semibold text-ink transition hover:bg-mist-inset"
-                      onClick={() => setPanel("none")}
+                    <button
+                      type="button"
+                      className="flex items-center justify-center gap-1.5 rounded-card border border-mist-line bg-white px-3 py-2.5 text-[13px] font-semibold text-[#C5221F] transition hover:bg-[#FFF1EF] disabled:opacity-50"
+                      disabled={loggingOut}
+                      onClick={() => void onLogout()}
                     >
-                      Payouts
-                      <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                    </Link>
+                      <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      {loggingOut ? "…" : "Log out"}
+                    </button>
                   </div>
                 </div>
               )}
 
-              <div className="border-t border-mist-line px-5 py-3">
-                {isConnected || sessionWallet ? (
-                  <>
+              {role !== "Worker" && !(isConnected || sessionWallet) ? (
+                <div className="border-t border-mist-line px-5 py-3">
+                  {connectIdentity ? (
                     <button
                       type="button"
-                      className="flex w-full items-center justify-center gap-2 rounded-card border border-mist-line bg-white px-3 py-2.5 text-[13px] font-semibold text-[#C5221F] transition hover:bg-[#FFF1EF] disabled:opacity-50"
-                      disabled={loggingOut}
-                      onClick={() => void onLogout()}
+                      className="flex w-full items-center justify-center rounded-card bg-black-100 px-3 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
+                      onClick={() => {
+                        setPanel("none");
+                        connectIdentity.openConnect();
+                      }}
                     >
-                      <LogOut className="h-4 w-4" strokeWidth={1.75} />
-                      {loggingOut ? "Logging out…" : "Log out"}
+                      Connect
                     </button>
-                    <p className="mt-2 text-center text-[11px] text-ink-faint">
-                      Disconnects GitHub and this browser wallet session
-                    </p>
-                  </>
-                ) : connectIdentity ? (
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-center rounded-card bg-black-100 px-3 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
-                    onClick={() => {
-                      setPanel("none");
-                      connectIdentity.openConnect();
-                    }}
-                  >
-                    Connect
-                  </button>
-                ) : (
-                  <Link
-                    href={role === "Worker" ? "/worker/settings" : "/organiser/settings"}
-                    className="flex w-full items-center justify-center rounded-card bg-black-100 px-3 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
-                    onClick={() => setPanel("none")}
-                  >
-                    Connect in Settings
-                  </Link>
-                )}
-              </div>
+                  ) : (
+                    <Link
+                      href="/organiser/settings"
+                      className="flex w-full items-center justify-center rounded-card bg-black-100 px-3 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
+                      onClick={() => setPanel("none")}
+                    >
+                      Connect in Settings
+                    </Link>
+                  )}
+                </div>
+              ) : null}
             </div>
           </div>
         ) : null}

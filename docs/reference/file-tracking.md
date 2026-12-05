@@ -162,6 +162,9 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/ens/write-client.ts`](../../lib/ens/write-client.ts) | Browser Permissioned Resolver setAddress for assign |
 | [`lib/ens/ens.selftest.ts`](../../lib/ens/ens.selftest.ts) | ENS generation + resolve self-test |
 | [`lib/wallet/connect-client.ts`](../../lib/wallet/connect-client.ts) | Browser wallet connect + auto Sepolia switch (EIP-1193) |
+| [`lib/wallet/balance.ts`](../../lib/wallet/balance.ts) | Live Sepolia ETH + optional payout ERC-20 balance |
+| [`app/api/wallet/balance/route.ts`](../../app/api/wallet/balance/route.ts) | GET live wallet balance |
+| [`lib/live/use-live-wallet-balance.ts`](../../lib/live/use-live-wallet-balance.ts) | Client poll for `/api/wallet/balance` |
 | [`lib/wallet/connect-client.selftest.ts`](../../lib/wallet/connect-client.selftest.ts) | Sepolia chain constant self-test |
 | [`app/api/ens/resolve/route.ts`](../../app/api/ens/resolve/route.ts) | GET live ENS resolve / generate from GitHub |
 | [`app/api/identity/link/route.ts`](../../app/api/identity/link/route.ts) | GET/POST/DELETE identity; organiser ENS / worker wallet → GitHub |
