@@ -224,9 +224,9 @@ export default function CreateTaskPage() {
   }
 
   /**
-   * Ensures `{login}.{parent}` resolves on-chain to the worker's linked payout wallet.
-   * Organiser wallet signs the Permissioned Resolver write (docs: parent owns records).
-   * Inputs: ens name + github login. Output: live address. Errors: waiting / wallet / tx.
+   * Ensures `{login}.{parent}` is active on-chain.
+   * If the name already resolves, mark live and skip any resolver write.
+   * Only writes when unresolved and the worker has a linked payout wallet.
    */
   async function ensurePayeeOnchain(
     ensName: string,
@@ -234,6 +234,26 @@ export default function CreateTaskPage() {
   ): Promise<string> {
     setEnsOnchain("checking");
     setEnsOnchainTx(null);
+
+    const res = await fetch(
+      `/api/ens/resolve?name=${encodeURIComponent(ensName)}`,
+      { cache: "no-store" },
+    );
+    const data = (await res.json()) as {
+      address?: string | null;
+      resolver?: string | null;
+      error?: string;
+    };
+    if (!res.ok) {
+      throw new Error(data.error ?? "ENS resolve failed");
+    }
+
+    const existing = data.address?.trim().toLowerCase() ?? null;
+    if (existing) {
+      setEnsOnchain("live");
+      setEnsOnchainAddr(existing);
+      return existing;
+    }
 
     const workerRes = await fetch(
       `/api/workers/by-github?login=${encodeURIComponent(githubLogin)}`,
@@ -259,25 +279,6 @@ export default function CreateTaskPage() {
     // Organiser signs the resolver write (must hold roles on volpay.eth).
     if (!readWalletSession()) {
       await connectBrowserWallet();
-    }
-
-    const res = await fetch(
-      `/api/ens/resolve?name=${encodeURIComponent(ensName)}`,
-      { cache: "no-store" },
-    );
-    const data = (await res.json()) as {
-      address?: string | null;
-      resolver?: string | null;
-      error?: string;
-    };
-    if (!res.ok) {
-      throw new Error(data.error ?? "ENS resolve failed");
-    }
-
-    if (data.address?.toLowerCase() === payout) {
-      setEnsOnchain("live");
-      setEnsOnchainAddr(data.address);
-      return data.address;
     }
 
     if (!data.resolver) {
@@ -337,16 +338,16 @@ export default function CreateTaskPage() {
       const addr = await ensurePayeeOnchain(workerEns, next.login);
       notify(
         "success",
-        `${workerEns} on-chain → ${addr.slice(0, 10)}… (worker wallet)`,
+        `${workerEns} on-chain · active → ${addr.slice(0, 10)}…`,
       );
     } catch (err) {
-      setEnsOnchain("error");
-      notify(
-        "error",
+      const message =
         err instanceof Error
           ? err.message
-          : "Could not set ENS on-chain — worker must link wallet, then retry",
-      );
+          : "Could not set ENS on-chain — worker must link wallet, then retry";
+      // Not linked yet is idle (retry later), not a failed write.
+      setEnsOnchain(message.includes("has not linked") ? "idle" : "error");
+      notify("error", message);
     }
   }
 
@@ -821,8 +822,9 @@ export default function CreateTaskPage() {
                     </div>
                     <p className="text-[11px] text-ink-faint">
                       Always GitHub login + org parent ({getOrgEnsParent()}) — not editable.
-                      On-chain addr = that worker&apos;s linked wallet (after they Connect on
-                      /worker). Organiser signs the resolver write.
+                      If the name already resolves on Sepolia it shows active — no rewrite.
+                      Otherwise organiser signs a resolver write to the worker&apos;s linked wallet
+                      (after they Connect on /worker).
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       {ensOnchain === "checking" ? (
@@ -833,7 +835,7 @@ export default function CreateTaskPage() {
                       ) : null}
                       {ensOnchain === "live" ? (
                         <Chip tone="success">
-                          On-chain
+                          On-chain · active
                           {ensOnchainAddr
                             ? ` · ${ensOnchainAddr.slice(0, 10)}…`
                             : ""}
@@ -855,16 +857,17 @@ export default function CreateTaskPage() {
                                 );
                                 notify(
                                   "success",
-                                  `${assignee.workerEns} on-chain → ${addr.slice(0, 10)}…`,
+                                  `${assignee.workerEns} on-chain · active → ${addr.slice(0, 10)}…`,
                                 );
                               } catch (err) {
-                                setEnsOnchain("error");
-                                notify(
-                                  "error",
+                                const message =
                                   err instanceof Error
                                     ? err.message
-                                    : "ENS on-chain write failed",
+                                    : "ENS on-chain write failed";
+                                setEnsOnchain(
+                                  message.includes("has not linked") ? "idle" : "error",
                                 );
+                                notify("error", message);
                               }
                             })();
                           }}
