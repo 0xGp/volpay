@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Github, Link2, Loader2, Wallet, X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Pressable } from "@/components/motion/pressable";
@@ -21,6 +21,7 @@ import {
   readWalletSession,
   connectBrowserWallet,
   hasBrowserWallet,
+  SEPOLIA_CHAIN_ID,
 } from "@/lib/wallet/connect-client";
 import type { LinkedIdentity } from "@/lib/workers/workers";
 
@@ -37,6 +38,15 @@ interface IdentityResponse {
 }
 
 const STEP_ORDER: ConnectModalStep[] = ["github", "wallet", "link", "done"];
+
+type SyncPhase =
+  | null
+  | "identity"
+  | "github"
+  | "wallet"
+  | "sepolia"
+  | "binding"
+  | "linking";
 
 /**
  * Human label for a connect step.
@@ -60,20 +70,48 @@ function stepTitle(step: ConnectModalStep): string {
 }
 
 /**
+ * Copy for the syncing banner by phase.
+ * Inputs: phase. Output: status string or null. Errors: exhaustive never for known phases.
+ */
+function syncLabel(phase: SyncPhase): string | null {
+  switch (phase) {
+    case null:
+      return null;
+    case "identity":
+      return "Syncing identity…";
+    case "github":
+      return "Connecting GitHub…";
+    case "wallet":
+      return "Connecting wallet…";
+    case "sepolia":
+      return "Switching wallet to Sepolia…";
+    case "binding":
+      return "Syncing GitHub ↔ wallet ↔ ENS…";
+    case "linking":
+      return "Linking exclusive ENSv2 name…";
+    default: {
+      const _never: never = phase;
+      return _never;
+    }
+  }
+}
+
+/**
  * Multi-step Connect identity modal: GitHub → viem wallet → link ENS → done.
- * On return visits with an existing link, advances straight to done after GitHub.
+ * Auto-switches the wallet to Sepolia; link step shows a short syncing effect.
  */
 export function ConnectIdentityModal() {
   const { open, step, role, closeConnect, setStep } = useConnectIdentity();
 
   const [busy, setBusy] = useState(false);
-  const [syncing, setSyncing] = useState(false);
+  const [syncPhase, setSyncPhase] = useState<SyncPhase>(null);
   const [error, setError] = useState<string | null>(null);
   const [github, setGithub] = useState<IdentityResponse["github"]>(null);
   const [identity, setIdentity] = useState<LinkedIdentity | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
   const [walletAvailable, setWalletAvailable] = useState(false);
+  const autoLinkStarted = useRef(false);
 
   const generatedEns = github
     ? payeeEnsFromGithubLogin(github.login)
@@ -85,7 +123,7 @@ export function ConnectIdentityModal() {
    */
   const reload = useCallback(
     async (forceStep?: ConnectModalStep) => {
-      setSyncing(true);
+      setSyncPhase("identity");
       setError(null);
       try {
         setWalletAvailable(hasBrowserWallet());
@@ -97,7 +135,7 @@ export function ConnectIdentityModal() {
 
         const res = await fetch("/api/identity/link", { cache: "no-store" });
         if (res.status === 503) {
-          setSyncing(false);
+          setSyncPhase(null);
           if (forceStep) setStep(forceStep);
           return;
         }
@@ -135,14 +173,17 @@ export function ConnectIdentityModal() {
       } catch {
         setError("Could not load identity");
       } finally {
-        setSyncing(false);
+        setSyncPhase(null);
       }
     },
     [setStep],
   );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      autoLinkStarted.current = false;
+      return;
+    }
     void reload();
   }, [open, reload]);
 
@@ -153,7 +194,7 @@ export function ConnectIdentityModal() {
   async function onConnectGithub(): Promise<void> {
     setBusy(true);
     setError(null);
-    setSyncing(true);
+    setSyncPhase("github");
     try {
       const mode = await startGithubOAuthOrMock(role, { connectModal: true });
       if (mode === "mock") {
@@ -175,47 +216,48 @@ export function ConnectIdentityModal() {
           connectWorkerGithub(mock);
         }
         setGithub(mock);
-        setSyncing(false);
+        setSyncPhase(null);
         setStep("wallet");
       }
     } catch {
       setError("Could not start GitHub connect");
-      setSyncing(false);
+      setSyncPhase(null);
     } finally {
       setBusy(false);
     }
   }
 
   /**
-   * Opens the browser wallet (EIP-1193 / viem-compatible) and advances to link.
+   * Opens the browser wallet, auto-switches to Sepolia, then advances to link.
    * Inputs: none. Output: none. Errors: sets error.
    */
   async function onConnectWallet(): Promise<void> {
     setBusy(true);
     setError(null);
+    setSyncPhase("wallet");
     try {
       if (!hasBrowserWallet()) {
         setError("Install MetaMask or another Sepolia wallet");
         return;
       }
+      setSyncPhase("sepolia");
       const wallet = await connectBrowserWallet();
       setWalletAddress(wallet.address);
       setChainId(wallet.chainId);
       rememberWalletSession(wallet);
-      if (wallet.chainId !== null && wallet.chainId !== 11155111) {
-        setError("Switch the wallet to Sepolia (chain 11155111), then continue");
-      }
 
       if (identity?.ensName && identity.payoutAddress) {
         setStep("done");
         window.dispatchEvent(new Event("volpay:identity-updated"));
         return;
       }
+      autoLinkStarted.current = false;
       setStep("link");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Wallet connect failed");
     } finally {
       setBusy(false);
+      setSyncPhase(null);
     }
   }
 
@@ -223,13 +265,14 @@ export function ConnectIdentityModal() {
    * POSTs exclusive GitHub ↔ wallet ↔ ENS link, then shows done.
    * Inputs: none. Output: none. Errors: sets error.
    */
-  async function onLinkEns(): Promise<void> {
+  const onLinkEns = useCallback(async (): Promise<void> => {
     if (!walletAddress) {
       setError("Connect a wallet first");
       return;
     }
     setBusy(true);
     setError(null);
+    setSyncPhase("linking");
     try {
       const res = await fetch("/api/identity/link", {
         method: "POST",
@@ -249,8 +292,23 @@ export function ConnectIdentityModal() {
       setError("Link failed");
     } finally {
       setBusy(false);
+      setSyncPhase(null);
     }
-  }
+  }, [walletAddress, setStep]);
+
+  /**
+   * On the link step: brief syncing pulse, then auto-run the exclusive ENS link.
+   */
+  useEffect(() => {
+    if (!open || step !== "link" || !walletAddress) return;
+    if (autoLinkStarted.current) return;
+    autoLinkStarted.current = true;
+    setSyncPhase("binding");
+    const timer = window.setTimeout(() => {
+      void onLinkEns();
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [open, step, walletAddress, onLinkEns]);
 
   /**
    * Clears the remembered wallet so the user can pick another account.
@@ -260,6 +318,8 @@ export function ConnectIdentityModal() {
     clearWalletSession();
     setWalletAddress(null);
     setChainId(null);
+    autoLinkStarted.current = false;
+    setSyncPhase(null);
     setStep("wallet");
   }
 
@@ -271,6 +331,9 @@ export function ConnectIdentityModal() {
   const avatarUrl =
     github?.avatarUrl ||
     (displayGithub ? `https://github.com/${displayGithub}.png` : undefined);
+  const syncing = syncPhase !== null;
+  const syncText = syncLabel(syncPhase);
+  const linkSyncing = syncPhase === "binding" || syncPhase === "linking";
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
@@ -315,10 +378,21 @@ export function ConnectIdentityModal() {
         </div>
 
         <div className="space-y-4 px-5 py-5">
-          {syncing ? (
-            <div className="flex items-center gap-3 rounded-card border border-mist-line px-4 py-3 dark:border-white/10">
-              <Loader2 className="h-4 w-4 animate-spin text-sky" strokeWidth={1.75} />
-              <p className="text-[13px] text-ink-mute">Syncing identity…</p>
+          {syncText ? (
+            <div
+              className="flex items-center gap-3 rounded-card border border-sky/25 bg-[#E5F1FF] px-4 py-3 dark:border-sky/30 dark:bg-sky/10"
+              role="status"
+              aria-live="polite"
+            >
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky" strokeWidth={1.75} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-medium text-ink dark:text-white">{syncText}</p>
+                {linkSyncing ? (
+                  <span className="mt-2 block h-1 overflow-hidden rounded-full bg-sky/20">
+                    <span className="block h-full w-1/2 animate-pulse rounded-full bg-sky" />
+                  </span>
+                ) : null}
+              </div>
             </div>
           ) : null}
 
@@ -339,12 +413,12 @@ export function ConnectIdentityModal() {
                 disabled={busy || syncing}
                 onClick={() => void onConnectGithub()}
               >
-                {busy || syncing ? (
+                {busy || syncPhase === "github" ? (
                   <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
                 ) : (
                   <Github className="h-4 w-4" strokeWidth={1.75} />
                 )}
-                {busy || syncing ? "Connecting GitHub…" : "Continue with GitHub"}
+                {busy || syncPhase === "github" ? "Connecting GitHub…" : "Continue with GitHub"}
               </Pressable>
             </div>
           ) : null}
@@ -368,7 +442,7 @@ export function ConnectIdentityModal() {
                 </div>
               ) : null}
               <p className="text-[13px] leading-relaxed text-ink-mute">
-                Choose a Sepolia wallet. This address binds to your exclusive ENSv2 name.
+                Choose a wallet. Volpay switches it to Sepolia automatically, then links your ENS.
               </p>
               <ul className="space-y-2">
                 <li>
@@ -386,7 +460,7 @@ export function ConnectIdentityModal() {
                       <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
                     ) : (
                       <span className="text-[11px] font-medium text-ink-faint">
-                        MetaMask / EIP-1193
+                        Auto → Sepolia
                       </span>
                     )}
                   </Pressable>
@@ -402,7 +476,13 @@ export function ConnectIdentityModal() {
 
           {step === "link" ? (
             <div className="space-y-4">
-              <div className="space-y-2 rounded-card border border-mist-line p-4 dark:border-white/10">
+              <div
+                className={`space-y-2 rounded-card border p-4 transition dark:border-white/10 ${
+                  linkSyncing
+                    ? "border-sky/40 bg-[#E5F1FF]/60 shadow-[0_0_0_1px_rgba(56,189,248,0.25)] dark:bg-sky/10"
+                    : "border-mist-line"
+                }`}
+              >
                 <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">
                   Binding
                 </p>
@@ -411,14 +491,23 @@ export function ConnectIdentityModal() {
                 </p>
                 <p className="break-all font-mono text-[11px] text-ink-mute">
                   {walletAddress ?? "no wallet"}
-                  {chainId !== null ? ` · chain ${chainId}` : ""}
+                  {chainId !== null
+                    ? ` · chain ${chainId}${chainId === SEPOLIA_CHAIN_ID ? " · Sepolia" : ""}`
+                    : ""}
                 </p>
+                {linkSyncing ? (
+                  <p className="pt-1 text-[12px] text-sky-deep dark:text-sky">
+                    {syncPhase === "binding"
+                      ? "Preparing exclusive map…"
+                      : "Writing identity link…"}
+                  </p>
+                ) : null}
               </div>
               <div className="flex gap-2">
                 <Pressable
                   type="button"
                   className="flex-1 rounded-card border border-mist-line px-3 py-2.5 text-[13px] font-semibold transition hover:bg-mist-inset dark:border-white/10"
-                  disabled={busy}
+                  disabled={busy || linkSyncing}
                   onClick={onSwitchWallet}
                 >
                   Switch wallet
@@ -426,15 +515,18 @@ export function ConnectIdentityModal() {
                 <Pressable
                   type="button"
                   className="btn-primary flex flex-1 items-center justify-center gap-2"
-                  disabled={busy || !walletAddress}
-                  onClick={() => void onLinkEns()}
+                  disabled={busy || !walletAddress || linkSyncing}
+                  onClick={() => {
+                    autoLinkStarted.current = true;
+                    void onLinkEns();
+                  }}
                 >
-                  {busy ? (
+                  {linkSyncing ? (
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
                   ) : (
                     <Link2 className="h-4 w-4" strokeWidth={1.75} />
                   )}
-                  Link ENS
+                  {linkSyncing ? "Syncing…" : "Link ENS"}
                 </Pressable>
               </div>
             </div>
