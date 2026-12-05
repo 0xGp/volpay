@@ -36,3 +36,7 @@
 - **Worker GitHub UX** — connect GitHub, assignment notifications, start agent → PR → signed proof SHA, top-left avatar wallet popover, `/worker/payouts` table. Still **assigned** ENS only (not agent bidding / hire marketplace). “Start agent” is UI for the assigned worker’s coding agent on that task.
 - **Organiser parity** — GitHub org connect banner, 3 KPI cards, notification bell, validation debate on proof review.
 - **Identity split** — GitHub = profile; optional personal/legacy ENS = display; **ENSv2 under `volpay.eth` = only payout**. Task titles vary; payee is the assigned ENSv2.
+
+## Next phase accepted (functionality — not marketplace)
+
+- **GitHub user search on create-task** → dropdown (avatar + name) → map to org ENSv2 → **exclusive** 1:1 binding (GitHub ↔ ENS cannot be reused for someone else) → notify when that user **Connects GitHub**. Still organiser-assigned (choice A). Spec: [../phases/02-functionality-github-ens-assign.md](../phases/02-functionality-github-ens-assign.md).

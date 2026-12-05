@@ -38,7 +38,7 @@ Photo/link proofs stay organiser-review only (out of MVP AI checks).
 |---|---|
 | Mock types + fixtures (`MockGithubProofReceipt`, PR fixtures) | Present in `lib/mock/data.ts` |
 | Mock hard-fact + signature verify | Present in `lib/mock/verify-proof.ts` (+ `verify-proof.selftest.ts`) |
-| Worker submit UI | Structured receipt fields + mock **Sign & submit** (`app/worker/tasks/[id]`) — no URL paste. Each agent or worker submit adds a table row (date, time, organiser subagent `payout.volpay.eth`, status pill pending / approved / rejected). Success and error messages slide in from the top left |
+| Worker submit UI | Dedicated **Submit** desk: sidebar → `/worker/submit` + `/worker/submit/[id]`. Two columns: **checklist** \| **multi-step sign proof receipt** (bound fields → PR+SHA → review & sign). Task detail keeps agent pipeline only. No URL paste. Submissions table + toasts on the submit page |
 | Organiser create-task / proof review | Repo/issue + mock GitHub connect; review shows receipt JSON + live hard facts |
 | Production `lib/proofs` / live GitHub OAuth | Not wired — fixtures + mock EIP-712 for demo (SCOPE cut list #2) |
 
