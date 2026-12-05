@@ -162,7 +162,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/wallet/connect-client.ts`](../../lib/wallet/connect-client.ts) | Browser wallet connect + auto Sepolia switch (EIP-1193) |
 | [`lib/wallet/connect-client.selftest.ts`](../../lib/wallet/connect-client.selftest.ts) | Sepolia chain constant self-test |
 | [`app/api/ens/resolve/route.ts`](../../app/api/ens/resolve/route.ts) | GET live ENS resolve / generate from GitHub |
-| [`app/api/identity/link/route.ts`](../../app/api/identity/link/route.ts) | GET/POST/DELETE identity; organiser wallet ENS → GitHub |
+| [`app/api/identity/link/route.ts`](../../app/api/identity/link/route.ts) | GET/POST/DELETE identity; organiser ENS / worker wallet → GitHub |
+| [`app/api/workers/by-github/route.ts`](../../app/api/workers/by-github/route.ts) | Organiser lookup of worker payout address by GitHub login |
 | [`scripts/clear-organiser-identity.ts`](../../scripts/clear-organiser-identity.ts) | CLI clear organiser identity rows for re-link |
 | [`scripts/list-workers.ts`](../../scripts/list-workers.ts) | CLI list worker identity rows |
 | [`scripts/set-ens-subname-addr.ts`](../../scripts/set-ens-subname-addr.ts) | Write ENSv2 Permissioned Resolver addr for a subname (Sepolia) |
