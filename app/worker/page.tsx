@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { PageHeader } from "@/components/ui/page-header";
@@ -17,7 +17,6 @@ import {
   readGithubCallbackParams,
   startGithubOAuthOrMock,
 } from "@/lib/github/connect-client";
-import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
 import {
   getEnsProfile,
   getPayoutsForWorker,
@@ -30,6 +29,8 @@ import {
   connectWorkerGithub,
   useMockSession,
 } from "@/lib/mock/session-store";
+import { readWalletSession } from "@/lib/wallet/connect-client";
+import { truncateAddress } from "@/lib/wallet/format-address";
 
 const phaseLabel: Record<AgentWorkPhase, string> = {
   awaiting_start: "Enter PR #",
@@ -50,16 +51,17 @@ export default function WorkerTasksPage() {
   const oauthHandled = useRef(false);
   const githubConnected = session.workerGithubConnected;
   const gh = session.workerGithub;
-  const githubLogin = gh?.login ?? MOCK_WORKER.github.login;
-  const githubName = gh?.displayName ?? MOCK_WORKER.name;
-  const payeeEns = payeeEnsFromGithubLogin(githubLogin);
-  const profile = getEnsProfile(payeeEns) ?? getEnsProfile(MOCK_WORKER.ens);
+  const githubLogin = gh?.login ?? (githubConnected ? "" : MOCK_WORKER.github.login);
+  const githubName = gh?.displayName ?? (githubConnected ? githubLogin : MOCK_WORKER.name);
+  const profile = getEnsProfile(MOCK_WORKER.ens);
   const githubAvatar =
     gh?.avatarUrl ||
-    `https://github.com/${githubLogin}.png` ||
+    (githubLogin ? `https://github.com/${githubLogin}.png` : undefined) ||
     profile?.avatar;
   const [liveTasks, setLiveTasks] = useState<MockTask[]>([]);
   const [liveConnected, setLiveConnected] = useState(false);
+  const [linkedWallet, setLinkedWallet] = useState<string | null>(null);
+  const truncatedWallet = truncateAddress(linkedWallet);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,6 +92,34 @@ export default function WorkerTasksPage() {
       window.clearInterval(id);
     };
   }, [githubConnected, githubLogin]);
+
+  useEffect(() => {
+    let cancelled = false;
+    /**
+     * Loads linked payout address for profile chrome (truncated, not ENS name).
+     * Inputs: none. Output: sets linkedWallet. Errors: falls back to session wallet.
+     */
+    void (async () => {
+      try {
+        const remembered = readWalletSession()?.address ?? null;
+        const res = await fetch("/api/identity/link", { cache: "no-store" });
+        if (!res.ok || cancelled) {
+          if (!cancelled) setLinkedWallet(remembered);
+          return;
+        }
+        const data = (await res.json()) as {
+          identity?: { payoutAddress?: string | null } | null;
+        };
+        const payout = data.identity?.payoutAddress?.trim().toLowerCase() ?? null;
+        if (!cancelled) setLinkedWallet(payout ?? remembered);
+      } catch {
+        if (!cancelled) setLinkedWallet(readWalletSession()?.address ?? null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [githubConnected]);
 
   const tasks = liveTasks;
   const awaiting = tasks.filter((t) => t.agentPhase === "awaiting_start").length;
@@ -164,20 +194,24 @@ export default function WorkerTasksPage() {
             : "Connect GitHub → assignment notify → start agent → PR + proof SHA → pay to ENSv2."
         }
         actions={
-          <div className="flex items-center gap-2 rounded-md border border-mist-line bg-white px-3 py-2 dark:border-white/10 dark:bg-[#111827]">
-            <Avatar
-              src={githubAvatar}
-              name={`@${githubLogin}`}
-              size="md"
-              alt={`@${githubLogin} avatar`}
-            />
-            <div>
-              <p className="text-[12px] font-semibold text-ink dark:text-white">
-                @{githubLogin}
-              </p>
-              <p className="font-mono text-[11px] text-ink-faint">pay → {payeeEns}</p>
+          githubConnected ? (
+            <div className="flex items-center gap-2 rounded-md border border-mist-line bg-white px-3 py-2 dark:border-white/10 dark:bg-[#111827]">
+              <Avatar
+                src={githubAvatar}
+                name={`@${githubLogin}`}
+                size="md"
+                alt={`@${githubLogin} avatar`}
+              />
+              <div>
+                <p className="text-[12px] font-semibold text-ink dark:text-white">
+                  @{githubLogin}
+                </p>
+                <p className="font-mono text-[11px] text-ink-faint">
+                  {truncatedWallet || "Link wallet"}
+                </p>
+              </div>
             </div>
-          </div>
+          ) : undefined
         }
       />
 
@@ -227,12 +261,15 @@ export default function WorkerTasksPage() {
                 ) : null}
               </div>
             </div>
-            <p className="text-[12px] text-ink-mute">
-              Personal ENS {MOCK_WORKER.personalEns ?? "—"} (display) · payout ENSv2{" "}
-              <span className="font-mono">{payeeEns}</span>
+            <p className="font-mono text-[12px] text-ink-mute">
+              {truncatedWallet
+                ? truncatedWallet
+                : githubConnected
+                  ? "Link wallet in Connect"
+                  : "—"}
             </p>
             <p className="text-[12px] text-ink-mute">
-              Assignments notify the bell. Payouts settle only to your ENSv2 name.
+              Assignments notify the bell. Payouts settle to your linked wallet.
               {liveConnected ? " · Live DB: GitHub connected." : ""}
             </p>
             {githubConnected ? (

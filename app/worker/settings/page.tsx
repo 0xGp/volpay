@@ -9,8 +9,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
-import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
 import { clearWalletSession } from "@/lib/wallet/connect-client";
+import { truncateAddress } from "@/lib/wallet/format-address";
 import type { LinkedIdentity } from "@/lib/workers/workers";
 
 interface IdentityResponse {
@@ -66,9 +66,7 @@ export default function WorkerSettingsPage() {
   }, [notify]);
 
   const linked = Boolean(github?.login && identity?.payoutAddress);
-  const payeeEns =
-    identity?.ensName ??
-    (github?.login ? payeeEnsFromGithubLogin(github.login) : null);
+  const truncatedWallet = truncateAddress(identity?.payoutAddress);
 
   return (
     <PageEnter className="space-y-6">
@@ -76,7 +74,7 @@ export default function WorkerSettingsPage() {
       <PageHeader
         eyebrow="Dev desk"
         title="Settings"
-        description="Connect GitHub and your payout wallet. Org ENSv2 payee is auto from your login — no personal ENS required."
+        description="Connect GitHub and your payout wallet. Profile shows your linked address — not the org ENS payee name."
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -87,7 +85,7 @@ export default function WorkerSettingsPage() {
                 Identity
               </h2>
               <p className="mt-1 text-[13px] text-ink-mute">
-                GitHub → wallet. When the organiser pays your org ENS name, funds go to this wallet.
+                GitHub → wallet. Funds settle to this connected address.
               </p>
             </div>
             {linked ? (
@@ -112,7 +110,7 @@ export default function WorkerSettingsPage() {
               <div className="min-w-0">
                 <p className="font-semibold text-ink dark:text-white">@{github.login}</p>
                 <p className="truncate font-mono text-[12px] text-ink-mute">
-                  pay → {payeeEns}
+                  {truncatedWallet || "Wallet linked"}
                 </p>
                 <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">
                   {identity.payoutAddress}
