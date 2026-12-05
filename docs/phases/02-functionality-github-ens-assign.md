@@ -15,7 +15,7 @@ Organisers know people via GitHub, not raw ENS strings. MVP create-task types `w
 Create task (github_security_pr)
   → Organiser searches GitHub users (in-app)
   → Dropdown: [avatar | login / display name]
-  → Map selection → org ENSv2 subname (e.g. tunde.volpay.eth)
+  → Map selection → org auto-generates ENSv2 payee `{githubLogin}.{parent}` (e.g. tunde-dev.volpay.eth)
   → Binding is exclusive: that ENS (and that GitHub login) cannot be assigned to someone else
   → Task saved with workerEns + githubLogin
   → When that user Connects GitHub on /worker → assignment notification fires
@@ -25,9 +25,9 @@ Create task (github_security_pr)
 
 | Element | Behaviour |
 |---|---|
-| Search input | Query GitHub users (API or fixture list in early wire) |
-| Dropdown row | Avatar left, `@login` + display name right |
-| On select | Show mapped ENSv2 payee (`pay → name.volpay.eth`) |
+| Search input | Debounced 300ms; opens dropdown immediately with skeleton while fetching |
+| Dropdown row | Avatar left, `@login` + display name right (after load) |
+| On select | Auto payee read-only: `@login → {login}.{ENS_PARENT_NAME}` (never free-typed) |
 | Conflict | If GitHub or ENS already bound to another worker → block assign + reason |
 | Fallback | Keep manual ENS field for check-in / edge cases |
 
@@ -35,9 +35,9 @@ Create task (github_security_pr)
 
 | Key | Rule |
 |---|---|
-| `githubLogin` → `workerEns` | **1:1** under the org parent (`volpay.eth`) |
+| `githubLogin` → `workerEns` | **1:1** auto `{githubLogin}.{ENS_PARENT_NAME}` (default `volpay.eth`) |
 | `workerEns` → `githubLogin` | **1:1** — cannot reuse ENS for another GitHub user |
-| Payee | Always ENSv2 resolve of `workerEns`, never GitHub |
+| Payee | Always ENSv2 resolve of auto `workerEns`, never GitHub or a hand-typed name |
 | Allowlist | Resolved address must be on Bloxchain payee list (existing money rules) |
 
 Store mapping in DB (Drizzle): e.g. `worker_identities(github_login unique, ens_name unique, address, …)`.

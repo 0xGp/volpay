@@ -13,11 +13,18 @@ Worker proof for `github_security_pr` is a **signed structured receipt**, not a 
 | PROOFS-4 | `mockProofs.tsk_02` | Inspect stored proof | `receipt` present; no bare `https://github.com/...` URL as proof |
 | PROOFS-5 | Valid receipt already used to pay a task | Same binding re-checked via hard facts | **Task not paid before** fails |
 | PROOFS-6 | Organiser create-task / settings | Page loads | `MOCK_CONNECTED_GITHUB` shows Connected + `0xGp/volpay` |
+| PROOFS-10 | No `GITHUB_TOKEN` (fixture mode) | `GET /api/github/pulls/0xGp/volpay/42` | JSON pull snapshot with `source: "fixture"`, merged + `#12` linked |
+| PROOFS-11 | Fixture mode | `verifyGithubHardFacts` for PR 42 / tsk_02 binding | All hard facts pass; `source: "fixture"` |
+| PROOFS-12 | OAuth env missing | Worker clicks Connect GitHub | Mock connect + notify flush (no redirect) |
+| PROOFS-13 | OAuth env set | Worker clicks Connect GitHub | Redirect to GitHub authorize → callback sets cookie → `/worker?github=connected` |
+| PROOFS-14 | Create-task assign search | Organiser types a query | Dropdown filled from `GET /api/github/users` (fixture or live) |
+| PROOFS-15 | Worker Sign & submit | Valid receipt posted | `POST /api/github/verify` runs; toast reports pass/hold + source |
 
 ## Automated selftest
 
 ```bash
 npx --yes tsx lib/mock/verify-proof.selftest.ts
+npx --yes tsx lib/github/github.selftest.ts
 ```
 
-Expect: `VERIFIED: verify-proof.selftest passed (N checks)`.
+Expect: verify-proof + github.selftest both pass (fixture path; live needs `GITHUB_TOKEN`).

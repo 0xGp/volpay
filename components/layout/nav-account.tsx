@@ -25,6 +25,7 @@ import {
   type NotificationKind,
 } from "@/lib/mock/data";
 import { useMockSession } from "@/lib/mock/session-store";
+import { useLiveNotifications } from "@/lib/live/use-live-notifications";
 
 type Panel = "none" | "wallet" | "notifications";
 
@@ -102,27 +103,56 @@ export function NavAccount({
   const bellId = useId();
 
   const session = useMockSession();
-  const unread =
-    role === "Worker"
-      ? session.workerNotifications.filter((n) => !n.read).length
-      : role === "Organiser"
-        ? session.organiserNotifications.filter((n) => !n.read).length
-        : 0;
+  const liveAudience =
+    role === "Worker" ? "worker" : role === "Organiser" ? "organiser" : null;
+  const { notifications: liveNotes, source: liveNoteSource } =
+    useLiveNotifications(liveAudience, 5000);
 
-  const notes: MockNotification[] =
+  const sessionNotes: MockNotification[] =
     role === "Worker"
       ? session.workerNotifications
       : role === "Organiser"
         ? session.organiserNotifications
         : [];
 
+  const notes: MockNotification[] =
+    liveNoteSource === "live"
+      ? (() => {
+          const seen = new Set<string>();
+          const merged: MockNotification[] = [];
+          for (const n of [...liveNotes, ...sessionNotes]) {
+            if (seen.has(n.id)) continue;
+            seen.add(n.id);
+            merged.push(n);
+          }
+          return merged;
+        })()
+      : sessionNotes;
+
+  const unread = notes.filter((n) => !n.read).length;
+
   const wallet = role === "Worker" ? MOCK_WORKER_WALLET : null;
-  const githubLabel =
+  const connectedGithub =
     role === "Worker"
+      ? session.workerGithub
+      : role === "Organiser"
+        ? session.organiserGithub
+        : null;
+  const githubLabel =
+    connectedGithub?.login ??
+    (role === "Worker"
       ? MOCK_WORKER.github.login
       : role === "Organiser"
         ? MOCK_ORGANISER.github.login
-        : profile?.githubLogin;
+        : profile?.githubLogin);
+  const githubAvatar =
+    connectedGithub?.avatarUrl ||
+    (githubLabel ? `https://github.com/${githubLabel}.png` : undefined) ||
+    profile?.avatar;
+  const githubDisplay =
+    connectedGithub?.displayName && connectedGithub.displayName !== connectedGithub.login
+      ? connectedGithub.displayName
+      : null;
 
   /**
    * Closes from a pointer move on the blur, after the panel has popped in.
@@ -238,7 +268,9 @@ export function NavAccount({
     return () => ctx.revert();
   }, []);
 
-  const primaryName = githubLabel ? `@${githubLabel}` : profile?.displayName ?? ens;
+  const primaryName = githubLabel
+    ? `@${githubLabel}`
+    : profile?.displayName ?? ens;
   const openRing = "ring-2 ring-sky/30";
 
   if (role === "Guest") {
@@ -302,9 +334,9 @@ export function NavAccount({
             panel === "wallet" ? openRing : ""
           }`}
         >
-          {profile?.avatar ? (
+          {githubAvatar ? (
             <Avatar
-              src={profile.avatar}
+              src={githubAvatar}
               name={primaryName}
               size="md"
               alt={`${primaryName} avatar`}
@@ -319,7 +351,11 @@ export function NavAccount({
               {primaryName}
             </span>
             <span className="block truncate font-mono text-[10px] text-ink-faint">
-              {role === "Worker" ? `pay → ${ens}` : ens}
+              {githubDisplay
+                ? githubDisplay
+                : role === "Worker"
+                  ? `pay → ${ens}`
+                  : ens}
             </span>
           </span>
           {role === "Worker" ? (
@@ -337,7 +373,7 @@ export function NavAccount({
             >
               <div className="flex items-center gap-3 bg-mist px-5 py-4">
                 <Avatar
-                  src={profile?.avatar}
+                  src={githubAvatar}
                   name={primaryName}
                   size="lg"
                   alt={`${primaryName} avatar`}
@@ -346,6 +382,9 @@ export function NavAccount({
                   <p className="truncate font-display text-title font-semibold text-ink">
                     {primaryName}
                   </p>
+                  {githubDisplay ? (
+                    <p className="truncate text-[12px] text-ink-mute">{githubDisplay}</p>
+                  ) : null}
                   <p className="truncate font-mono text-[11px] text-ink-mute">
                     {role === "Worker" ? `pay → ${ens}` : ens}
                   </p>
@@ -378,7 +417,7 @@ export function NavAccount({
                     </p>
                   ) : null}
                   <p className="mt-3 text-[12px] text-ink-mute">
-                    GitHub @{MOCK_WORKER.github.login}
+                    GitHub @{githubLabel}
                     {MOCK_WORKER.personalEns ? ` · personal ${MOCK_WORKER.personalEns}` : ""}
                   </p>
                   <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">{wallet.address}</p>

@@ -6,13 +6,18 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "selftest:tasks": "npx --yes tsx lib/tasks/tasks.selftest.ts"
   },
   "dependencies": {
+    "drizzle-orm": "^0.45.4",
     "geist": "^1.9.2",
     "gsap": "^3.12.7",
     "lucide-react": "^0.474.0",
     "next": "15.1.0",
+    "postgres": "^4.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -21,6 +26,8 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "15.1.0",
     "postcss": "^8",

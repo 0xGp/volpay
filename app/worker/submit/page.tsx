@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/page-header";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
-import { MOCK_WORKER, type AgentWorkPhase, type MockTask } from "@/lib/mock/data";
-import { useMockSession } from "@/lib/mock/session-store";
+import { type AgentWorkPhase, type MockTask } from "@/lib/mock/data";
 
 /**
  * Label for whether a task is ready to open the submit flow.
@@ -52,8 +52,39 @@ function canOpenSubmit(task: MockTask): boolean {
  * Worker Submit hub — pick an assigned bounty to open the dedicated proof page.
  */
 export default function WorkerSubmitIndexPage() {
-  const session = useMockSession();
-  const tasks = session.tasks.filter((t) => t.workerEns === MOCK_WORKER.ens);
+  const [tasks, setTasks] = useState<MockTask[]>([]);
+  const [source, setSource] = useState<"live" | "empty">("empty");
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/workers/me", { cache: "no-store" });
+        const data = (await res.json()) as {
+          connected?: boolean;
+          tasks?: MockTask[];
+        };
+        if (cancelled) return;
+        if (res.ok && data.connected) {
+          setTasks(data.tasks ?? []);
+          setSource("live");
+          return;
+        }
+        const all = await fetch("/api/tasks", { cache: "no-store" });
+        const allData = (await all.json()) as { tasks?: MockTask[] };
+        if (!cancelled && all.ok) {
+          setTasks(allData.tasks ?? []);
+          setSource("live");
+        }
+      } catch {
+        if (!cancelled) setTasks([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const ready = tasks.filter(canOpenSubmit);
   const waiting = tasks.filter((t) => !canOpenSubmit(t));
 
@@ -62,7 +93,7 @@ export default function WorkerSubmitIndexPage() {
       <PageHeader
         eyebrow="Proof desk"
         title="Submit"
-        description="Checklist on the left, multi-step signed proof receipt on the right. A PR URL alone is not proof."
+        description={`Checklist + signed receipt (${source}). A PR URL alone is not proof.`}
       />
 
       <section data-enter className="space-y-3">

@@ -1,0 +1,106 @@
+/**
+ * Pull request fetch + normalize for hard-fact verification.
+ */
+
+import { isGithubLive, parseRepoFullName } from "@/lib/github/config";
+import { githubGetJson } from "@/lib/github/rest";
+import type { GithubPullSnapshot } from "@/lib/github/types";
+import {
+  findGithubPrFixture,
+  type MockGithubPrFixture,
+} from "@/lib/mock/data";
+
+/** Subset of GitHub Get Pull Request JSON we consume. */
+interface GithubPullApiResponse {
+  number: number;
+  merged: boolean;
+  merge_commit_sha: string | null;
+  body: string | null;
+  html_url: string;
+  user: { login: string } | null;
+}
+
+/**
+ * Extracts linked issue refs like `#12` from a PR body (`Fixes #N` / `Closes #N` / bare `#N`).
+ * Inputs: PR body markdown. Outputs: unique `#N` strings. Errors: none.
+ */
+export function extractLinkedIssuesFromBody(body: string | null | undefined): string[] {
+  if (!body) return [];
+  const found = new Set<string>();
+  const re = /(?:fixes|closes|resolves)?\s*#(\d+)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(body)) !== null) {
+    found.add(`#${m[1]}`);
+  }
+  return [...found];
+}
+
+/**
+ * Maps a fixture row into the shared pull snapshot shape.
+ */
+export function snapshotFromFixture(fixture: MockGithubPrFixture): GithubPullSnapshot {
+  return {
+    repo: fixture.repo,
+    prNumber: fixture.prNumber,
+    merged: fixture.merged,
+    mergeCommitSha: fixture.mergeCommitSha,
+    authorLogin: fixture.authorLogin,
+    body: fixture.linkedIssues.map((i) => `Fixes ${i}`).join("\n"),
+    htmlUrl: `https://github.com/${fixture.repo}/pull/${fixture.prNumber}`,
+    linkedIssues: [...fixture.linkedIssues],
+  };
+}
+
+/**
+ * Loads a PR snapshot from fixtures (no network).
+ * Inputs: repo full name + PR number. Outputs: snapshot or null. Errors: none.
+ */
+export function getPullSnapshotFromFixture(
+  repo: string,
+  prNumber: number,
+): GithubPullSnapshot | null {
+  const fixture = findGithubPrFixture(repo, prNumber);
+  return fixture ? snapshotFromFixture(fixture) : null;
+}
+
+/**
+ * Fetches a pull request from GitHub REST and normalizes it.
+ * Inputs: repo `owner/name`, prNumber. Outputs: GithubPullSnapshot.
+ * Errors: GithubApiError / Error from githubGetJson; parseRepoFullName.
+ */
+export async function fetchPullSnapshotLive(
+  repo: string,
+  prNumber: number,
+): Promise<GithubPullSnapshot> {
+  const { owner, name } = parseRepoFullName(repo);
+  const data = await githubGetJson<GithubPullApiResponse>(
+    `/repos/${owner}/${name}/pulls/${prNumber}`,
+  );
+  const body = data.body ?? "";
+  return {
+    repo,
+    prNumber: data.number,
+    merged: Boolean(data.merged),
+    mergeCommitSha: data.merge_commit_sha,
+    authorLogin: data.user?.login ?? "",
+    body,
+    htmlUrl: data.html_url,
+    linkedIssues: extractLinkedIssuesFromBody(body),
+  };
+}
+
+/**
+ * Resolves a PR snapshot: live API when token mode is live, else fixtures.
+ * Inputs: repo, prNumber, optional forceFixture. Outputs: snapshot or null (fixture miss).
+ * Errors: propagates live API errors.
+ */
+export async function getPullSnapshot(
+  repo: string,
+  prNumber: number,
+  options?: { forceFixture?: boolean },
+): Promise<GithubPullSnapshot | null> {
+  if (options?.forceFixture || !isGithubLive()) {
+    return getPullSnapshotFromFixture(repo, prNumber);
+  }
+  return fetchPullSnapshotLive(repo, prNumber);
+}

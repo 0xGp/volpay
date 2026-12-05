@@ -9,7 +9,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard } from "@/components/ui/icons";
 import { MOCK_CONNECTED_GITHUB } from "@/lib/mock/data";
-import { useMockSession } from "@/lib/mock/session-store";
+import { useLiveTasks } from "@/lib/live/use-live-tasks";
 
 const columns = [
   { id: "open", label: "Open" },
@@ -19,12 +19,12 @@ const columns = [
 ] as const;
 
 /**
- * Public guest board: anyone can see org tasks, assignees (ENS + avatar), and bounties.
- * Read-only — no assign, bid, claim, or proof submit (MVP stays assigned-worker only).
+ * Public guest board: live Postgres tasks shared with organiser/worker.
+ * Read-only — no assign, bid, claim, or proof submit.
  */
 export default function PublicBoardPage() {
-  const { tasks: mockTasks } = useMockSession();
-  const visible = mockTasks.filter((t) => t.status !== "blocked" && t.status !== "rejected");
+  const { tasks, loading, source } = useLiveTasks(10000);
+  const visible = tasks.filter((t) => t.status !== "blocked" && t.status !== "rejected");
   const open = visible.filter((t) => t.status === "open").length;
   const paid = visible.filter((t) => t.status === "paid").length;
 
@@ -33,7 +33,7 @@ export default function PublicBoardPage() {
       <PageHeader
         eyebrow="Public eye"
         title="Live org board"
-        description={`${MOCK_CONNECTED_GITHUB.org} · ${MOCK_CONNECTED_GITHUB.repo}. Guest view — watch assigned ENS workers and bounties. No wallet required.`}
+        description={`${MOCK_CONNECTED_GITHUB.org} · source ${source}${loading ? " · loading…" : ` · ${visible.length} tasks`}. Guest view — watch assigned ENS workers and bounties.`}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/organiser" className="btn-ghost">
@@ -67,10 +67,12 @@ export default function PublicBoardPage() {
           <div className="surface p-4">
             <p className="label-caps">Guest</p>
             <p className="mt-1 text-[13px] text-ink dark:text-white">
-              GitHub profile on cards · payout via ENSv2
+              Live DB board · GitHub profile on cards · payout via ENSv2
             </p>
             <div className="mt-3">
-              <Chip tone="neutral">Read-only</Chip>
+              <Chip tone={source === "live" ? "info" : "neutral"}>
+                {source === "live" ? "Live" : "Unavailable"}
+              </Chip>
             </div>
           </div>
         </MasonryPin>
@@ -89,9 +91,11 @@ export default function PublicBoardPage() {
                 </div>
                 <div className="space-y-3">
                   {items.length === 0 ? (
-                    <p className="text-[12px] text-ink-mute">Nothing in this lane.</p>
+                    <p className="text-[12px] text-ink-mute">No tasks yet.</p>
                   ) : (
-                    items.map((task) => <TaskCard key={task.id} task={task} compact />)
+                    items.map((item) => (
+                      <TaskCard key={item.id} task={item} compact />
+                    ))
                   )}
                 </div>
               </div>

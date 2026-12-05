@@ -11,7 +11,7 @@ Creating a task requires checklist, proof type, bounty and worker ENSv2 name.
 | TASKS-3 | Organiser and worker dashboards list the same task statuses | A user scans cards, chips and rows across both views | Status pills, chips, and bordered rows use one consistent flat design system |
 | TASKS-4 | Guest opens `/board` | They view the public board | They see three KPI cards + tasks with GitHub avatars and bounties; no claim/bid |
 | TASKS-5 | Home role chooser | User lands on `/` | Three views offered: Public, Organiser, Worker |
-| TASKS-6 | Worker desk as `tunde.volpay.eth` | GitHub connected and a bounty is assigned | Bell shows assignment; task offers Start agent → PR ready → Sign proof SHA |
+| TASKS-6 | Worker desk as `tunde-dev.volpay.eth` | GitHub connected and a bounty is assigned | Bell shows assignment; task offers Start agent → PR ready → Sign proof SHA |
 | TASKS-6b | Organiser assigns `@tunde-dev` while worker GitHub is disconnected | Worker clicks **Connect GitHub** on `/worker` or settings | Pending assignment(s) flush to the bell; new task appears on desk / submit / board |
 | TASKS-7 | Navbar avatar | Worker clicks avatar | Wallet popover shows USDC mark, balance, **Send** control, ENSv2 payee, GitHub profile. The page behind blurs. Moving onto the blur or clicking it closes the popover and the page is sharp again |
 | TASKS-14 | Organiser opens the top-right profile | The identity panel is open | **Open Wallet** and **Payouts** sit side by side in two columns, not stacked |

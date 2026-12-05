@@ -8,6 +8,7 @@ Each domain folder will later hold (no code yet): schema types, queries (Drizzle
 |---|---|
 | [tasks/](tasks/README.md) | Create and assign tasks, checklists, bounties |
 | [proofs/](proofs/README.md) | Receive proof submissions, store hash |
+| [github/](github/README.md) | GitHub REST (fixture or live PAT): PR snapshot, user search, hard facts |
 | [verification/](verification/README.md) | Hard fact checks + AI verdict + decision |
 | [payouts/](payouts/README.md) | Payout state machine, signed requests, tx status |
 | [swaps/](swaps/README.md) | Uniswap treasury fund (convert into payout token; not payee selection) |

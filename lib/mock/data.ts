@@ -151,14 +151,14 @@ export const mockGithubAssignableUsers: MockGithubAssignableUser[] = [
     login: "tunde-dev",
     displayName: "Tunde",
     avatar: "/avatars/tunde.svg",
-    workerEns: "tunde.volpay.eth",
+    workerEns: "tunde-dev.volpay.eth",
     githubConnected: true,
   },
   {
     login: "amaka-vol",
     displayName: "Amaka",
     avatar: "/avatars/amaka.svg",
-    workerEns: "amaka.volpay.eth",
+    workerEns: "amaka-vol.volpay.eth",
     githubConnected: false,
   },
 ];
@@ -277,12 +277,12 @@ export const MOCK_ORGANISER = {
 
 /**
  * Primary demo worker = GitHub security path (core narrative).
- * Profile = GitHub; payout = ENSv2 `tunde.volpay.eth` (not personalEns).
+ * Profile = GitHub; payout = ENSv2 `tunde-dev.volpay.eth` (not personalEns).
  */
 export const MOCK_WORKER = {
   name: "Tunde",
   /** Central ENSv2 payee under volpay.eth */
-  ens: "tunde.volpay.eth",
+  ens: "tunde-dev.volpay.eth",
   /** Personal / legacy ENS — display only */
   personalEns: "tunde.eth",
   address: "0xTUND3000000000000000000000000000000E",
@@ -296,7 +296,7 @@ export const MOCK_WORKER = {
 /** Thin volunteer path identity (organiser demo only — not the worker desk). */
 export const MOCK_VOLUNTEER = {
   name: "Amaka",
-  ens: "amaka.volpay.eth",
+  ens: "amaka-vol.volpay.eth",
   personalEns: "amaka.eth",
   address: "0xA11CE0000000000000000000000000000000A11C",
   github: {
@@ -306,7 +306,7 @@ export const MOCK_VOLUNTEER = {
 };
 
 export const MOCK_WORKER_WALLET: MockWorkerWallet = {
-  ens: "tunde.volpay.eth",
+  ens: "tunde-dev.volpay.eth",
   address: "0xTUND3000000000000000000000000000000E",
   balanceUsd: 90,
   allowlisted: true,
@@ -332,7 +332,7 @@ export const mockTasks: MockTask[] = [
     ],
     bountyUsd: 25,
     proofType: "signed_check_in",
-    workerEns: "amaka.volpay.eth",
+    workerEns: "amaka-vol.volpay.eth",
     status: "submitted",
     createdAt: "2026-03-04T08:00:00Z",
   },
@@ -347,7 +347,7 @@ export const mockTasks: MockTask[] = [
     ],
     bountyUsd: 150,
     proofType: "github_security_pr",
-    workerEns: "tunde.volpay.eth",
+    workerEns: "tunde-dev.volpay.eth",
     status: "reviewing",
     repo: "0xGp/volpay",
     issue: "#12",
@@ -362,7 +362,7 @@ export const mockTasks: MockTask[] = [
     checklist: ["Cover lounge", "Escalation notes", "Handoff to night lead"],
     bountyUsd: 20,
     proofType: "signed_check_in",
-    workerEns: "amaka.volpay.eth",
+    workerEns: "amaka-vol.volpay.eth",
     status: "paid",
     createdAt: "2026-03-03T14:00:00Z",
   },
@@ -372,7 +372,7 @@ export const mockTasks: MockTask[] = [
     checklist: ["Confirm CVE", "Bump package", "Merged PR"],
     bountyUsd: 80,
     proofType: "github_security_pr",
-    workerEns: "tunde.volpay.eth",
+    workerEns: "tunde-dev.volpay.eth",
     status: "blocked",
     repo: "0xGp/volpay",
     issue: "#18",
@@ -387,7 +387,7 @@ export const mockTasks: MockTask[] = [
     checklist: ["Tables up by 07:30", "Signage placed", "Wifi sheet printed"],
     bountyUsd: 30,
     proofType: "signed_check_in",
-    workerEns: "amaka.volpay.eth",
+    workerEns: "amaka-vol.volpay.eth",
     status: "open",
     createdAt: "2026-03-04T16:00:00Z",
   },
@@ -397,7 +397,7 @@ export const mockTasks: MockTask[] = [
     checklist: ["Add rate limiter", "Cover tests", "Merged PR", "Sign proof receipt"],
     bountyUsd: 120,
     proofType: "github_security_pr",
-    workerEns: "tunde.volpay.eth",
+    workerEns: "tunde-dev.volpay.eth",
     status: "open",
     repo: "0xGp/volpay",
     issue: "#21",
@@ -412,7 +412,7 @@ export const mockTasks: MockTask[] = [
     checklist: ["Guide speakers", "Keep aisles clear", "Radio check every 30m"],
     bountyUsd: 35,
     proofType: "signed_check_in",
-    workerEns: "amaka.volpay.eth",
+    workerEns: "amaka-vol.volpay.eth",
     status: "reviewing",
     createdAt: "2026-03-04T11:20:00Z",
   },
@@ -422,7 +422,7 @@ export const mockTasks: MockTask[] = [
     checklist: ["Lock origins", "Add regression", "Merged PR"],
     bountyUsd: 90,
     proofType: "github_security_pr",
-    workerEns: "tunde.volpay.eth",
+    workerEns: "tunde-dev.volpay.eth",
     status: "paid",
     repo: "0xGp/volpay",
     issue: "#9",
@@ -437,7 +437,7 @@ export const mockTasks: MockTask[] = [
     checklist: ["Reproduce SSRF", "Block internal hosts", "Merged PR", "Sign receipt"],
     bountyUsd: 200,
     proofType: "github_security_pr",
-    workerEns: "tunde.volpay.eth",
+    workerEns: "tunde-dev.volpay.eth",
     status: "open",
     repo: "0xGp/volpay",
     issue: "#27",
@@ -464,7 +464,7 @@ export const mockNotifications: MockNotification[] = [
     at: "2026-03-04T17:12:00Z",
     kind: "assignment",
     title: "Assigned: rate-limit login",
-    body: "Organiser assigned tunde.volpay.eth · issue #21 · $120.",
+    body: "Organiser assigned tunde-dev.volpay.eth · issue #21 · $120.",
     taskId: "tsk_06",
     read: false,
   },
@@ -491,7 +491,7 @@ export const mockNotifications: MockNotification[] = [
     at: "2026-03-01T08:00:00Z",
     kind: "github",
     title: "GitHub connected",
-    body: "Linked @tunde-dev to tunde.volpay.eth.",
+    body: "Linked @tunde-dev to tunde-dev.volpay.eth.",
     read: true,
   },
 ];
@@ -534,13 +534,13 @@ export const mockGithubPrFixtures: MockGithubPrFixture[] = [
 
 /** Optional ENS → GitHub login binding for mock author checks. */
 export const mockEnsGithubLogins: Record<string, string> = {
-  "tunde.volpay.eth": "tunde-dev",
-  "amaka.volpay.eth": "amaka-vol",
+  "tunde-dev.volpay.eth": "tunde-dev",
+  "amaka-vol.volpay.eth": "amaka-vol",
 };
 
 const tsk02ReceiptFields = {
   taskId: "tsk_02",
-  workerEns: "tunde.volpay.eth",
+  workerEns: "tunde-dev.volpay.eth",
   repo: "0xGp/volpay",
   prNumber: 42,
   mergeCommitSha: "a1b2c3d4e5f6789012345678901234567890abcd",
@@ -550,7 +550,7 @@ const tsk02ReceiptFields = {
 
 const tsk08ReceiptFields = {
   taskId: "tsk_08",
-  workerEns: "tunde.volpay.eth",
+  workerEns: "tunde-dev.volpay.eth",
   repo: "0xGp/volpay",
   prNumber: 31,
   mergeCommitSha: "f00dcafe11112222333344445555666677778888",
@@ -645,7 +645,7 @@ export const mockPayouts: MockPayout[] = [
   {
     id: "pay_01",
     taskId: "tsk_03",
-    workerEns: "amaka.volpay.eth",
+    workerEns: "amaka-vol.volpay.eth",
     amountUsd: 20,
     badge: "allowed",
     txHash: "0xabc123def4567890abc123def4567890abc123def4567890abc123def4567890",
@@ -661,7 +661,7 @@ export const mockPayouts: MockPayout[] = [
   {
     id: "pay_03",
     taskId: "tsk_02",
-    workerEns: "tunde.volpay.eth",
+    workerEns: "tunde-dev.volpay.eth",
     amountUsd: 150,
     badge: "waiting",
     reason: "AI unsure — organiser review",
@@ -669,7 +669,7 @@ export const mockPayouts: MockPayout[] = [
   {
     id: "pay_04",
     taskId: "tsk_08",
-    workerEns: "tunde.volpay.eth",
+    workerEns: "tunde-dev.volpay.eth",
     amountUsd: 90,
     badge: "allowed",
     txHash: "0xcorr591aa22bb33cc44dd55ee66ff77889900aa11bb22cc33dd44ee55ff66",
@@ -677,7 +677,7 @@ export const mockPayouts: MockPayout[] = [
   {
     id: "pay_05",
     taskId: "tsk_07",
-    workerEns: "amaka.volpay.eth",
+    workerEns: "amaka-vol.volpay.eth",
     amountUsd: 35,
     badge: "waiting",
     reason: "Organiser final review",
@@ -703,7 +703,7 @@ export const mockAudit: MockAuditEntry[] = [
     id: "aud_3",
     at: "2026-03-03T18:02:00Z",
     kind: "payout",
-    detail: "Allowed payout to amaka.volpay.eth · $20",
+    detail: "Allowed payout to amaka-vol.volpay.eth · $20",
     taskId: "tsk_03",
   },
   {
@@ -730,14 +730,14 @@ export const mockAudit: MockAuditEntry[] = [
     id: "aud_7",
     at: "2026-03-01T17:10:00Z",
     kind: "payout",
-    detail: "Allowed payout to tunde.volpay.eth · $90 (CORS PR)",
+    detail: "Allowed payout to tunde-dev.volpay.eth · $90 (CORS PR)",
     taskId: "tsk_08",
   },
   {
     id: "aud_8",
     at: "2026-03-04T09:35:00Z",
     kind: "task_created",
-    detail: "tsk_02 assigned to tunde.volpay.eth (github_security_pr)",
+    detail: "tsk_02 assigned to tunde-dev.volpay.eth (github_security_pr)",
     taskId: "tsk_02",
   },
 ];
@@ -760,7 +760,7 @@ export const mockEns: MockEnsRecord[] = [
     agentEndpointWeb: "https://volpay.example/agent",
   },
   {
-    name: "amaka.volpay.eth",
+    name: "amaka-vol.volpay.eth",
     address: "0xA11CE0000000000000000000000000000000A11C",
     displayName: "Amaka",
     personalEns: "amaka.eth",
@@ -768,7 +768,7 @@ export const mockEns: MockEnsRecord[] = [
     avatar: "/avatars/amaka.svg",
   },
   {
-    name: "tunde.volpay.eth",
+    name: "tunde-dev.volpay.eth",
     address: "0xTUND3000000000000000000000000000000E",
     displayName: "Tunde",
     personalEns: "tunde.eth",
@@ -793,7 +793,7 @@ export const mockOrganiserNotifications: MockNotification[] = [
     at: "2026-03-04T18:01:00Z",
     kind: "assignment",
     title: "Bounty posted",
-    body: "SSRF webhook · assigned tunde.volpay.eth · $200.",
+    body: "SSRF webhook · assigned tunde-dev.volpay.eth · $200.",
     taskId: "tsk_09",
     read: false,
   },
@@ -802,7 +802,7 @@ export const mockOrganiserNotifications: MockNotification[] = [
     at: "2026-03-01T17:10:00Z",
     kind: "payout",
     title: "Allowed payout",
-    body: "CORS PR · $90 → tunde.volpay.eth (ENSv2).",
+    body: "CORS PR · $90 → tunde-dev.volpay.eth (ENSv2).",
     taskId: "tsk_08",
     read: true,
   },

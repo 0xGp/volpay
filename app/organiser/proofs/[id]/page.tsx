@@ -1,14 +1,31 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  Check,
+  CircleAlert,
+  FileSignature,
+  GitPullRequest,
+  Scale,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { PageEnter } from "@/components/motion/page-enter";
+import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
-import { Chip, DataRow } from "@/components/ui/chip";
+import { Chip } from "@/components/ui/chip";
 import { TaskStatusBadge, VerdictBadge } from "@/components/ui/status-badge";
+import { ToastViewport, useToasts } from "@/components/ui/toast";
 import {
   getEnsProfile,
   getTask,
   mockProofs,
   profileLabelForEns,
+  type AiVerdict,
+  type MockProof,
+  type MockTask,
 } from "@/lib/mock/data";
 import {
   verifyGithubProof,
@@ -17,13 +34,10 @@ import {
 
 /**
  * Builds the organiser “validation debate” gate from hard facts + AI.
- * @param hardFacts - layer-1 results
- * @param aiVerdict - layer-2 AI checklist
- * @returns whether auto-pay is allowed and a short reason
  */
 function debateGate(
   hardFacts: HardFactResult[],
-  aiVerdict: "pass" | "fail" | "unsure",
+  aiVerdict: AiVerdict,
 ): { passed: boolean; summary: string } {
   const factsOk = hardFacts.every((f) => f.ok);
   if (!factsOk) {
@@ -31,9 +45,15 @@ function debateGate(
   }
   switch (aiVerdict) {
     case "pass":
-      return { passed: true, summary: "Hard facts + AI pass — eligible for auto-pay if listed." };
+      return {
+        passed: true,
+        summary: "Hard facts + AI pass — eligible for auto-pay if listed.",
+      };
     case "fail":
-      return { passed: false, summary: "AI failed checklist — reject or request rework." };
+      return {
+        passed: false,
+        summary: "AI failed checklist — reject or request rework.",
+      };
     case "unsure":
       return {
         passed: false,
@@ -47,45 +67,131 @@ function debateGate(
 }
 
 /**
- * Proof review: receipt + signature + hard facts + AI debate + ENSv2 payee.
+ * Pass / fail icon for a hard-fact row.
  */
-export default async function ProofReviewPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const task = getTask(id);
-  const proof = mockProofs[id];
-  if (!task || !proof) notFound();
+function FactIcon({ ok }: { ok: boolean }) {
+  return ok ? (
+    <span className="grid h-7 w-7 place-items-center rounded-full bg-[#DCFCE7] text-[#15803D]">
+      <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+    </span>
+  ) : (
+    <span className="grid h-7 w-7 place-items-center rounded-full bg-[#FCE8E6] text-[#C5221F]">
+      <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+    </span>
+  );
+}
 
-  const isGithub = task.proofType === "github_security_pr";
-  const profile = getEnsProfile(task.workerEns);
-  const githubLabel = profileLabelForEns(task.workerEns);
+/**
+ * Proof review desk — loads live task + proof from Postgres when available.
+ */
+export default function ProofReviewPage() {
+  const params = useParams<{ id: string }>();
+  const id = params.id;
+  const { toasts, notify } = useToasts();
+  const [task, setTask] = useState<MockTask | null>(null);
+  const [proof, setProof] = useState<MockProof | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [source, setSource] = useState<"live" | "fixture" | "missing">("missing");
 
-  let signatureOk: boolean | null = null;
-  let hardFacts: HardFactResult[] = proof.hardFacts;
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      setLoading(true);
+      try {
+        const res = await fetch(`/api/tasks/${encodeURIComponent(id)}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            task?: MockTask;
+            proof?: MockProof | null;
+            source?: string;
+          };
+          if (!cancelled && data.task) {
+            setTask(data.task);
+            setProof(data.proof ?? mockProofs[id] ?? null);
+            setSource("live");
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {
+        // fall through to fixture
+      }
+      if (cancelled) return;
+      const fixtureProof = mockProofs[id] ?? null;
+      const fixtureTask = getTask(id) ?? null;
+      if (fixtureTask) {
+        setTask(fixtureTask);
+        setProof(fixtureProof);
+        setSource("fixture");
+      } else {
+        setTask(null);
+        setProof(null);
+        setSource("missing");
+      }
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
-  if (isGithub && proof.receipt) {
-    const live = verifyGithubProof(proof.receipt, task);
-    signatureOk = live.signatureOk;
-    hardFacts = live.hardFacts;
+  if (loading) {
+    return (
+      <PageEnter className="mx-auto max-w-3xl space-y-4 py-16">
+        <div className="h-8 w-48 animate-pulse rounded bg-mist-inset" />
+        <div className="h-40 animate-pulse rounded-card bg-mist-inset" />
+      </PageEnter>
+    );
   }
 
-  const gate = debateGate(hardFacts, proof.aiVerdict);
+  if (!task) {
+    return (
+      <PageEnter className="mx-auto max-w-lg space-y-4 py-16 text-center">
+        <h1 className="font-display text-h1 font-semibold text-ink dark:text-white">
+          Task not found
+        </h1>
+        <p className="text-body text-ink-mute">
+          No live task <span className="font-mono text-ink">{id}</span>.
+        </p>
+        <Link href="/organiser" className="btn-primary inline-flex">
+          Back to task board
+        </Link>
+      </PageEnter>
+    );
+  }
 
-  switch (task.proofType) {
-    case "github_security_pr":
-    case "signed_check_in":
-      break;
-    default: {
-      const _exhaustive: never = task.proofType;
-      throw new Error(`Unhandled proof type: ${String(_exhaustive)}`);
-    }
+  if (!proof) {
+    return <AwaitingProof task={task} source={source} />;
   }
 
   return (
-    <PageEnter className="mx-auto max-w-5xl space-y-6">
+    <ProofReviewBody
+      task={task}
+      proof={proof}
+      source={source}
+      notify={notify}
+      toasts={toasts}
+    />
+  );
+}
+
+/**
+ * Open / assigned task with no receipt yet.
+ */
+function AwaitingProof({
+  task,
+  source,
+}: {
+  task: MockTask;
+  source: string;
+}) {
+  const profile = getEnsProfile(task.workerEns);
+  const githubLabel = profileLabelForEns(task.workerEns);
+
+  return (
+    <PageEnter className="mx-auto max-w-3xl space-y-6">
       <div data-enter>
         <Link
           href="/organiser"
@@ -97,152 +203,387 @@ export default async function ProofReviewPage({
           Proof review
         </h1>
         <p className="mt-2 text-body text-ink-mute dark:text-slate-400">{task.title}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        <p className="mt-1 font-mono text-[11px] text-ink-faint">
+          {task.id} · {source}
+        </p>
+      </div>
+
+      <section data-enter className="surface space-y-5 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Avatar
+              src={profile?.avatar}
+              name={githubLabel}
+              size="lg"
+              alt={`${githubLabel} avatar`}
+            />
+            <div>
+              <p className="text-[15px] font-semibold text-ink dark:text-white">
+                {githubLabel}
+              </p>
+              <p className="mt-0.5 font-mono text-[12px] text-ink-faint">
+                pay → {task.workerEns}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <TaskStatusBadge status={task.status} />
+            <Chip tone="neutral">${task.bountyUsd}</Chip>
+          </div>
+        </div>
+
+        <div className="rounded-card border border-dashed border-mist-line bg-mist-inset/50 px-5 py-10 text-center">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm">
+            <FileSignature className="h-5 w-5 text-sky" strokeWidth={1.75} />
+          </span>
+          <h2 className="mt-4 font-display text-title font-semibold text-ink dark:text-white">
+            Awaiting signed proof
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-[13px] text-ink-mute">
+            Live assignment is waiting for a structured receipt. Review unlocks when the worker
+            signs on Submit (GitHub hard facts run live).
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2 font-mono text-[12px] text-ink-faint">
+            {task.repo ? <span>{task.repo}</span> : null}
+            {task.issue ? <span>· {task.issue}</span> : null}
+          </div>
+        </div>
+      </section>
+    </PageEnter>
+  );
+}
+
+/**
+ * Full review layout once a proof exists.
+ */
+function ProofReviewBody({
+  task,
+  proof,
+  source,
+  notify,
+  toasts,
+}: {
+  task: MockTask;
+  proof: MockProof;
+  source: string;
+  notify: (tone: "success" | "error", message: string) => void;
+  toasts: ReturnType<typeof useToasts>["toasts"];
+}) {
+  const isGithub = task.proofType === "github_security_pr";
+  const profile = getEnsProfile(task.workerEns);
+  const githubLabel = profileLabelForEns(task.workerEns);
+
+  let signatureOk: boolean | null = null;
+  let hardFacts: HardFactResult[] = proof.hardFacts;
+
+  if (isGithub && proof.receipt) {
+    const live = verifyGithubProof(proof.receipt, task);
+    signatureOk = live.signatureOk;
+    if (source !== "live") {
+      hardFacts = live.hardFacts;
+    }
+  }
+
+  const gate = debateGate(hardFacts, proof.aiVerdict);
+  const factsOk = hardFacts.every((f) => f.ok);
+  const canApprove = gate.passed || proof.aiVerdict === "unsure";
+
+  switch (task.proofType) {
+    case "github_security_pr":
+    case "signed_check_in":
+      break;
+    default: {
+      const _exhaustive: never = task.proofType;
+      throw new Error(`Unhandled proof type: ${String(_exhaustive)}`);
+    }
+  }
+
+  const receiptRows =
+    isGithub && proof.receipt
+      ? [
+          { label: "Repo", value: proof.receipt.repo },
+          { label: "PR", value: `#${proof.receipt.prNumber}` },
+          { label: "Issue", value: proof.receipt.issue },
+          { label: "Merge SHA", value: proof.receipt.mergeCommitSha },
+          { label: "Worker ENS", value: proof.receipt.workerEns },
+          { label: "Task", value: proof.receipt.taskId },
+          {
+            label: "Signed at",
+            value: new Date(proof.receipt.signedAt).toLocaleString(),
+          },
+        ]
+      : [];
+
+  return (
+    <PageEnter className="mx-auto max-w-5xl space-y-6">
+      <ToastViewport toasts={toasts} />
+
+      <header data-enter className="space-y-4">
+        <Link
+          href="/organiser"
+          className="text-body font-medium text-ink hover:underline dark:text-white"
+        >
+          ← Task board
+        </Link>
+
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="font-display text-h1 font-semibold tracking-tight text-ink dark:text-white">
+              Proof review
+            </h1>
+            <p className="mt-2 max-w-2xl text-body text-ink-mute dark:text-slate-400">
+              {task.title}
+            </p>
+          </div>
+          <p className="font-mono text-[12px] text-ink-faint">
+            {task.id} · {source}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 rounded-card border border-mist-line bg-white-100 px-4 py-3 shadow-sm dark:bg-white-100">
           <Avatar
             src={profile?.avatar}
             name={githubLabel}
             size="md"
             alt={`${githubLabel} avatar`}
           />
-          <div>
-            <p className="text-[13px] font-semibold text-ink dark:text-white">{githubLabel}</p>
-            <p className="font-mono text-[11px] text-ink-faint">
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold text-ink dark:text-white">
+              {githubLabel}
+            </p>
+            <p className="mt-0.5 truncate font-mono text-[11px] text-ink-faint">
               pay → {task.workerEns}
               {profile?.personalEns ? ` · personal ${profile.personalEns}` : ""}
             </p>
           </div>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <TaskStatusBadge status={task.status} />
-          <VerdictBadge verdict={proof.aiVerdict} />
-          <Chip tone={gate.passed ? "success" : "danger"}>
-            Gate {gate.passed ? "passed" : "held"}
-          </Chip>
-          {signatureOk !== null ? (
-            <Chip tone={signatureOk ? "info" : "danger"}>
-              Signature {signatureOk ? "valid" : "invalid"}
-            </Chip>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-        <section data-enter className="surface p-5">
-          <h2 className="font-display text-h3 font-semibold text-ink dark:text-white">
-            {isGithub ? "Signed GitHub proof receipt" : "Submitted check-in proof"}
-          </h2>
-
-          {isGithub && proof.receipt ? (
-            <pre className="mt-4 overflow-x-auto border border-mist-line p-4 font-mono text-[12px] dark:border-white/10">
-              {JSON.stringify(proof.receipt, null, 2)}
-            </pre>
-          ) : (
-            <div className="mt-4 border border-mist-line p-4 font-mono text-[12px] dark:border-white/10">
-              {proof.payload}
-            </div>
-          )}
-
-          <p className="mt-2 text-[12px] text-ink-mute">
-            Submitted {new Date(proof.submittedAt).toLocaleString()}
-          </p>
-
-          {isGithub && proof.receipt ? (
-            <>
-              <h3 className="mt-6 font-medium text-ink dark:text-white">Signature</h3>
-              <DataRow className="mt-3 flex items-center justify-between text-body">
-                <span className="font-mono text-[12px]">{proof.receipt.signature}</span>
-                <span
-                  className={
-                    signatureOk
-                      ? "font-semibold text-[#15803D]"
-                      : "font-semibold text-[#C5221F]"
-                  }
-                >
-                  {signatureOk ? "Valid" : "Invalid"}
-                </span>
-              </DataRow>
-            </>
-          ) : null}
-
-          <h3 className="mt-6 font-medium text-ink dark:text-white">Hard facts</h3>
-          <div className="mt-3 space-y-2">
-            {hardFacts.map((fact) => (
-              <DataRow key={fact.label} className="flex items-center justify-between text-body">
-                <span>{fact.label}</span>
-                <span
-                  className={
-                    fact.ok ? "font-semibold text-[#15803D]" : "font-semibold text-[#C5221F]"
-                  }
-                >
-                  {fact.ok ? "Pass" : "Fail"}
-                </span>
-              </DataRow>
-            ))}
-          </div>
-
-          <h3 className="mt-6 font-medium text-ink dark:text-white">AI checklist verdict</h3>
-          <div className="mt-2">
+          <div className="flex flex-wrap gap-2">
+            <TaskStatusBadge status={task.status} />
             <VerdictBadge verdict={proof.aiVerdict} />
+            <Chip tone={gate.passed ? "success" : "danger"}>
+              Gate {gate.passed ? "passed" : "held"}
+            </Chip>
+            {signatureOk !== null ? (
+              <Chip tone={signatureOk ? "info" : "danger"}>
+                Signature {signatureOk ? "valid" : "invalid"}
+              </Chip>
+            ) : null}
+            <Chip tone="neutral">${task.bountyUsd}</Chip>
           </div>
-          <ul className="mt-3 space-y-2 text-body text-ink-mute dark:text-slate-300">
-            {proof.aiReasons.map((reason) => (
-              <li key={reason}>
-                <DataRow>{reason}</DataRow>
-              </li>
-            ))}
-          </ul>
-        </section>
+        </div>
+      </header>
 
-        <section data-enter className="surface space-y-4 p-5">
+      <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
+        <div className="space-y-5">
+          <section data-enter className="surface overflow-hidden">
+            <div className="flex items-center gap-3 border-b border-mist-line px-5 py-4">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-mist-inset text-ink">
+                {isGithub ? (
+                  <GitPullRequest className="h-4 w-4" strokeWidth={1.75} />
+                ) : (
+                  <FileSignature className="h-4 w-4" strokeWidth={1.75} />
+                )}
+              </span>
+              <div>
+                <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                  {isGithub ? "Signed GitHub proof receipt" : "Submitted check-in proof"}
+                </h2>
+                <p className="text-[12px] text-ink-mute">
+                  Submitted {new Date(proof.submittedAt).toLocaleString()}
+                </p>
+              </div>
+            </div>
+
+            {isGithub && proof.receipt ? (
+              <dl className="divide-y divide-mist-line">
+                {receiptRows.map((row) => (
+                  <div
+                    key={row.label}
+                    className="grid gap-1 px-5 py-3 sm:grid-cols-[7.5rem_1fr] sm:items-baseline"
+                  >
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                      {row.label}
+                    </dt>
+                    <dd className="break-all font-mono text-[12px] text-ink dark:text-white">
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <div className="px-5 py-4 font-mono text-[12px] text-ink">
+                {proof.payload}
+              </div>
+            )}
+
+            {isGithub && proof.receipt ? (
+              <div className="border-t border-mist-line px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                      Signature
+                    </p>
+                    <p className="mt-1 break-all font-mono text-[11px] text-ink-mute">
+                      {proof.receipt.signature}
+                    </p>
+                  </div>
+                  <Chip tone={signatureOk ? "success" : "danger"}>
+                    {signatureOk ? "Valid" : "Invalid"}
+                  </Chip>
+                </div>
+              </div>
+            ) : null}
+          </section>
+
+          <section data-enter className="surface p-5">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-sky" strokeWidth={1.75} />
+              <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                Hard facts
+              </h2>
+            </div>
+            <p className="mt-1 text-[12px] text-ink-mute">
+              Layer 1 — code checks on the signed receipt (live GitHub when token set).
+            </p>
+            <ul className="mt-4 space-y-2">
+              {hardFacts.map((fact) => (
+                <li
+                  key={fact.label}
+                  className="flex items-center gap-3 rounded-card border border-mist-line bg-white-100 px-3 py-2.5 dark:bg-white-100"
+                >
+                  <FactIcon ok={fact.ok} />
+                  <span className="flex-1 text-[13px] text-ink dark:text-white">
+                    {fact.label}
+                  </span>
+                  <span
+                    className={`text-[12px] font-semibold ${
+                      fact.ok ? "text-[#15803D]" : "text-[#C5221F]"
+                    }`}
+                  >
+                    {fact.ok ? "Pass" : "Fail"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section data-enter className="surface p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Scale className="h-4 w-4 text-sky" strokeWidth={1.75} />
+              <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                AI checklist
+              </h2>
+              <VerdictBadge verdict={proof.aiVerdict} />
+            </div>
+            <ul className="mt-4 space-y-2">
+              {proof.aiReasons.map((reason) => (
+                <li
+                  key={reason}
+                  className="rounded-card border border-mist-line bg-white-100 px-3 py-2.5 text-[13px] text-ink-mute dark:bg-white-100 dark:text-slate-300"
+                >
+                  {reason}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <aside data-enter className="surface sticky top-6 space-y-5 p-5 lg:self-start">
           <div>
-            <p className="label-caps">Validation debate</p>
-            <h2 className="mt-1 font-display text-h3 font-semibold text-ink dark:text-white">
+            <h2 className="font-display text-title font-semibold text-ink dark:text-white">
               Did it pass the check?
             </h2>
             <p
-              className={`mt-3 border px-3 py-3 text-[13px] ${
+              className={`mt-3 flex gap-2 rounded-card border px-3 py-3 text-[13px] ${
                 gate.passed
                   ? "border-[#B7E8C6] bg-[#ECFDF5] text-[#15803D]"
                   : "border-[#F6C8C3] bg-[#FFF1EF] text-[#C5221F]"
               }`}
             >
-              {gate.summary}
+              {gate.passed ? (
+                <Check className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.25} />
+              ) : (
+                <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
+              )}
+              <span>{gate.summary}</span>
             </p>
           </div>
 
-          <ol className="space-y-3 text-body text-ink-mute dark:text-slate-300">
-            <li>
-              <DataRow>
-                1. Hard facts on{" "}
-                {isGithub ? "signed receipt (merge SHA, binding, signature)" : "check-in"} —{" "}
-                {hardFacts.every((f) => f.ok) ? "pass" : "fail"}.
-              </DataRow>
-            </li>
-            <li>
-              <DataRow>2. AI checklist — {proof.aiVerdict}.</DataRow>
-            </li>
-            <li>
-              <DataRow>
-                3. Resolve ENSv2 payee <span className="font-mono">{task.workerEns}</span> (not
-                personal ENS).
-              </DataRow>
-            </li>
-            <li>
-              <DataRow>4. Bloxchain pays listed address or blocks unlisted.</DataRow>
-            </li>
+          <ol className="space-y-3">
+            {[
+              {
+                n: "1",
+                label: "Hard facts",
+                detail: isGithub
+                  ? "Signed receipt · merge SHA · bindings"
+                  : "Check-in signature",
+                ok: factsOk,
+              },
+              {
+                n: "2",
+                label: "AI checklist",
+                detail: proof.aiVerdict,
+                ok: proof.aiVerdict === "pass",
+              },
+              {
+                n: "3",
+                label: "ENSv2 payee",
+                detail: task.workerEns,
+                ok: true,
+              },
+              {
+                n: "4",
+                label: "Bloxchain",
+                detail: "Allowlist pays or blocks",
+                ok: gate.passed,
+              },
+            ].map((step) => (
+              <li key={step.n} className="flex gap-3">
+                <span
+                  className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
+                    step.ok
+                      ? "bg-[#DCFCE7] text-[#15803D]"
+                      : "bg-mist-inset text-ink-mute"
+                  }`}
+                >
+                  {step.n}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-ink dark:text-white">
+                    {step.label}
+                  </p>
+                  <p className="mt-0.5 break-all font-mono text-[11px] text-ink-faint">
+                    {step.detail}
+                  </p>
+                </div>
+              </li>
+            ))}
           </ol>
 
-          <div className="grid gap-3">
-            <button type="button" className="btn-primary w-full" disabled={!gate.passed && proof.aiVerdict === "fail"}>
-              {gate.passed || proof.aiVerdict === "unsure"
-                ? "Approve payout (mock)"
-                : "Cannot approve — checks failed"}
-            </button>
-            <button type="button" className="btn-ghost w-full text-[#C5221F]">
+          <div className="grid gap-2 border-t border-mist-line pt-4">
+            <Pressable
+              type="button"
+              className="btn-primary w-full"
+              disabled={!canApprove && proof.aiVerdict === "fail"}
+              onClick={() =>
+                notify(
+                  "success",
+                  canApprove
+                    ? `Approve queued · pay → ${task.workerEns} (mock settle)`
+                    : "Cannot approve — checks failed",
+                )
+              }
+            >
+              {canApprove ? "Approve payout (mock)" : "Cannot approve — checks failed"}
+            </Pressable>
+            <Pressable
+              type="button"
+              className="btn-ghost w-full text-[#C5221F]"
+              onClick={() => notify("error", "Proof rejected (mock)")}
+            >
               Reject proof
-            </button>
+            </Pressable>
           </div>
-        </section>
+        </aside>
       </div>
     </PageEnter>
   );
