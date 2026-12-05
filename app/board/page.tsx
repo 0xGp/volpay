@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { PageEnter } from "@/components/motion/page-enter";
 import { PageHeader } from "@/components/ui/page-header";
@@ -6,7 +8,8 @@ import { Masonry, MasonryPin } from "@/components/ui/masonry";
 import { StatCard } from "@/components/ui/stat-card";
 import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard } from "@/components/ui/icons";
-import { MOCK_CONNECTED_GITHUB, mockTasks } from "@/lib/mock/data";
+import { MOCK_CONNECTED_GITHUB } from "@/lib/mock/data";
+import { useMockSession } from "@/lib/mock/session-store";
 
 const columns = [
   { id: "open", label: "Open" },
@@ -20,6 +23,7 @@ const columns = [
  * Read-only — no assign, bid, claim, or proof submit (MVP stays assigned-worker only).
  */
 export default function PublicBoardPage() {
+  const { tasks: mockTasks } = useMockSession();
   const visible = mockTasks.filter((t) => t.status !== "blocked" && t.status !== "rejected");
   const open = visible.filter((t) => t.status === "open").length;
   const paid = visible.filter((t) => t.status === "paid").length;
