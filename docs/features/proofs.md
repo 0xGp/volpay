@@ -41,7 +41,8 @@ Photo/link proofs stay organiser-review only (out of MVP AI checks).
 | Worker submit UI | Dedicated **Submit** desk: sidebar → `/worker/submit` + `/worker/submit/[id]`. Two columns: **checklist** \| **multi-step sign proof receipt** (bound fields → PR+SHA → review & sign). Task detail keeps agent pipeline only. No URL paste. Submissions table + toasts on the submit page |
 | Organiser create-task / proof review | Repo/issue + mock GitHub connect; review shows receipt JSON + live hard facts |
 | `lib/github` hard facts + PR/user REST | Wired — fixture by default; live when `GITHUB_TOKEN` set |
-| Production `lib/proofs` persistence / OAuth Connect UI | Pending — PAT path first; OAuth next within GitHub vertical |
+| OAuth Connect + `/api/github/verify` + assign search API | Wired — OAuth when env set; mock Connect fallback; create-task search + submit verify call APIs |
+| Production `lib/proofs` persistence / Drizzle identity map | Pending (after GitHub gate → ENS) |
 
 - GitHub API / OAuth / PAT setup: [../research/06-github-org-bounty-proof/README.md](../research/06-github-org-bounty-proof/README.md)
 - Scope: see [../SCOPE.md](../SCOPE.md), [ADR 008](../decisions/008-github-security-bounty-proof.md), [ADR 004](../decisions/004-ai-verification-layers.md)

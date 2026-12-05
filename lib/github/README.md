@@ -9,6 +9,8 @@ GitHub REST for Volpay’s org-bounty path (research 06).
 
 Hard facts consume a normalized `GithubPullSnapshot` (merged, merge SHA, author, linked issues from PR body). Signature / ENS / payout layers stay in `lib/mock/verify-proof` and later `lib/verification`.
 
-API routes: `app/api/github/pulls/...`, `app/api/github/users`.
+**Connect GitHub:** OAuth App when `GITHUB_OAUTH_*` set (`/api/github/oauth/start` → `/api/github/callback`). Without OAuth env, UI mock-connects and still flushes assignment notifies.
+
+API routes: `pulls`, `users`, `verify`, `me`, `oauth/start`, `callback`.
 
 Self-test: `npx --yes tsx lib/github/github.selftest.ts`

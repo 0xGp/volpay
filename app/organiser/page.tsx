@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,6 +13,11 @@ import { Avatar } from "@/components/ui/avatar";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
 import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard, IconPayout, IconPlus } from "@/components/ui/icons";
+import { ToastViewport, useToasts } from "@/components/ui/toast";
+import {
+  readGithubCallbackParams,
+  startGithubOAuthOrMock,
+} from "@/lib/github/connect-client";
 import {
   MOCK_CONNECTED_GITHUB,
   MOCK_ORGANISER,
@@ -110,7 +116,10 @@ function ReviewPin({ task }: { task: MockTask }) {
  * GitHub connect, proof-review pins, and status lanes (uneven heights).
  */
 export default function OrganiserTaskBoardPage() {
-  const [githubConnected, setGithubConnected] = useState(MOCK_CONNECTED_GITHUB.connected);
+  const { toasts, notify } = useToasts();
+  const router = useRouter();
+  const [githubConnected, setGithubConnected] = useState(false);
+  const [oauthLogin, setOauthLogin] = useState<string | null>(null);
   const { tasks: mockTasks } = useMockSession();
   const open = mockTasks.filter((t) => t.status === "open" || t.status === "submitted").length;
   const review = mockTasks.filter((t) => t.status === "reviewing" || t.status === "submitted")
@@ -122,8 +131,43 @@ export default function OrganiserTaskBoardPage() {
     [mockTasks],
   );
 
+  useEffect(() => {
+    const cb = readGithubCallbackParams(window.location.search.replace(/^\?/, ""));
+    if (cb.status === "connected") {
+      setGithubConnected(true);
+      if (cb.login) setOauthLogin(cb.login);
+      notify("success", `GitHub @${cb.login ?? "connected"} — org desk ready`);
+      router.replace("/organiser");
+      return;
+    }
+    if (cb.status === "error") {
+      notify("error", `GitHub connect failed (${cb.reason ?? "oauth"})`);
+      router.replace("/organiser");
+    }
+  }, [notify, router]);
+
+  /**
+   * Starts OAuth when configured; otherwise mock-connects the org desk.
+   */
+  async function onConnectGithub() {
+    try {
+      const mode = await startGithubOAuthOrMock("organiser");
+      if (mode === "mock") {
+        setGithubConnected(true);
+        setOauthLogin(MOCK_ORGANISER.github.login);
+        notify(
+          "success",
+          `Connected @${MOCK_ORGANISER.github.login} (mock — add OAuth env for live)`,
+        );
+      }
+    } catch {
+      notify("error", "Could not start GitHub connect");
+    }
+  }
+
   return (
     <PageEnter className="space-y-6">
+      <ToastViewport toasts={toasts} />
       <PageHeader
         eyebrow="Organiser desk"
         title="Org bounty board"
@@ -171,17 +215,14 @@ export default function OrganiserTaskBoardPage() {
                   : "Connect an org repo to post assigned bounties"}
               </p>
               <p className="mt-1 text-[12px] text-ink-mute">
-                Signed in as @{MOCK_ORGANISER.github.login} · assign worker ENSv2 on create
+                Signed in as @{oauthLogin ?? MOCK_ORGANISER.github.login} · assign worker ENSv2 on
+                create
               </p>
             </div>
             {githubConnected ? (
               <Chip tone="info" className="self-start">Connected</Chip>
             ) : (
-              <Pressable
-                type="button"
-                className="btn-primary"
-                onClick={() => setGithubConnected(true)}
-              >
+              <Pressable type="button" className="btn-primary" onClick={() => void onConnectGithub()}>
                 Connect GitHub
               </Pressable>
             )}
