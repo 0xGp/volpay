@@ -156,7 +156,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/payouts/README.md`](../../lib/payouts/README.md) | lib/payouts |
 | [`lib/ens/README.md`](../../lib/ens/README.md) | Live Sepolia ENS resolve |
 | [`lib/ens/config.ts`](../../lib/ens/config.ts) | Sepolia RPC + Universal Resolver |
-| [`lib/ens/resolve.ts`](../../lib/ens/resolve.ts) | resolveEnsName via viem |
+| [`lib/ens/resolve.ts`](../../lib/ens/resolve.ts) | resolveEnsName + lookupEnsNameForAddress (reverse) via viem |
 | [`lib/ens/ens.selftest.ts`](../../lib/ens/ens.selftest.ts) | ENS generation + resolve self-test |
 | [`lib/wallet/connect-client.ts`](../../lib/wallet/connect-client.ts) | Browser wallet connect + auto Sepolia switch (EIP-1193) |
 | [`lib/wallet/connect-client.selftest.ts`](../../lib/wallet/connect-client.selftest.ts) | Sepolia chain constant self-test |

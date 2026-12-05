@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
-import { resolveEnsName } from "@/lib/ens";
+import { lookupEnsNameForAddress, resolveEnsName } from "@/lib/ens";
 import { getGithubConnectSession, toPublicGithubSession } from "@/lib/github/session";
 import {
   getWorkerByGithubLogin,
@@ -51,8 +51,10 @@ export async function GET() {
 }
 
 /**
- * POST /api/identity/link — bind connected GitHub to wallet + generated ENS.
- * Body: { walletAddress: "0x…" }.
+ * POST /api/identity/link — bind connected GitHub to wallet + ENS.
+ * Organiser: prefers the wallet's primary Sepolia ENS (reverse resolve); falls back to generated.
+ * Worker: always `{github}.{parent}`.
+ * Body: { walletAddress: "0x…", ensName?: string }.
  */
 export async function POST(request: Request) {
   if (!isDatabaseConfigured()) {
@@ -66,7 +68,10 @@ export async function POST(request: Request) {
         { status: 401 },
       );
     }
-    const body = (await request.json()) as { walletAddress?: string };
+    const body = (await request.json()) as {
+      walletAddress?: string;
+      ensName?: string;
+    };
     const walletAddress = body.walletAddress?.trim();
     if (!walletAddress) {
       return NextResponse.json(
@@ -75,11 +80,23 @@ export async function POST(request: Request) {
       );
     }
 
+    let ensName = body.ensName?.trim() || undefined;
+    let ensSource: "wallet" | "generated" | "body" = ensName ? "body" : "generated";
+
+    if (session.role === "organiser" && !ensName) {
+      const reverse = await lookupEnsNameForAddress(walletAddress);
+      if (reverse.name) {
+        ensName = reverse.name;
+        ensSource = "wallet";
+      }
+    }
+
     const identity = await linkGithubWalletEns({
       githubLogin: session.login,
       displayName: session.displayName,
       avatarUrl: session.avatarUrl,
       walletAddress,
+      ensName,
     });
 
     const onChain = await resolveEnsName(identity.ensName);
@@ -88,6 +105,7 @@ export async function POST(request: Request) {
         source: "live",
         identity: { ...identity, onChainAddress: onChain.address },
         resolve: onChain,
+        ensSource,
         step: "linked" as const,
       },
       { status: 201 },
