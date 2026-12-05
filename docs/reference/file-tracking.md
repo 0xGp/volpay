@@ -47,6 +47,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/architecture.md`](../../docs/architecture.md) | System architecture: Next.js app, lib domains, chain |
 | [`docs/phases/README.md`](../../docs/phases/README.md) | Build phases after UI-first |
 | [`docs/phases/02-functionality-github-ens-assign.md`](../../docs/phases/02-functionality-github-ens-assign.md) | Phase 02: GitHub search → exclusive ENSv2 assign → notify |
+| [`docs/phases/03-deadline-build-order.md`](../../docs/phases/03-deadline-build-order.md) | Deadline order: GH → ENS → chain → Uniswap → live/debug → ship → landing last |
 | [`docs/decisions/000-product-name.md`](../../docs/decisions/000-product-name.md) | ADR 000: product name Volpay (Accepted) |
 | [`docs/decisions/001-stack.md`](../../docs/decisions/001-stack.md) | ADR 001: Next.js App Router + Drizzle + Vercel (Accepted) |
 | [`docs/decisions/002-ensv2-sepolia.md`](../../docs/decisions/002-ensv2-sepolia.md) | ADR 002: ENSv2 on Sepolia for identity |
