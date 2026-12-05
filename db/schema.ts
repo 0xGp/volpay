@@ -76,6 +76,28 @@ export const proofs = pgTable(
   (t) => [uniqueIndex("proofs_task_id_uidx").on(t.taskId)],
 );
 
+/**
+ * One payout request per task. Paid only after a confirmed chain tx.
+ * The agent records the request; it does not mark paid without tx_hash.
+ */
+export const payouts = pgTable(
+  "payouts",
+  {
+    id: text("id").primaryKey(),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    workerEns: text("worker_ens").notNull(),
+    amountUsd: integer("amount_usd").notNull(),
+    mergeCommitSha: text("merge_commit_sha"),
+    badge: text("badge").notNull(),
+    reason: text("reason"),
+    txHash: text("tx_hash"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("payouts_task_id_uidx").on(t.taskId)],
+);
+
 /** Live desk inbox (organiser / worker). */
 export const deskNotifications = pgTable("desk_notifications", {
   id: text("id").primaryKey(),
@@ -91,4 +113,5 @@ export const deskNotifications = pgTable("desk_notifications", {
 export type WorkerRow = typeof workers.$inferSelect;
 export type TaskRow = typeof tasks.$inferSelect;
 export type ProofRow = typeof proofs.$inferSelect;
+export type PayoutRow = typeof payouts.$inferSelect;
 export type DeskNotificationRow = typeof deskNotifications.$inferSelect;

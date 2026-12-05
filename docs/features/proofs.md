@@ -28,7 +28,7 @@ Organiser mock-connects a GitHub org/repo (`MOCK_CONNECTED_GITHUB` in UI-first),
 
 ### Organiser validation debate (UI)
 
-Proof review (`/organiser/proofs/[id]`) is a client desk over the live session: receipt fields (not a raw JSON dump), hard-fact rows, AI checklist, sticky validation debate. Gate summary: hard facts + AI → passed/held. Unsure → organiser approve/reject. Fail → cannot auto-approve. Live `tsk_live_*` tasks resolve from session (tasks/proofs persisted in `localStorage`); open tasks without a receipt show **Awaiting signed proof**. Worker Submit registers the receipt into the same session so review unlocks. Payee shown as GitHub profile + **ENSv2** (`pay → …`), never personal ENS.
+Proof review (`/organiser/proofs/[id]`) is a client desk: receipt fields (not a raw JSON dump), the **full merge commit hash**, hard-fact rows, AI checklist, sticky validation debate. The hash comes from the signed receipt, or from the merge SHA saved when the worker recorded the PR. **Pay bounty** asks the payout agent to request that bounty from the Bloxchain account for that hash. **Reject proof** persists `rejected`. Fail → the pay button stays disabled. A task with a recorded PR and no receipt yet still shows the hash and the agent request; hard facts run after the worker signs. Payee shown as GitHub profile + **ENSv2** (`pay → …`), never personal ENS.
 
 Photo/link proofs stay organiser-review only (out of MVP AI checks).
 
