@@ -3,6 +3,7 @@
  * Uses live PR snapshot when GITHUB_TOKEN is set; otherwise mock fixtures.
  */
 
+import { resolveEnsName } from "@/lib/ens";
 import { isGithubLive } from "@/lib/github/config";
 import { getPullSnapshot } from "@/lib/github/pulls";
 import type {
@@ -12,11 +13,17 @@ import type {
   HardFactResult,
 } from "@/lib/github/types";
 import { mockEns, mockEnsGithubLogins } from "@/lib/mock/data";
+import { getWorkerByEns } from "@/lib/workers/workers";
 
 /**
- * Whether the worker ENS exists in the mock directory (live ENS resolve comes later).
+ * Whether the worker ENS is considered resolved for hard facts.
+ * Prefer live map / on-chain flags passed in; fall back to mock directory for fixtures.
  */
-function workerEnsResolves(workerEns: string): boolean {
+function workerEnsResolves(
+  workerEns: string,
+  options?: { ensResolves?: boolean },
+): boolean {
+  if (typeof options?.ensResolves === "boolean") return options.ensResolves;
   return mockEns.some((r) => r.name === workerEns);
 }
 
@@ -31,6 +38,7 @@ export function checkGithubHardFactsFromSnapshot(
   snapshot: GithubPullSnapshot | null,
   options?: {
     ensGithubLogins?: Record<string, string>;
+    ensResolves?: boolean;
   },
 ): HardFactResult[] {
   const ensGithubLogins = options?.ensGithubLogins ?? mockEnsGithubLogins;
@@ -62,7 +70,8 @@ export function checkGithubHardFactsFromSnapshot(
     {
       label: "Worker ENS resolves",
       ok:
-        receipt.workerEns === task.workerEns && workerEnsResolves(receipt.workerEns),
+        receipt.workerEns === task.workerEns &&
+        workerEnsResolves(receipt.workerEns, options),
     },
     {
       label: "Task not paid before",
@@ -88,6 +97,7 @@ export async function verifyGithubHardFacts(
   task: GithubBoundTask,
   options?: {
     ensGithubLogins?: Record<string, string>;
+    ensResolves?: boolean;
     forceFixture?: boolean;
   },
 ): Promise<{
@@ -101,8 +111,33 @@ export async function verifyGithubHardFacts(
     forceFixture: !useLive,
   });
 
+  let ensGithubLogins = options?.ensGithubLogins;
+  let ensResolves = options?.ensResolves;
+  if (
+    !options?.forceFixture &&
+    (ensGithubLogins === undefined || ensResolves === undefined)
+  ) {
+    try {
+      const worker = await getWorkerByEns(receipt.workerEns);
+      if (ensGithubLogins === undefined && worker?.githubLogin) {
+        ensGithubLogins = { [receipt.workerEns]: worker.githubLogin };
+      }
+      if (ensResolves === undefined) {
+        if (worker?.payoutAddress) {
+          ensResolves = true;
+        } else {
+          const live = await resolveEnsName(receipt.workerEns);
+          ensResolves = Boolean(live.address);
+        }
+      }
+    } catch {
+      // fixtures / no DB — keep mock defaults
+    }
+  }
+
   const hardFacts = checkGithubHardFactsFromSnapshot(receipt, task, snapshot, {
-    ensGithubLogins: options?.ensGithubLogins,
+    ensGithubLogins,
+    ensResolves,
   });
 
   return {

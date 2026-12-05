@@ -20,8 +20,6 @@ import { PayoutBadgePill, TaskStatusBadge, VerdictBadge } from "@/components/ui/
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import {
   getEnsProfile,
-  getTask,
-  mockProofs,
   profileLabelForEns,
   type AiVerdict,
   type MockPayout,
@@ -114,7 +112,7 @@ export default function ProofReviewPage() {
           };
           if (!cancelled && data.task) {
             setTask(data.task);
-            setProof(data.proof ?? mockProofs[id] ?? null);
+            setProof(data.proof ?? null);
             setPullLife(data.pullLife ?? null);
             setSource("live");
             setLoading(false);
@@ -125,17 +123,9 @@ export default function ProofReviewPage() {
         // fall through to fixture
       }
       if (cancelled) return;
-      const fixtureProof = mockProofs[id] ?? null;
-      const fixtureTask = getTask(id) ?? null;
-      if (fixtureTask) {
-        setTask(fixtureTask);
-        setProof(fixtureProof);
-        setSource("fixture");
-      } else {
-        setTask(null);
-        setProof(null);
-        setSource("missing");
-      }
+      setTask(null);
+      setProof(null);
+      setSource("missing");
       setLoading(false);
     })();
     return () => {

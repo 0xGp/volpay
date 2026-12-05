@@ -4,10 +4,6 @@ import { useSyncExternalStore } from "react";
 import {
   MOCK_WORKER,
   mockGithubAssignableUsers,
-  mockNotifications,
-  mockOrganiserNotifications,
-  mockProofs,
-  mockTasks,
   type MockNotification,
   type MockProof,
   type MockTask,
@@ -50,24 +46,16 @@ type Listener = () => void;
 const listeners = new Set<Listener>();
 
 /**
- * Runtime mock desk state (browser session). Seeds from `data.ts`, then grows
- * when the organiser creates tasks and the worker connects GitHub.
+ * Browser session chrome (GitHub connect flags). Task boards read Postgres only —
+ * this store no longer seeds mockTasks.
  */
 let version = 0;
-let tasks: MockTask[] = mockTasks.map((t) => ({ ...t }));
-let proofs: Record<string, MockProof> = { ...mockProofs };
+let tasks: MockTask[] = [];
+let proofs: Record<string, MockProof> = {};
 let workerInbox: MockNotification[] = [];
-let pendingByGithub: Record<string, MockNotification[]> = {
-  [MOCK_WORKER.github.login]: mockNotifications
-    .filter((n) => n.kind === "assignment")
-    .map((n) => ({ ...n })),
-};
-let otherWorkerNotes: MockNotification[] = mockNotifications
-  .filter((n) => n.kind !== "assignment")
-  .map((n) => ({ ...n }));
-let organiserInbox: MockNotification[] = mockOrganiserNotifications.map((n) => ({
-  ...n,
-}));
+let pendingByGithub: Record<string, MockNotification[]> = {};
+let otherWorkerNotes: MockNotification[] = [];
+let organiserInbox: MockNotification[] = [];
 /** Session starts disconnected so Connect GitHub delivers assignment notifies. */
 let workerGithubConnected = false;
 let organiserGithubConnected = false;
@@ -98,7 +86,7 @@ function hydrateFromStorage(): void {
       tasks = data.tasks;
     }
     if (data.proofs && typeof data.proofs === "object") {
-      proofs = { ...mockProofs, ...data.proofs };
+      proofs = { ...data.proofs };
     }
   } catch {
     // Corrupt storage — keep in-memory seeds.
@@ -122,16 +110,15 @@ function persistToStorage(): void {
 
 /** Stable SSR snapshot for useSyncExternalStore (never rebuild). */
 const serverSnapshot: MockSessionSnapshot = {
-  tasks: mockTasks.map((t) => ({ ...t })),
-  proofs: { ...mockProofs },
+  tasks: [],
+  proofs: {},
   workerNotifications: [],
-  organiserNotifications: mockOrganiserNotifications.map((n) => ({ ...n })),
+  organiserNotifications: [],
   workerGithubConnected: false,
   organiserGithubConnected: false,
   workerGithub: null,
   organiserGithub: null,
-  pendingAssignmentCount: mockNotifications.filter((n) => n.kind === "assignment")
-    .length,
+  pendingAssignmentCount: 0,
   version: 0,
 };
 
