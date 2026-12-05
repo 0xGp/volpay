@@ -25,7 +25,9 @@ export function Chip({
   active?: boolean;
   className?: string;
 }) {
-  const activeClass = active ? "bg-black-100 text-white-100 border-black-100 dark:bg-white dark:text-ink dark:border-white" : chipTones[tone];
+  const activeClass = active
+    ? "border-black-100 bg-black-100 text-white-100"
+    : chipTones[tone];
   return (
     <span
       className={`inline-flex min-h-[32px] items-center justify-center px-3 py-1.5 text-[12px] font-semibold ${activeClass} ${className}`.trim()}

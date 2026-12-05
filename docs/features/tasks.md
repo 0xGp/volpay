@@ -37,7 +37,7 @@ Under that row, cards pack in a Pinterest layout (`components/ui/masonry.tsx`): 
 - Payout line: `pay → {workerEns}` (ENSv2)  
 - Optional personal ENS chip (display only)
 
-The desk bar stays white and fixed while the main column scrolls. Primary button labels are white on an ink fill.
+The desk bar stays white and fixed while the main column scrolls. Every button with a black fill uses white text, in light and in dark.
 
 Navbar: avatar (wallet / identity popover) + notification bell (organiser + worker). Dialogs are solid white cards (opaque in light and dark): profile shows avatar, ENS payee, and balance; notifications are rows with a kind icon, date, and unread mark. Opening either dialog blurs the page and pops the panel. Moving the pointer onto the blur, clicking it, or pressing Escape closes the dialog and clears the blur.
 

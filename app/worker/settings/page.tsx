@@ -104,8 +104,8 @@ export default function WorkerSettingsPage() {
                   onClick={() => setTheme(mode)}
                   className={`rounded-full border px-4 py-1.5 text-[12px] font-semibold capitalize ${
                     theme === mode
-                      ? "border-ink bg-ink text-white dark:border-white dark:bg-white dark:text-ink"
-                      : "border-mist-line bg-white-100 text-ink dark:border-white/15 dark:bg-[#111827] dark:text-white"
+                      ? "border-black-100 bg-black-100 text-white-100"
+                      : "border-mist-line bg-white-100 text-ink dark:border-white/15 dark:bg-[#111827] dark:text-white-100"
                   }`}
                 >
                   {mode}

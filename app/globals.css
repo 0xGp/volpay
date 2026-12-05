@@ -38,19 +38,30 @@ body {
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-standard border border-ink bg-ink px-md py-sm text-body font-semibold text-white-100 transition hover:bg-ink-soft dark:border-ink dark:bg-ink dark:text-white-100;
+    @apply inline-flex items-center justify-center rounded-standard border border-black-100 bg-black-100 px-md py-sm text-body font-semibold transition hover:bg-ink;
+    color: #ffffff;
+    background-color: #1c1c1c;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center rounded-standard border border-black-20 bg-white-100 px-sm py-sm text-body font-medium text-ink-soft transition hover:bg-mist-inset dark:bg-[#111827] dark:text-slate-200;
+    @apply inline-flex items-center justify-center rounded-standard border border-black-20 bg-white-100 px-sm py-sm text-body font-medium text-ink-soft transition hover:bg-mist-inset dark:bg-[#111827];
   }
 }
 
 .dark .surface,
 .dark .input-field,
-.dark .btn-ghost,
-.dark .btn-primary {
+.dark .btn-ghost {
   border-color: rgb(255 255 255 / 0.1);
+}
+
+.dark .btn-primary {
+  color: #ffffff;
+  background-color: #1c1c1c;
+  border-color: #1c1c1c;
+}
+
+.dark .btn-ghost {
+  color: #ffffff;
 }
 
 @layer utilities {
