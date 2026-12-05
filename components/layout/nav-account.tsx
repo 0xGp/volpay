@@ -391,7 +391,7 @@ export function NavAccount({
                   </ul>
                   <Link
                     href="/worker/payouts"
-                    className="mt-4 flex items-center justify-between rounded-card bg-ink px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-ink-soft"
+                    className="mt-4 flex items-center justify-between rounded-card bg-black-100 px-4 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
                     onClick={() => setPanel("none")}
                   >
                     Payments received
@@ -406,7 +406,7 @@ export function NavAccount({
                   </p>
                   <Link
                     href="/organiser/payouts"
-                    className="mt-4 flex items-center justify-between rounded-card bg-ink px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-ink-soft"
+                    className="mt-4 flex items-center justify-between rounded-card bg-black-100 px-4 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
                     onClick={() => setPanel("none")}
                   >
                     Treasury payouts
