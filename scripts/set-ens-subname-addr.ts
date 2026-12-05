@@ -120,7 +120,7 @@ async function main(): Promise<void> {
     address: resolver,
     abi: permissionedResolverAbi,
     functionName: "setAddress",
-    args: [dnsName, 60n, addressBytes],
+    args: [dnsName, BigInt(60), addressBytes],
     chain: sepolia,
     account,
   });

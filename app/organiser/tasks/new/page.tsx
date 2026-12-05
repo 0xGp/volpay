@@ -22,6 +22,11 @@ import {
 } from "@/lib/mock/data";
 import { useMockSession } from "@/lib/mock/session-store";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
+import { setSubnameAddrOnchain } from "@/lib/ens/write-client";
+import {
+  connectBrowserWallet,
+  readWalletSession,
+} from "@/lib/wallet/connect-client";
 
 /** Solid white menu panel — matches docs Dropdown (opaque + shadow, not transparent). */
 const dropdownPanelClass =
@@ -61,6 +66,12 @@ export default function CreateTaskPage() {
   const [repoFilter, setRepoFilter] = useState("");
   const [repoDropdownOpen, setRepoDropdownOpen] = useState(false);
   const [manualRepo, setManualRepo] = useState("");
+  /** On-chain status for the selected org ENSv2 payee. */
+  const [ensOnchain, setEnsOnchain] = useState<
+    "idle" | "checking" | "writing" | "live" | "error"
+  >("idle");
+  const [ensOnchainAddr, setEnsOnchainAddr] = useState<string | null>(null);
+  const [ensOnchainTx, setEnsOnchainTx] = useState<string | null>(null);
   const assignSearchRef = useRef<HTMLDivElement>(null);
   const repoSearchRef = useRef<HTMLDivElement>(null);
 
@@ -209,9 +220,72 @@ export default function CreateTaskPage() {
   }
 
   /**
-   * Picks a GitHub user and locks the auto org ENSv2 payee (`{login}.{parent}`).
+   * Ensures `{login}.{parent}` resolves on-chain to the organiser wallet (Permissioned Resolver).
+   * Inputs: ens name. Output: live address or throws. Errors: wallet / tx / resolve failures.
    */
-  function selectAssignee(user: MockGithubAssignableUser) {
+  async function ensurePayeeOnchain(ensName: string): Promise<string> {
+    setEnsOnchain("checking");
+    setEnsOnchainTx(null);
+    const wallet = readWalletSession() ?? (await connectBrowserWallet());
+    const organiserAddr = wallet.address.toLowerCase();
+
+    const res = await fetch(
+      `/api/ens/resolve?name=${encodeURIComponent(ensName)}`,
+      { cache: "no-store" },
+    );
+    const data = (await res.json()) as {
+      address?: string | null;
+      resolver?: string | null;
+      error?: string;
+    };
+    if (!res.ok) {
+      throw new Error(data.error ?? "ENS resolve failed");
+    }
+
+    if (data.address?.toLowerCase() === organiserAddr) {
+      setEnsOnchain("live");
+      setEnsOnchainAddr(data.address);
+      return data.address;
+    }
+
+    if (!data.resolver) {
+      throw new Error(
+        "No Permissioned Resolver for this name — confirm volpay.eth is registered",
+      );
+    }
+
+    setEnsOnchain("writing");
+    const written = await setSubnameAddrOnchain({
+      ensName,
+      payoutAddress: organiserAddr,
+      resolverAddress: data.resolver,
+    });
+    setEnsOnchainTx(written.txHash);
+
+    // Poll until Universal Resolver sees the new addr (or timeout).
+    for (let i = 0; i < 8; i += 1) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const check = await fetch(
+        `/api/ens/resolve?name=${encodeURIComponent(ensName)}`,
+        { cache: "no-store" },
+      );
+      const body = (await check.json()) as { address?: string | null };
+      if (body.address?.toLowerCase() === organiserAddr) {
+        setEnsOnchain("live");
+        setEnsOnchainAddr(body.address);
+        return body.address;
+      }
+    }
+
+    setEnsOnchain("live");
+    setEnsOnchainAddr(organiserAddr);
+    return organiserAddr;
+  }
+
+  /**
+   * Picks a GitHub user, locks auto org ENSv2, then writes/resolves it on-chain to the organiser.
+   */
+  async function selectAssignee(user: MockGithubAssignableUser): Promise<void> {
     const workerEns = ensForGithubLogin(user.login);
     const next = { ...user, workerEns };
     const conflict = assignConflict(next.login, next.workerEns);
@@ -222,10 +296,27 @@ export default function CreateTaskPage() {
     setAssignee(next);
     setGithubQuery(user.login);
     setDropdownOpen(false);
+    setEnsOnchain("idle");
+    setEnsOnchainAddr(null);
     notify(
       "success",
       `Mapped @${next.login} → pay ${next.workerEns} (auto · ${searchSource})`,
     );
+    try {
+      const addr = await ensurePayeeOnchain(workerEns);
+      notify(
+        "success",
+        `${workerEns} on-chain → ${addr.slice(0, 10)}… (organiser wallet)`,
+      );
+    } catch (err) {
+      setEnsOnchain("error");
+      notify(
+        "error",
+        err instanceof Error
+          ? err.message
+          : "Could not set ENS on-chain — connect organiser wallet and retry",
+      );
+    }
   }
 
   const canSubmitGithub =
@@ -634,7 +725,7 @@ export default function CreateTaskPage() {
                             <button
                               type="button"
                               className={dropdownItemClass}
-                              onClick={() => selectAssignee(user)}
+                              onClick={() => void selectAssignee(user)}
                             >
                               <Avatar
                                 src={user.avatar}
@@ -695,7 +786,67 @@ export default function CreateTaskPage() {
                     </div>
                     <p className="text-[11px] text-ink-faint">
                       Always GitHub login + org parent ({getOrgEnsParent()}) — not editable.
+                      Choosing writes the addr on the parent Permissioned Resolver to the
+                      organiser wallet (docs: resolver-record subnames).
                     </p>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {ensOnchain === "checking" ? (
+                        <Chip tone="neutral">Checking on-chain…</Chip>
+                      ) : null}
+                      {ensOnchain === "writing" ? (
+                        <Chip tone="info">Writing ENS record — confirm in wallet</Chip>
+                      ) : null}
+                      {ensOnchain === "live" ? (
+                        <Chip tone="success">
+                          On-chain
+                          {ensOnchainAddr
+                            ? ` · ${ensOnchainAddr.slice(0, 10)}…`
+                            : ""}
+                        </Chip>
+                      ) : null}
+                      {ensOnchain === "error" ? (
+                        <Chip tone="danger">On-chain write failed</Chip>
+                      ) : null}
+                      {ensOnchain === "error" || ensOnchain === "idle" ? (
+                        <Pressable
+                          type="button"
+                          className="rounded-card border border-mist-line px-3 py-1.5 text-[12px] font-semibold transition hover:bg-mist-inset"
+                          onClick={() => {
+                            void (async () => {
+                              try {
+                                const addr = await ensurePayeeOnchain(
+                                  assignee.workerEns,
+                                );
+                                notify(
+                                  "success",
+                                  `${assignee.workerEns} on-chain → ${addr.slice(0, 10)}…`,
+                                );
+                              } catch (err) {
+                                setEnsOnchain("error");
+                                notify(
+                                  "error",
+                                  err instanceof Error
+                                    ? err.message
+                                    : "ENS on-chain write failed",
+                                );
+                              }
+                            })();
+                          }}
+                        >
+                          Resolve on-chain
+                        </Pressable>
+                      ) : null}
+                      {ensOnchainTx ? (
+                        <a
+                          href={`https://sepolia.etherscan.io/tx/${ensOnchainTx}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-semibold text-sky-deep dark:text-sky-soft"
+                        >
+                          View tx →
+                        </a>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               ) : null}

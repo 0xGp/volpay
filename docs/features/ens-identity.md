@@ -31,7 +31,7 @@ One **Connect** button (navbar, board, settings, create-task) opens a multi-step
 
 **Reset:** Organiser Log out calls `DELETE /api/identity/link` (clears DB link + GitHub cookie + wallet session). Connect again: GitHub → wallet → search ENS on address → link to GitHub.
 
-**On-chain** — `/api/ens/resolve` uses `SEPOLIA_RPC_URL` + viem. Until the name is registered on Sepolia ENS, Volpay still keeps the exclusive link; the lookup page shows unresolved.
+**On-chain** — `/api/ens/resolve` uses `SEPOLIA_RPC_URL` + viem. Create-task assign writes the auto payee (`{login}.{parent}`) as a Permissioned Resolver `addr` record to the **organiser wallet** (browser-signed `setAddress` — no server private key). Until that write succeeds, resolve returns null.
 
 Settings: `/organiser/settings` (status + Connect). Lookup: `/organiser/ens`.
 

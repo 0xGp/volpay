@@ -104,6 +104,25 @@ export function isHexAddress(value: string): value is Hex {
   return /^0x[0-9a-fA-F]{40}$/.test(value.trim());
 }
 
+/**
+ * Looks up the Permissioned Resolver address for an ENS name on Sepolia.
+ * Inputs: ENS name. Output: resolver address or null. Errors: none — failures return null.
+ */
+export async function getEnsResolverAddress(
+  name: string,
+): Promise<string | null> {
+  const normalised = name.trim().toLowerCase();
+  if (!normalised.includes(".") || !isEnsLive()) return null;
+  const client = getSepoliaClient();
+  if (!client) return null;
+  try {
+    const resolver = await client.getEnsResolver({ name: normalised });
+    return resolver ? normaliseAddress(resolver) : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface EnsReverseResult {
   address: string;
   name: string | null;
