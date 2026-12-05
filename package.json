@@ -19,7 +19,8 @@
     "next": "15.1.0",
     "postgres": "^4.2.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "viem": "^2.58.10"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
