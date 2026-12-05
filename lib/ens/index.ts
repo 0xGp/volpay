@@ -9,7 +9,9 @@ export {
 export {
   generateAndResolvePayeeEns,
   isHexAddress,
+  lookupEnsNameForAddress,
   normaliseAddress,
   resolveEnsName,
   type EnsResolveResult,
+  type EnsReverseResult,
 } from "@/lib/ens/resolve";

@@ -1,17 +1,33 @@
 import { NextResponse } from "next/server";
-import { generateAndResolvePayeeEns, resolveEnsName } from "@/lib/ens";
+import {
+  generateAndResolvePayeeEns,
+  lookupEnsNameForAddress,
+  resolveEnsName,
+} from "@/lib/ens";
 import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
 
 /**
- * GET /api/ens/resolve?name=… or ?github=…
- * Resolves a Sepolia ENS name, or generates `{github}.{parent}` then resolves.
+ * GET /api/ens/resolve?name=… or ?github=… or ?address=0x…
+ * Resolves a Sepolia ENS name, generates from GitHub, or reverse-resolves a wallet.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const name = url.searchParams.get("name")?.trim();
   const github = url.searchParams.get("github")?.trim();
+  const address = url.searchParams.get("address")?.trim();
 
   try {
+    if (address) {
+      const reverse = await lookupEnsNameForAddress(address);
+      return NextResponse.json({
+        source: reverse.source,
+        ensName: reverse.name,
+        generated: false,
+        reverse: true,
+        address: reverse.address,
+        error: reverse.error ?? null,
+      });
+    }
     if (github) {
       const generated = await generateAndResolvePayeeEns(github);
       return NextResponse.json({
@@ -25,7 +41,7 @@ export async function GET(request: Request) {
     }
     if (!name) {
       return NextResponse.json(
-        { error: "name or github query is required" },
+        { error: "name, github, or address query is required" },
         { status: 400 },
       );
     }

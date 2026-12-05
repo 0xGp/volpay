@@ -304,13 +304,9 @@ export function NavAccount({
 
   const primaryName = isConnected && githubLabel ? `@${githubLabel}` : "Not connected";
   const secondaryLine = isConnected
-    ? ens && !ens.startsWith("organiser.")
-      ? ens
-      : githubDisplay
-        ? githubDisplay
-        : role === "Worker"
-          ? `pay → ${ens}`
-          : ens
+    ? role === "Worker"
+      ? `pay → ${ens}`
+      : ens
     : "Connect to link GitHub + ENS";
   const openRing = "ring-2 ring-sky/30";
 
