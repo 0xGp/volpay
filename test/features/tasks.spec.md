@@ -16,6 +16,8 @@ Creating a task requires checklist, proof type, bounty and worker ENSv2 name.
 | TASKS-5 | Home role chooser | User lands on `/` | Three views offered: Public, Organiser, Worker |
 | TASKS-6 | Worker desk as `tunde-dev.volpay.eth` | GitHub connected and a bounty is assigned | Bell shows assignment; task offers Start agent → PR ready → Sign proof SHA |
 | TASKS-6b | Organiser assigns `@tunde-dev` while worker GitHub is disconnected | Worker clicks **Connect GitHub** on `/worker` or settings | Pending assignment(s) flush to the bell; new task appears on desk / submit / board |
+| TASKS-6c | Worker finishes Connect | GitHub OAuth returns into modal | Next step is **Connect wallet** → Save payout wallet; address stored in DB + localStorage |
+| TASKS-6d | Worker already linked payout | Opens Connect again | Modal lands on **done** / desk shows **Payout wallet saved** — no wallet re-prompt |
 | TASKS-7 | Navbar avatar | Worker clicks avatar | Wallet popover shows USDC mark, balance, **Send** control, ENSv2 payee, GitHub profile. The page behind blurs. Moving onto the blur or clicking it closes the popover and the page is sharp again |
 | TASKS-14 | Organiser opens the top-right profile | The identity panel is open | **Open Wallet** and **Payouts** sit side by side in two columns, not stacked |
 | TASKS-12 | Worker wallet Send | Worker enters amount + ENS and confirms Send | Balance decreases (mock); success feedback; over-balance or empty fields show an error |
