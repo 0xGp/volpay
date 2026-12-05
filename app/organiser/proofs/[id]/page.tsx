@@ -16,7 +16,7 @@ import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
-import { TaskStatusBadge, VerdictBadge } from "@/components/ui/status-badge";
+import { PayoutBadgePill, TaskStatusBadge, VerdictBadge } from "@/components/ui/status-badge";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import {
   getEnsProfile,
@@ -24,9 +24,11 @@ import {
   mockProofs,
   profileLabelForEns,
   type AiVerdict,
+  type MockPayout,
   type MockProof,
   type MockTask,
 } from "@/lib/mock/data";
+import { reviewMergeSha } from "@/lib/payouts/decide";
 import {
   verifyGithubProof,
   type HardFactResult,
@@ -163,17 +165,183 @@ export default function ProofReviewPage() {
   }
 
   if (!proof) {
-    return <AwaitingProof task={task} source={source} />;
+    return (
+      <AwaitingProof
+        task={task}
+        source={source}
+        notify={notify}
+        toasts={toasts}
+        onUpdated={setTask}
+      />
+    );
   }
 
   return (
-    <ProofReviewBody
+      <ProofReviewBody
       task={task}
       proof={proof}
       source={source}
       notify={notify}
       toasts={toasts}
+      onUpdated={setTask}
     />
+  );
+}
+
+/**
+ * Merge commit the organiser reviews, from the receipt or the recorded PR.
+ * Inputs: task and optional proof. Output: 40-char SHA or null. Errors: none.
+ */
+function mergeShaFor(task: MockTask, proof: MockProof | null): string | null {
+  return reviewMergeSha({
+    receiptMergeSha: proof?.receipt?.mergeCommitSha,
+    recordedMergeSha: task.agentMergeSha,
+  });
+}
+
+/**
+ * Payout agent controls on the proof desk.
+ * Shows the merge commit hash and requests or rejects the bounty.
+ * Inputs: task, optional proof, toast + task updater.
+ * Output: hash, request state, pay and reject buttons.
+ * Errors: shown as toasts; the hash stays visible.
+ */
+function AgentPayPanel({
+  task,
+  proof,
+  notify,
+  onUpdated,
+}: {
+  task: MockTask;
+  proof: MockProof | null;
+  notify: (tone: "success" | "error", message: string) => void;
+  onUpdated: (task: MockTask) => void;
+}) {
+  const mergeSha = mergeShaFor(task, proof);
+  const [payout, setPayout] = useState<MockPayout | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/tasks/${encodeURIComponent(task.id)}/payout`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { payout?: MockPayout | null };
+        if (!cancelled) setPayout(data.payout ?? null);
+      } catch {
+        // The hash still renders when the payout row cannot be loaded.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [task.id]);
+
+  /**
+   * Sends pay or reject to the payout agent.
+   * Inputs: action. Output: none. Errors: toast.
+   */
+  async function act(action: "pay" | "reject"): Promise<void> {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/tasks/${encodeURIComponent(task.id)}/payout`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        task?: MockTask;
+        payout?: MockPayout | null;
+        decision?: { reason?: string };
+      };
+      if (!res.ok) {
+        notify("error", data.error ?? "Payout agent refused the request");
+        return;
+      }
+      if (data.task) onUpdated(data.task);
+      setPayout(data.payout ?? null);
+      const message =
+        data.decision?.reason ??
+        data.payout?.reason ??
+        (action === "reject" ? "Proof rejected" : "Payout requested");
+      const tone =
+        action === "reject" || data.payout?.badge === "blocked" ? "error" : "success";
+      notify(tone, message);
+    } catch {
+      notify("error", "Payout agent could not be reached");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const factsOk = !proof || proof.hardFacts.every((fact) => fact.ok);
+  const aiBlocks = proof?.aiVerdict === "fail";
+  const requested = payout?.badge === "waiting" || payout?.badge === "allowed";
+  const payDisabled =
+    busy ||
+    task.status === "paid" ||
+    task.status === "rejected" ||
+    requested ||
+    !factsOk ||
+    aiBlocks ||
+    (task.proofType === "github_security_pr" && !mergeSha);
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-card border border-mist-line bg-mist-inset/60 px-4 py-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+          Merge commit
+        </p>
+        <p className="mt-1 break-all font-mono text-[13px] text-ink dark:text-white">
+          {mergeSha ?? "No merge commit hash on this proof yet"}
+        </p>
+        <p className="mt-2 text-[12px] text-ink-mute">
+          {task.agentPrNumber ? `PR #${task.agentPrNumber} · ` : ""}
+          Bounty ${task.bountyUsd} · pay → {task.workerEns}
+        </p>
+      </div>
+
+      {payout ? (
+        <div className="space-y-2">
+          <PayoutBadgePill badge={payout.badge} />
+          {payout.reason ? (
+            <p className="text-[13px] text-ink-mute dark:text-slate-300">{payout.reason}</p>
+          ) : null}
+        </div>
+      ) : (
+        <p className="text-[13px] text-ink-mute">
+          The payout agent requests this bounty from the Bloxchain account for the merge
+          commit above. It is not marked paid until that transaction confirms.
+        </p>
+      )}
+
+      <div className="grid gap-2">
+        <Pressable
+          type="button"
+          className="btn-primary w-full"
+          disabled={payDisabled}
+          onClick={() => void act("pay")}
+        >
+          {payout?.badge === "waiting"
+            ? "Payout requested"
+            : payout?.badge === "blocked"
+              ? "Payout blocked"
+              : "Pay bounty"}
+        </Pressable>
+        <Pressable
+          type="button"
+          className="btn-ghost w-full text-[#C5221F]"
+          disabled={busy || task.status === "paid" || task.status === "rejected"}
+          onClick={() => void act("reject")}
+        >
+          Reject proof
+        </Pressable>
+      </div>
+    </div>
   );
 }
 
@@ -183,15 +351,24 @@ export default function ProofReviewPage() {
 function AwaitingProof({
   task,
   source,
+  notify,
+  toasts,
+  onUpdated,
 }: {
   task: MockTask;
   source: string;
+  notify: (tone: "success" | "error", message: string) => void;
+  toasts: ReturnType<typeof useToasts>["toasts"];
+  onUpdated: (task: MockTask) => void;
 }) {
   const profile = getEnsProfile(task.workerEns);
   const githubLabel = profileLabelForEns(task.workerEns);
 
+  const mergeSha = mergeShaFor(task, null);
+
   return (
     <PageEnter className="mx-auto max-w-3xl space-y-6">
+      <ToastViewport toasts={toasts} />
       <div data-enter>
         <Link
           href="/organiser"
@@ -232,22 +409,44 @@ function AwaitingProof({
           </div>
         </div>
 
-        <div className="rounded-card border border-dashed border-mist-line bg-mist-inset/50 px-5 py-10 text-center">
-          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm">
-            <FileSignature className="h-5 w-5 text-sky" strokeWidth={1.75} />
-          </span>
-          <h2 className="mt-4 font-display text-title font-semibold text-ink dark:text-white">
-            Awaiting signed proof
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-[13px] text-ink-mute">
-            Live assignment is waiting for a structured receipt. Review unlocks when the worker
-            signs on Submit (GitHub hard facts run live).
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2 font-mono text-[12px] text-ink-faint">
-            {task.repo ? <span>{task.repo}</span> : null}
-            {task.issue ? <span>· {task.issue}</span> : null}
+        {mergeSha ? (
+          <div className="space-y-4">
+            <div>
+              <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                Recorded pull request
+              </h2>
+              <p className="mt-1 text-[13px] text-ink-mute">
+                The worker saved this merge commit
+                {task.repo ? ` on ${task.repo}` : ""}
+                {task.issue ? ` ${task.issue}` : ""}. Hard facts run when they sign the receipt.
+                The payout agent can request the bounty for this hash now.
+              </p>
+            </div>
+            <AgentPayPanel
+              task={task}
+              proof={null}
+              notify={notify}
+              onUpdated={onUpdated}
+            />
           </div>
-        </div>
+        ) : (
+          <div className="rounded-card border border-dashed border-mist-line bg-mist-inset/50 px-5 py-10 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm">
+              <FileSignature className="h-5 w-5 text-sky" strokeWidth={1.75} />
+            </span>
+            <h2 className="mt-4 font-display text-title font-semibold text-ink dark:text-white">
+              Awaiting signed proof
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-[13px] text-ink-mute">
+              Live assignment is waiting for a merged pull request. The merge commit hash
+              shows here once the worker records the PR number.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2 font-mono text-[12px] text-ink-faint">
+              {task.repo ? <span>{task.repo}</span> : null}
+              {task.issue ? <span>· {task.issue}</span> : null}
+            </div>
+          </div>
+        )}
       </section>
     </PageEnter>
   );
@@ -262,12 +461,14 @@ function ProofReviewBody({
   source,
   notify,
   toasts,
+  onUpdated,
 }: {
   task: MockTask;
   proof: MockProof;
   source: string;
   notify: (tone: "success" | "error", message: string) => void;
   toasts: ReturnType<typeof useToasts>["toasts"];
+  onUpdated: (task: MockTask) => void;
 }) {
   const isGithub = task.proofType === "github_security_pr";
   const profile = getEnsProfile(task.workerEns);
@@ -286,7 +487,6 @@ function ProofReviewBody({
 
   const gate = debateGate(hardFacts, proof.aiVerdict);
   const factsOk = hardFacts.every((f) => f.ok);
-  const canApprove = gate.passed || proof.aiVerdict === "unsure";
 
   switch (task.proofType) {
     case "github_security_pr":
@@ -533,7 +733,7 @@ function ProofReviewBody({
               {
                 n: "4",
                 label: "Bloxchain",
-                detail: "Allowlist pays or blocks",
+                detail: mergeShaFor(task, proof) ?? "Allowlist pays or blocks",
                 ok: gate.passed,
               },
             ].map((step) => (
@@ -559,29 +759,13 @@ function ProofReviewBody({
             ))}
           </ol>
 
-          <div className="grid gap-2 border-t border-mist-line pt-4">
-            <Pressable
-              type="button"
-              className="btn-primary w-full"
-              disabled={!canApprove && proof.aiVerdict === "fail"}
-              onClick={() =>
-                notify(
-                  "success",
-                  canApprove
-                    ? `Approve queued · pay → ${task.workerEns} (mock settle)`
-                    : "Cannot approve — checks failed",
-                )
-              }
-            >
-              {canApprove ? "Approve payout (mock)" : "Cannot approve — checks failed"}
-            </Pressable>
-            <Pressable
-              type="button"
-              className="btn-ghost w-full text-[#C5221F]"
-              onClick={() => notify("error", "Proof rejected (mock)")}
-            >
-              Reject proof
-            </Pressable>
+          <div className="border-t border-mist-line pt-4">
+            <AgentPayPanel
+              task={task}
+              proof={proof}
+              notify={notify}
+              onUpdated={onUpdated}
+            />
           </div>
         </aside>
       </div>

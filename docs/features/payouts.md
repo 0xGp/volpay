@@ -26,4 +26,15 @@ The payout agent is gated by six levels (roles → allowlists → execution path
 - Scope: see [../SCOPE.md](../SCOPE.md)
 - Module: `lib/payouts`; UI-first: `app/organiser/payouts`, `app/worker/payouts`, `lib/mock/data.ts` (`getPayoutsForWorker`)
 - Tests: [../../test/features/payouts.spec.md](../../test/features/payouts.spec.md); `lib/mock/worker-flow.selftest.ts`
-- Status: UI-first payout tables; production `lib/payouts` pending
+## Proof review → agent request
+
+When a worker records a merged PR, the organiser proof desk shows the **full merge commit hash** (receipt SHA, or the recorded SHA if the receipt is not signed yet). **Pay bounty** calls the payout agent:
+
+1. The agent binds the request to that merge commit and the assigned ENSv2 payee.
+2. It writes a `payouts` row. Badge `waiting` until a Bloxchain transaction confirms. This path does **not** invent a tx hash and does **not** mark the task paid.
+3. A raw `0x` payee is stored as `blocked`. Hard-fact failure, AI fail, or a SHA mismatch is refused.
+4. **Reject proof** sets the task to `rejected` and blocks any open request.
+
+Chain submit still needs `BLOXCHAIN_ACCOUNT_ADDRESS`, `BLOXCHAIN_AGENT_SIGNER_PRIVATE_KEY`, and `SEPOLIA_RPC_URL`. Those are empty in the current environment, so a successful click stays **waiting**.
+
+- Status: agent request from proof review is live in Postgres; on-chain submit is not wired

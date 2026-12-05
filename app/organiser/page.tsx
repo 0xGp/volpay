@@ -99,14 +99,13 @@ function ReviewPin({
             </Chip>
           ) : null}
         </div>
-        {proof?.receipt ? (
-          <p className="mt-3 text-[12px] text-ink-mute">
-            <span className="font-mono">
-              receipt · PR #{proof.receipt.prNumber} · {proof.receipt.mergeCommitSha.slice(0, 8)}
-            </span>
+        {proof?.receipt?.mergeCommitSha || task.agentMergeSha ? (
+          <p className="mt-3 break-all font-mono text-[12px] text-ink-mute">
+            {task.agentPrNumber ? `PR #${task.agentPrNumber} · ` : proof?.receipt ? `PR #${proof.receipt.prNumber} · ` : ""}
+            {proof?.receipt?.mergeCommitSha ?? task.agentMergeSha}
           </p>
         ) : (
-          <p className="mt-3 text-[12px] text-ink-mute">Waiting on a signed receipt.</p>
+          <p className="mt-3 text-[12px] text-ink-mute">Waiting on a merged pull request.</p>
         )}
         <div className="mt-3 flex items-center justify-between text-[12px] text-ink-mute">
           <span>Validate → debate → pay</span>

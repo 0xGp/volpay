@@ -234,6 +234,8 @@ export interface MockPayout {
   badge: PayoutBadge;
   txHash?: string;
   reason?: string;
+  /** Merge commit the payout agent bound this request to, when the proof is a GitHub PR. */
+  mergeCommitSha?: string;
 }
 
 export interface MockAuditEntry {

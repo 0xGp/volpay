@@ -43,7 +43,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`db/migrations/README.md`](../../db/migrations/README.md) | db/migrations |
 | [`db/README.md`](../../db/README.md) | PostgreSQL / Drizzle schema and migrations |
 | [`db/schema.md`](../../db/schema.md) | Database schema (draft, PostgreSQL) |
-| [`db/schema.ts`](../../db/schema.ts) | Drizzle tables: workers, tasks, proofs, desk_notifications |
+| [`db/schema.ts`](../../db/schema.ts) | Drizzle tables: workers, tasks, proofs, payouts, desk_notifications |
 | [`drizzle.config.ts`](../../drizzle.config.ts) | Drizzle Kit config |
 | [`lib/db.ts`](../../lib/db.ts) | Postgres + Drizzle client |
 | [`lib/tasks/tasks.ts`](../../lib/tasks/tasks.ts) | Live create/list/get/update tasks |
@@ -61,6 +61,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/tasks/[id]/pr/route.ts`](../../app/api/tasks/[id]/pr/route.ts) | POST record merged PR + notify organiser |
 | [`app/api/notifications/route.ts`](../../app/api/notifications/route.ts) | GET live desk notifications |
 | [`app/api/proofs/route.ts`](../../app/api/proofs/route.ts) | GET/POST proofs (live GH hard facts) |
+| [`app/api/payouts/route.ts`](../../app/api/payouts/route.ts) | GET payout agent requests |
+| [`app/api/tasks/[id]/payout/route.ts`](../../app/api/tasks/[id]/payout/route.ts) | GET/POST payout request or reject for one task |
 | [`app/api/workers/me/route.ts`](../../app/api/workers/me/route.ts) | Connected worker + their tasks |
 | [`deploy/README.md`](../../deploy/README.md) | Vercel deploy notes |
 | [`docs/architecture.md`](../../docs/architecture.md) | System architecture: Next.js app, lib domains, chain |
@@ -152,6 +154,9 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/observability/README.md`](../../lib/observability/README.md) | lib/observability |
 | [`lib/organisers/README.md`](../../lib/organisers/README.md) | lib/organisers |
 | [`lib/payouts/README.md`](../../lib/payouts/README.md) | lib/payouts |
+| [`lib/payouts/decide.ts`](../../lib/payouts/decide.ts) | Pure payout-agent decision from merge SHA |
+| [`lib/payouts/payouts.ts`](../../lib/payouts/payouts.ts) | Persist payout request / reject |
+| [`lib/payouts/payouts.selftest.ts`](../../lib/payouts/payouts.selftest.ts) | Decision self-test (11 checks) |
 | [`lib/swaps/README.md`](../../lib/swaps/README.md) | lib/swaps (Uniswap treasury fund) |
 | [`lib/github/README.md`](../../lib/github/README.md) | GitHub domain overview (fixture vs live) |
 | [`lib/github/config.ts`](../../lib/github/config.ts) | GITHUB_TOKEN / mode config (no secret logging) |
@@ -190,7 +195,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/board/layout.tsx`](../../app/board/layout.tsx) | Guest AppShell for `/board` |
 | [`public/avatars/`](../../public/avatars/) | Mock ENS avatar SVGs (amaka, tunde, payout, volpay) |
 | [`components/ui/avatar.tsx`](../../components/ui/avatar.tsx) | ENS/worker avatar with initials fallback |
-| [`app/organiser/proofs/[id]/page.tsx`](../../app/organiser/proofs/[id]/page.tsx) | Proof review: receipt JSON, signature, hard facts, AI |
+| [`app/organiser/proofs/[id]/page.tsx`](../../app/organiser/proofs/[id]/page.tsx) | Proof review: merge commit hash, receipt, hard facts, AI, agent pay / reject |
 | [`app/organiser/tasks/new/page.tsx`](../../app/organiser/tasks/new/page.tsx) | Create task + mock connected GitHub |
 | [`app/organiser/settings/page.tsx`](../../app/organiser/settings/page.tsx) | Organiser settings: left-aligned 3-column board, pill links |
 | [`app/worker/settings/page.tsx`](../../app/worker/settings/page.tsx) | Worker settings: left-aligned 3-column board, USDC Send wallet, payments pill |

@@ -1,17 +1,41 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { PageHeader } from "@/components/ui/page-header";
 import { Chip } from "@/components/ui/chip";
 import { DataTableShell, Td, Th, Tr } from "@/components/ui/data-table";
 import { PayoutBadgePill } from "@/components/ui/status-badge";
-import { getTask, mockPayouts, profileLabelForEns } from "@/lib/mock/data";
+import { getTask, mockPayouts, profileLabelForEns, type MockPayout } from "@/lib/mock/data";
 
 /**
  * Clean payouts table with status pills and allowlist outcomes.
+ * Live agent requests are listed before the fixture rows.
  */
 export default function PayoutsPage() {
-  const allowed = mockPayouts.filter((p) => p.badge === "allowed").length;
-  const blocked = mockPayouts.filter((p) => p.badge === "blocked").length;
-  const waiting = mockPayouts.filter((p) => p.badge === "waiting").length;
+  const [live, setLive] = useState<MockPayout[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/payouts", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { payouts?: MockPayout[] };
+        if (!cancelled) setLive(data.payouts ?? []);
+      } catch {
+        if (!cancelled) setLive([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const rows = [...live, ...mockPayouts.filter((row) => !live.some((item) => item.taskId === row.taskId))];
+  const allowed = rows.filter((p) => p.badge === "allowed").length;
+  const blocked = rows.filter((p) => p.badge === "blocked").length;
+  const waiting = rows.filter((p) => p.badge === "waiting").length;
 
   return (
     <PageEnter className="space-y-6">
@@ -27,7 +51,7 @@ export default function PayoutsPage() {
         }
       />
 
-      <DataTableShell footer={`${mockPayouts.length} payout rows · Bloxchain allowlist enforced`}>
+      <DataTableShell footer={`${rows.length} payout rows · Bloxchain allowlist enforced`}>
         <thead>
           <tr>
             <Th>Task</Th>
@@ -38,7 +62,7 @@ export default function PayoutsPage() {
           </tr>
         </thead>
         <tbody>
-          {mockPayouts.map((p) => {
+          {rows.map((p) => {
             const task = getTask(p.taskId);
             const shortTx = p.txHash ? `${p.txHash.slice(0, 10)}…${p.txHash.slice(-6)}` : null;
             return (
@@ -68,6 +92,11 @@ export default function PayoutsPage() {
                 <Td>
                   {p.reason ? (
                     <p className="text-[13px] text-ink-mute">{p.reason}</p>
+                  ) : null}
+                  {p.mergeCommitSha ? (
+                    <p className="mt-0.5 break-all font-mono text-[11px] text-ink-faint">
+                      {p.mergeCommitSha}
+                    </p>
                   ) : null}
                   {shortTx ? (
                     <p className="mt-0.5 font-mono text-[11px] text-ink-faint" title={p.txHash}>
