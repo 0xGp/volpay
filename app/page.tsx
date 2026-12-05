@@ -108,7 +108,7 @@ export default function HomePage() {
               Worker
             </p>
             <p className="mt-2 text-body text-ink-mute dark:text-slate-400">
-              tunde.volpay.eth — GitHub bounties, agent work, proof SHA, wallet.
+              tunde-dev.volpay.eth — GitHub bounties, agent work, proof SHA, wallet.
             </p>
             <span className="mt-6 inline-flex text-body font-semibold text-sky-deep group-hover:underline dark:text-sky-soft">
               Open my tasks →

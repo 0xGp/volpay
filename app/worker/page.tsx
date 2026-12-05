@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { PageHeader } from "@/components/ui/page-header";
@@ -18,12 +17,14 @@ import {
   readGithubCallbackParams,
   startGithubOAuthOrMock,
 } from "@/lib/github/connect-client";
+import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
 import {
   getEnsProfile,
   getPayoutsForWorker,
   MOCK_WORKER,
   MOCK_WORKER_WALLET,
   type AgentWorkPhase,
+  type MockTask,
 } from "@/lib/mock/data";
 import {
   connectWorkerGithub,
@@ -31,8 +32,8 @@ import {
 } from "@/lib/mock/session-store";
 
 const phaseLabel: Record<AgentWorkPhase, string> = {
-  awaiting_start: "Start agent",
-  agent_working: "Agent working",
+  awaiting_start: "Enter PR #",
+  agent_working: "Checking merge",
   pr_ready: "PR ready — submit proof",
   proof_submitted: "Proof submitted",
   paid: "Paid",
@@ -46,18 +47,59 @@ const phaseLabel: Record<AgentWorkPhase, string> = {
 export default function WorkerTasksPage() {
   const session = useMockSession();
   const { toasts, notify } = useToasts();
-  const router = useRouter();
-  const [oauthLogin, setOauthLogin] = useState<string | null>(null);
+  const oauthHandled = useRef(false);
   const githubConnected = session.workerGithubConnected;
-  const tasks = useMemo(
-    () =>
-      session.tasks.filter(
-        (t) =>
-          t.workerEns === MOCK_WORKER.ens && t.proofType === "github_security_pr",
-      ),
-    [session.tasks],
-  );
-  const profile = getEnsProfile(MOCK_WORKER.ens);
+  const gh = session.workerGithub;
+  const githubLogin = gh?.login ?? MOCK_WORKER.github.login;
+  const githubName = gh?.displayName ?? MOCK_WORKER.name;
+  const payeeEns = payeeEnsFromGithubLogin(githubLogin);
+  const profile = getEnsProfile(payeeEns) ?? getEnsProfile(MOCK_WORKER.ens);
+  const githubAvatar =
+    gh?.avatarUrl ||
+    `https://github.com/${githubLogin}.png` ||
+    profile?.avatar;
+  const [liveTasks, setLiveTasks] = useState<MockTask[]>([]);
+  const [liveConnected, setLiveConnected] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadMe() {
+      try {
+        const res = await fetch("/api/workers/me", { cache: "no-store" });
+        const data = (await res.json()) as {
+          connected?: boolean;
+          tasks?: MockTask[];
+          worker?: { ensName?: string };
+        };
+        if (cancelled || !res.ok) return;
+        setLiveConnected(Boolean(data.connected));
+        setLiveTasks(data.tasks ?? []);
+      } catch {
+        if (!cancelled) {
+          setLiveConnected(false);
+          setLiveTasks([]);
+        }
+      }
+    }
+    void loadMe();
+    const id = window.setInterval(() => {
+      void loadMe();
+    }, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [githubConnected, githubLogin]);
+
+  const tasks = useMemo(() => {
+    if (liveTasks.length > 0) return liveTasks;
+    return session.tasks.filter(
+      (t) =>
+        t.proofType === "github_security_pr" &&
+        (t.workerEns.toLowerCase() === payeeEns.toLowerCase() ||
+          t.workerEns === MOCK_WORKER.ens),
+    );
+  }, [liveTasks, session.tasks, payeeEns]);
   const awaiting = tasks.filter((t) => t.agentPhase === "awaiting_start").length;
   const inFlight = tasks.filter(
     (t) =>
@@ -69,24 +111,29 @@ export default function WorkerTasksPage() {
     .length;
 
   useEffect(() => {
+    if (oauthHandled.current) return;
     const cb = readGithubCallbackParams(window.location.search.replace(/^\?/, ""));
+    if (!cb.status) return;
+    oauthHandled.current = true;
+    // Drop query before toast so remounts cannot re-fire.
+    window.history.replaceState({}, "", "/worker");
     if (cb.status === "connected") {
-      const delivered = connectWorkerGithub();
-      if (cb.login) setOauthLogin(cb.login);
+      const login = cb.login ?? MOCK_WORKER.github.login;
+      const delivered = connectWorkerGithub({
+        login,
+        displayName: login,
+        avatarUrl: `https://github.com/${login}.png`,
+      });
       notify(
         "success",
         delivered > 0
-          ? `GitHub @${cb.login ?? "connected"} · ${delivered} assignment${delivered === 1 ? "" : "s"} in the bell`
-          : `GitHub @${cb.login ?? "connected"} — ready for assignments`,
+          ? `GitHub @${login} · ${delivered} assignment${delivered === 1 ? "" : "s"} in the bell`
+          : `GitHub @${login} — ready for assignments`,
       );
-      router.replace("/worker");
       return;
     }
-    if (cb.status === "error") {
-      notify("error", `GitHub connect failed (${cb.reason ?? "oauth"})`);
-      router.replace("/worker");
-    }
-  }, [notify, router]);
+    notify("error", `GitHub connect failed (${cb.reason ?? "oauth"})`);
+  }, [notify]);
 
   /**
    * Starts OAuth when configured; otherwise mock-connects and flushes notifies.
@@ -119,20 +166,24 @@ export default function WorkerTasksPage() {
       <PageHeader
         eyebrow="Dev desk"
         title="GitHub bounty flow"
-        description="Connect GitHub → assignment notify → start agent → PR + proof SHA → pay to ENSv2."
+        description={
+          githubConnected
+            ? `@${githubLogin}${githubName !== githubLogin ? ` · ${githubName}` : ""} — assignment notify → start agent → PR + proof SHA → pay to ENSv2.`
+            : "Connect GitHub → assignment notify → start agent → PR + proof SHA → pay to ENSv2."
+        }
         actions={
           <div className="flex items-center gap-2 rounded-md border border-mist-line bg-white px-3 py-2 dark:border-white/10 dark:bg-[#111827]">
             <Avatar
-              src={profile?.avatar}
-              name={`@${MOCK_WORKER.github.login}`}
+              src={githubAvatar}
+              name={`@${githubLogin}`}
               size="md"
-              alt={`@${MOCK_WORKER.github.login} avatar`}
+              alt={`@${githubLogin} avatar`}
             />
             <div>
               <p className="text-[12px] font-semibold text-ink dark:text-white">
-                @{MOCK_WORKER.github.login}
+                @{githubLogin}
               </p>
-              <p className="font-mono text-[11px] text-ink-faint">pay → {MOCK_WORKER.ens}</p>
+              <p className="font-mono text-[11px] text-ink-faint">pay → {payeeEns}</p>
             </div>
           </div>
         }
@@ -167,29 +218,35 @@ export default function WorkerTasksPage() {
           <section className="surface flex flex-col gap-3 p-4">
             <div className="flex items-center gap-3">
               <Avatar
-                src={profile?.avatar}
-                name={`@${MOCK_WORKER.github.login}`}
+                src={githubAvatar}
+                name={`@${githubLogin}`}
                 size="md"
-                alt={`@${MOCK_WORKER.github.login} avatar`}
+                alt={`@${githubLogin} avatar`}
               />
               <div>
                 <p className="label-caps">Profile</p>
                 <p className="font-display text-title font-semibold text-ink dark:text-white">
                   {githubConnected
-                    ? `GitHub @${oauthLogin ?? MOCK_WORKER.github.login}`
-                    : "Connect GitHub to show your agent profile"}
+                    ? `GitHub @${githubLogin}`
+                    : "Connect GitHub to show your profile"}
                 </p>
+                {githubConnected && githubName !== githubLogin ? (
+                  <p className="text-[12px] text-ink-mute">{githubName}</p>
+                ) : null}
               </div>
             </div>
             <p className="text-[12px] text-ink-mute">
               Personal ENS {MOCK_WORKER.personalEns ?? "—"} (display) · payout ENSv2{" "}
-              <span className="font-mono">{MOCK_WORKER.ens}</span>
+              <span className="font-mono">{payeeEns}</span>
             </p>
             <p className="text-[12px] text-ink-mute">
               Assignments notify the bell. Payouts settle only to your ENSv2 name.
+              {liveConnected ? " · Live DB: GitHub connected." : ""}
             </p>
             {githubConnected ? (
-              <Chip tone="info" className="self-start">Connected</Chip>
+              <Chip tone="info" className="self-start">
+                {liveConnected ? "Connected · live" : "Connected"}
+              </Chip>
             ) : (
               <Pressable
                 type="button"
@@ -239,13 +296,11 @@ export default function WorkerTasksPage() {
           tasks.map((task) => {
             const phase = task.agentPhase ?? "awaiting_start";
             const action =
-              phase === "awaiting_start"
-                ? "Start agent"
-                : phase === "agent_working"
-                  ? "View agent"
-                  : phase === "pr_ready"
-                    ? "Submit proof"
-                    : "Open";
+              phase === "awaiting_start" || phase === "agent_working"
+                ? "Record PR"
+                : phase === "pr_ready"
+                  ? "Submit proof"
+                  : "Open";
             return (
               <MasonryPin key={task.id}>
                 <div className="border border-mist-line bg-white dark:border-white/10 dark:bg-[#111827]">
@@ -264,7 +319,34 @@ export default function WorkerTasksPage() {
                   <div className="px-3 pb-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <Chip tone={phase === "paid" ? "info" : "neutral"}>{phaseLabel[phase]}</Chip>
-                      {task.issue ? <Chip tone="neutral">{task.issue}</Chip> : null}
+                      {task.repo ? <Chip tone="info">{task.repo}</Chip> : null}
+                      {task.issue && task.repo ? (
+                        <a
+                          href={`https://github.com/${task.repo}/issues/${task.issue.replace(/^#/, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex"
+                        >
+                          <Chip tone="neutral">{task.issue}</Chip>
+                        </a>
+                      ) : task.issue ? (
+                        <Chip tone="neutral">{task.issue}</Chip>
+                      ) : null}
+                      {task.agentPrNumber && task.repo ? (
+                        <a
+                          href={`https://github.com/${task.repo}/pull/${task.agentPrNumber}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex"
+                        >
+                          <Chip tone="info">PR #{task.agentPrNumber}</Chip>
+                        </a>
+                      ) : task.agentPrNumber ? (
+                        <Chip tone="info">PR #{task.agentPrNumber}</Chip>
+                      ) : null}
+                      {task.agentMergeSha ? (
+                        <Chip tone="neutral">{task.agentMergeSha.slice(0, 8)}…</Chip>
+                      ) : null}
                     </div>
                     <ul className="mt-3 space-y-1.5 border-t border-mist-line pt-3 dark:border-white/10">
                       {task.checklist.map((item) => (

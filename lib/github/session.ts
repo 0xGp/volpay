@@ -1,5 +1,6 @@
 /**
- * Cookie session for GitHub Connect (httpOnly). No tokens stored — login + role only.
+ * Cookie session for GitHub Connect (httpOnly).
+ * May hold OAuth access_token for organiser repo listing — never expose to client JSON.
  */
 
 import { cookies } from "next/headers";
@@ -10,8 +11,12 @@ const COOKIE_NAME = "volpay_github";
 export interface GithubConnectSession {
   role: GithubOAuthRole;
   login: string;
+  /** GitHub profile name when present; else login. */
+  displayName: string;
   avatarUrl: string;
   connectedAt: string;
+  /** User OAuth token — server-only; omit from /api/github/me. */
+  accessToken?: string;
 }
 
 /**
@@ -29,11 +34,19 @@ function parseSession(raw: string | undefined): GithubConnectSession | null {
       return {
         role: data.role,
         login: data.login,
+        displayName:
+          typeof data.displayName === "string" && data.displayName.length > 0
+            ? data.displayName
+            : data.login,
         avatarUrl: typeof data.avatarUrl === "string" ? data.avatarUrl : "",
         connectedAt:
           typeof data.connectedAt === "string"
             ? data.connectedAt
             : new Date().toISOString(),
+        accessToken:
+          typeof data.accessToken === "string" && data.accessToken.length > 0
+            ? data.accessToken
+            : undefined,
       };
     }
   } catch {
@@ -49,6 +62,22 @@ function parseSession(raw: string | undefined): GithubConnectSession | null {
 export async function getGithubConnectSession(): Promise<GithubConnectSession | null> {
   const jar = await cookies();
   return parseSession(jar.get(COOKIE_NAME)?.value);
+}
+
+/**
+ * Public view of the session (no access token).
+ */
+export function toPublicGithubSession(session: GithubConnectSession): Omit<
+  GithubConnectSession,
+  "accessToken"
+> {
+  return {
+    role: session.role,
+    login: session.login,
+    displayName: session.displayName,
+    avatarUrl: session.avatarUrl,
+    connectedAt: session.connectedAt,
+  };
 }
 
 /**

@@ -7,16 +7,23 @@ import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
-import { assignConflict, hitsToAssignable } from "@/lib/github/assign-map";
+import {
+  assignConflict,
+  assignConflictForSave,
+  ensForGithubLogin,
+  hitsToAssignable,
+} from "@/lib/github/assign-map";
+import { getOrgEnsParent } from "@/lib/github/org-ens";
+import { startGithubOAuthOrMock } from "@/lib/github/connect-client";
+import type { GithubRepoHit } from "@/lib/github/repos";
 import type { GithubUserHit } from "@/lib/github/users";
 import {
-  MOCK_IMPORTABLE_REPOS,
   type MockGithubAssignableUser,
   type ProofType,
 } from "@/lib/mock/data";
 import {
-  createAssignedTask,
-  isWorkerGithubConnected,
+  connectOrganiserGithub,
+  useMockSession,
 } from "@/lib/mock/session-store";
 
 /** Solid white menu panel — matches docs Dropdown (opaque + shadow, not transparent). */
@@ -26,40 +33,85 @@ const dropdownPanelClass =
 const dropdownItemClass =
   "flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink-mute transition-colors hover:bg-mist-inset hover:text-ink";
 
+/** Debounce window for GitHub user search (ms). */
+const USER_SEARCH_DEBOUNCE_MS = 300;
+
 /**
  * Create-task mock: Import repo → then form with GitHub user search → exclusive ENSv2.
  */
 export default function CreateTaskPage() {
   const { toasts, notify } = useToasts();
+  const session = useMockSession();
   const [importing, setImporting] = useState(false);
   const [importedRepo, setImportedRepo] = useState<string | null>(null);
   const [proofType, setProofType] = useState<ProofType>("github_security_pr");
-  const [issue, setIssue] = useState("#12");
+  const [issue, setIssue] = useState("");
+  const [issueHtmlUrl, setIssueHtmlUrl] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [savePhase, setSavePhase] = useState<"idle" | "issue" | "task">("idle");
   const [githubQuery, setGithubQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [assignee, setAssignee] = useState<MockGithubAssignableUser | null>(null);
-  const [manualEns, setManualEns] = useState("amaka.volpay.eth");
+  const [manualEns, setManualEns] = useState("amaka-vol.volpay.eth");
   const [saved, setSaved] = useState(false);
   const [searchHits, setSearchHits] = useState<MockGithubAssignableUser[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [searchSource, setSearchSource] = useState<"fixture" | "live">("fixture");
+  const [repos, setRepos] = useState<GithubRepoHit[]>([]);
+  const [reposSource, setReposSource] = useState<"fixture" | "live">("fixture");
+  const [reposLoading, setReposLoading] = useState(true);
+  const [repoFilter, setRepoFilter] = useState("");
+  const [repoDropdownOpen, setRepoDropdownOpen] = useState(false);
+  const [manualRepo, setManualRepo] = useState("");
   const assignSearchRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    /**
-     * Closes the assign dropdown when the pointer leaves the search field.
-     */
-    function onPointerDown(event: MouseEvent) {
-      if (!assignSearchRef.current?.contains(event.target as Node)) {
-        setDropdownOpen(false);
-      }
-    }
-    if (!dropdownOpen) return;
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [dropdownOpen]);
+  const repoSearchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
+    void (async () => {
+      setReposLoading(true);
+      try {
+        const res = await fetch("/api/github/repos", { cache: "no-store" });
+        const data = (await res.json()) as {
+          source?: "fixture" | "live";
+          repos?: GithubRepoHit[];
+          hint?: string;
+        };
+        if (cancelled) return;
+        setReposSource(data.source === "live" ? "live" : "fixture");
+        setRepos(data.repos ?? []);
+      } catch {
+        if (!cancelled) setRepos([]);
+      } finally {
+        if (!cancelled) setReposLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [session.organiserGithubConnected]);
+
+  useEffect(() => {
+    /**
+     * Closes assign / repo dropdowns when the pointer leaves their fields.
+     */
+    function onPointerDown(event: MouseEvent) {
+      const target = event.target as Node;
+      if (!assignSearchRef.current?.contains(target)) {
+        setDropdownOpen(false);
+      }
+      if (!repoSearchRef.current?.contains(target)) {
+        setRepoDropdownOpen(false);
+      }
+    }
+    if (!dropdownOpen && !repoDropdownOpen) return;
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [dropdownOpen, repoDropdownOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSearchLoading(true);
     const handle = window.setTimeout(() => {
       void (async () => {
         try {
@@ -67,7 +119,12 @@ export default function CreateTaskPage() {
             `/api/github/users?q=${encodeURIComponent(githubQuery)}`,
             { cache: "no-store" },
           );
-          if (!res.ok || cancelled) return;
+          if (cancelled) return;
+          if (!res.ok) {
+            setSearchHits([]);
+            setSearchLoading(false);
+            return;
+          }
           const data = (await res.json()) as {
             source?: "fixture" | "live";
             users?: GithubUserHit[];
@@ -75,11 +132,15 @@ export default function CreateTaskPage() {
           if (cancelled) return;
           setSearchSource(data.source === "live" ? "live" : "fixture");
           setSearchHits(hitsToAssignable(data.users ?? []));
+          setSearchLoading(false);
         } catch {
-          if (!cancelled) setSearchHits([]);
+          if (!cancelled) {
+            setSearchHits([]);
+            setSearchLoading(false);
+          }
         }
       })();
-    }, 220);
+    }, USER_SEARCH_DEBOUNCE_MS);
     return () => {
       cancelled = true;
       window.clearTimeout(handle);
@@ -87,31 +148,104 @@ export default function CreateTaskPage() {
   }, [githubQuery]);
 
   /**
-   * Mock-imports a repo; on success unlocks the create-task form.
+   * Imports a repo full name and unlocks the create-task form.
    */
   function importRepo(fullName: string) {
+    const name = fullName.trim();
+    if (!name.includes("/")) {
+      notify("error", "Repo must look like owner/name");
+      return;
+    }
     setImporting(true);
     window.setTimeout(() => {
-      setImportedRepo(fullName);
+      setImportedRepo(name);
       setImporting(false);
       setSaved(false);
-      notify("success", `Imported ${fullName}`);
-    }, 650);
+      notify("success", `Imported ${name} (${reposSource})`);
+    }, 400);
   }
 
   /**
-   * Picks a GitHub user and locks the exclusive ENSv2 payee mapping.
+   * Starts organiser OAuth so live repos can load; mock-connect falls back to fixtures.
+   */
+  async function onConnectForRepos() {
+    try {
+      const mode = await startGithubOAuthOrMock("organiser");
+      if (mode === "mock") {
+        connectOrganiserGithub();
+        notify(
+          "success",
+          "Connected (mock). Reconnect with OAuth scopes to list your live repos.",
+        );
+      }
+    } catch {
+      notify("error", "Could not start GitHub connect");
+    }
+  }
+
+  const filteredRepos = repos.filter((r) => {
+    const q = repoFilter.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      r.fullName.toLowerCase().includes(q) ||
+      (r.description ?? "").toLowerCase().includes(q)
+    );
+  });
+
+  /**
+   * Creates a live GitHub issue on the imported repo from title + checklist.
+   * Inputs: repo, title, checklist. Outputs: issue ref + URL, or null on failure.
+   */
+  async function createIssueOnGithub(opts: {
+    repo: string;
+    title: string;
+    checklist: string[];
+  }): Promise<{ issueRef: string; htmlUrl: string } | null> {
+    const bodyLines = [
+      "## Volpay bounty",
+      "",
+      ...opts.checklist.map((line) => `- [ ] ${line}`),
+      "",
+      `_Created from Volpay create-task for \`${opts.repo}\`._`,
+    ];
+    const res = await fetch("/api/github/issues", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        repo: opts.repo,
+        title: opts.title,
+        body: bodyLines.join("\n"),
+      }),
+    });
+    const data = (await res.json()) as {
+      error?: string;
+      issue?: { issueRef: string; htmlUrl: string; number: number };
+    };
+    if (!res.ok || !data.issue) {
+      notify("error", data.error ?? "Could not create GitHub issue");
+      return null;
+    }
+    return { issueRef: data.issue.issueRef, htmlUrl: data.issue.htmlUrl };
+  }
+
+  /**
+   * Picks a GitHub user and locks the auto org ENSv2 payee (`{login}.{parent}`).
    */
   function selectAssignee(user: MockGithubAssignableUser) {
-    const conflict = assignConflict(user.login, user.workerEns);
+    const workerEns = ensForGithubLogin(user.login);
+    const next = { ...user, workerEns };
+    const conflict = assignConflict(next.login, next.workerEns);
     if (conflict) {
       notify("error", conflict);
       return;
     }
-    setAssignee(user);
+    setAssignee(next);
     setGithubQuery(user.login);
     setDropdownOpen(false);
-    notify("success", `Mapped @${user.login} → pay ${user.workerEns} (${searchSource})`);
+    notify(
+      "success",
+      `Mapped @${next.login} → pay ${next.workerEns} (auto · ${searchSource})`,
+    );
   }
 
   const canSubmitGithub =
@@ -135,32 +269,119 @@ export default function CreateTaskPage() {
       {/* Import repo — only until a repo is chosen */}
       {!importedRepo ? (
         <section data-enter className="surface space-y-4 p-5">
-          <div>
-            <p className="label-caps">GitHub repo</p>
-            <h2 className="mt-1 font-display text-title font-semibold text-ink dark:text-white">
-              Import repository
-            </h2>
-            <p className="mt-1 text-[12px] text-ink-mute">
-              Mock import only — no live OAuth (SCOPE cut list #2).
-            </p>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {MOCK_IMPORTABLE_REPOS.map((repo) => (
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="label-caps">GitHub repo</p>
+              <h2 className="mt-1 font-display text-title font-semibold text-ink dark:text-white">
+                Import repository
+              </h2>
+              <p className="mt-1 text-[12px] text-ink-mute">
+                {reposSource === "live"
+                  ? "Your connected GitHub repos — pick any to unlock create task."
+                  : "Connect GitHub as organiser to import any of your repos. Fixture list shown until then."}
+              </p>
+            </div>
+            {reposSource !== "live" ? (
               <Pressable
-                key={repo.fullName}
                 type="button"
-                className="btn-primary flex items-center justify-center gap-2"
-                disabled={importing}
-                onClick={() => importRepo(repo.fullName)}
+                className="btn-primary"
+                onClick={() => void onConnectForRepos()}
               >
-                <FolderGit2 className="h-4 w-4" strokeWidth={1.75} />
-                {importing ? "Importing…" : `Import ${repo.fullName}`}
+                Connect GitHub
               </Pressable>
-            ))}
+            ) : (
+              <Chip tone="info">Live · {repos.length} repos</Chip>
+            )}
           </div>
-          <p className="text-sm text-ink-mute">
-            Import a repository to unlock create task.
-          </p>
+
+          <div>
+            <span className="label-caps">Select repository</span>
+            <p className="mt-1 text-[12px] text-ink-mute">
+              {reposLoading
+                ? "Loading repositories…"
+                : `${repos.length} available (${reposSource}) — type to filter, then pick a row.`}
+            </p>
+            <div className="relative mt-2" ref={repoSearchRef}>
+              <FolderGit2
+                className="pointer-events-none absolute left-3 top-1/2 z-[1] h-4 w-4 -translate-y-1/2 text-ink-faint"
+                strokeWidth={1.75}
+              />
+              <input
+                value={repoFilter}
+                onChange={(e) => {
+                  setRepoFilter(e.target.value);
+                  setRepoDropdownOpen(true);
+                }}
+                onFocus={() => setRepoDropdownOpen(true)}
+                placeholder="Search owner/name…"
+                className="input-field focus-ring bg-white-100 pl-10 font-mono dark:bg-white-100"
+                autoComplete="off"
+                disabled={importing || reposLoading}
+              />
+              {repoDropdownOpen && !reposLoading ? (
+                <ul role="listbox" className={dropdownPanelClass}>
+                  {filteredRepos.length === 0 ? (
+                    <li className="px-4 py-2.5 text-sm text-ink-mute">No repos match.</li>
+                  ) : (
+                    filteredRepos.map((repo) => (
+                      <li key={repo.fullName} role="option">
+                        <button
+                          type="button"
+                          className={dropdownItemClass}
+                          disabled={importing}
+                          onClick={() => {
+                            setRepoFilter(repo.fullName);
+                            setRepoDropdownOpen(false);
+                            importRepo(repo.fullName);
+                          }}
+                        >
+                          <FolderGit2
+                            className="h-4 w-4 shrink-0 text-ink-faint"
+                            strokeWidth={1.75}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-mono text-sm font-medium text-ink">
+                              {repo.fullName}
+                            </span>
+                            {repo.description ? (
+                              <span className="block truncate text-[12px] text-ink-mute">
+                                {repo.description}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="ml-auto shrink-0 text-[11px] text-ink-faint">
+                            {repo.private ? "private" : "public"}
+                          </span>
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="border-t border-mist-line pt-4">
+            <label className="block space-y-1.5">
+              <span className="label-caps">Or paste owner/name</span>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  value={manualRepo}
+                  onChange={(e) => setManualRepo(e.target.value)}
+                  placeholder="org/repo"
+                  className="input-field focus-ring min-w-[12rem] flex-1 font-mono"
+                />
+                <Pressable
+                  type="button"
+                  className="btn-ghost"
+                  disabled={importing || !manualRepo.trim()}
+                  onClick={() => importRepo(manualRepo)}
+                >
+                  Import
+                </Pressable>
+              </div>
+            </label>
+          </div>
         </section>
       ) : (
         <form
@@ -168,6 +389,7 @@ export default function CreateTaskPage() {
           className="surface space-y-5 p-6"
           onSubmit={(e) => {
             e.preventDefault();
+            if (saving) return;
             const form = e.currentTarget;
             const fd = new FormData(form);
             const title = String(fd.get("title") ?? "").trim();
@@ -182,54 +404,107 @@ export default function CreateTaskPage() {
               return;
             }
 
-            if (proofType === "github_security_pr") {
-              if (!assignee) {
-                notify("error", "Search and select a GitHub user to assign.");
-                return;
-              }
-              const conflict = assignConflict(assignee.login, assignee.workerEns);
-              if (conflict) {
-                notify("error", conflict);
-                return;
-              }
-              createAssignedTask({
-                title,
-                checklist,
-                bountyUsd,
-                proofType,
-                workerEns: assignee.workerEns,
-                githubLogin: assignee.login,
-                repo: importedRepo ?? undefined,
-                issue: issue.trim() || undefined,
-              });
-              setSaved(true);
-              const liveConnected =
-                assignee.login === "tunde-dev"
-                  ? isWorkerGithubConnected()
-                  : assignee.githubConnected;
-              if (liveConnected) {
-                notify(
-                  "success",
-                  `Task assigned · notify @${assignee.login} now · pay → ${assignee.workerEns}`,
-                );
-              } else {
-                notify(
-                  "success",
-                  `Task saved · @${assignee.login} gets a bell notify when they Connect GitHub · pay → ${assignee.workerEns}`,
-                );
-              }
-              return;
-            }
+            void (async () => {
+              setSaving(true);
+              setSaved(false);
+              try {
+                if (proofType === "github_security_pr") {
+                  if (!assignee) {
+                    notify("error", "Search and select a GitHub user to assign.");
+                    return;
+                  }
+                  if (!importedRepo) {
+                    notify("error", "Import a repo first.");
+                    return;
+                  }
+                  const conflict = assignConflictForSave(
+                    assignee.login,
+                    assignee.workerEns,
+                  );
+                  if (conflict) {
+                    notify("error", conflict);
+                    return;
+                  }
 
-            createAssignedTask({
-              title,
-              checklist,
-              bountyUsd,
-              proofType: "signed_check_in",
-              workerEns: manualEns.trim(),
-            });
-            setSaved(true);
-            notify("success", `Check-in task assigned · pay → ${manualEns}`);
+                  let issueRef = issue.trim();
+                  let issueUrl = issueHtmlUrl;
+                  if (!issueRef) {
+                    setSavePhase("issue");
+                    const created = await createIssueOnGithub({
+                      repo: importedRepo,
+                      title,
+                      checklist,
+                    });
+                    if (!created) return;
+                    issueRef = created.issueRef;
+                    issueUrl = created.htmlUrl;
+                    setIssue(issueRef);
+                    setIssueHtmlUrl(issueUrl);
+                  }
+
+                  setSavePhase("task");
+                  const res = await fetch("/api/tasks", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      title,
+                      checklist,
+                      bountyUsd,
+                      proofType,
+                      workerEns: assignee.workerEns,
+                      githubLogin: assignee.login,
+                      repo: importedRepo,
+                      issue: issueRef,
+                    }),
+                  });
+                  const data = (await res.json()) as {
+                    task?: { id: string };
+                    error?: string;
+                  };
+                  if (!res.ok) {
+                    notify("error", data.error ?? "Failed to create live task");
+                    return;
+                  }
+                  setSaved(true);
+                  notify(
+                    "success",
+                    `Live task ${data.task?.id ?? ""} · ${issueRef} · @${assignee.login} → ${assignee.workerEns}`,
+                  );
+                  return;
+                }
+
+                setSavePhase("task");
+                const res = await fetch("/api/tasks", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    title,
+                    checklist,
+                    bountyUsd,
+                    proofType: "signed_check_in",
+                    workerEns: manualEns.trim(),
+                  }),
+                });
+                const data = (await res.json()) as {
+                  task?: { id: string };
+                  error?: string;
+                };
+                if (!res.ok) {
+                  notify("error", data.error ?? "Failed to create live task");
+                  return;
+                }
+                setSaved(true);
+                notify(
+                  "success",
+                  `Live check-in ${data.task?.id ?? ""} · pay → ${manualEns}`,
+                );
+              } catch {
+                notify("error", "Could not reach live task API");
+              } finally {
+                setSaving(false);
+                setSavePhase("idle");
+              }
+            })();
           }}
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-mist-line pb-4">
@@ -246,6 +521,8 @@ export default function CreateTaskPage() {
                 setImportedRepo(null);
                 setAssignee(null);
                 setSaved(false);
+                setIssue("");
+                setIssueHtmlUrl(null);
               }}
             >
               Change repo
@@ -333,6 +610,7 @@ export default function CreateTaskPage() {
                     value={githubQuery}
                     onChange={(e) => {
                       setGithubQuery(e.target.value);
+                      setSearchLoading(true);
                       setDropdownOpen(true);
                       setAssignee(null);
                     }}
@@ -340,11 +618,36 @@ export default function CreateTaskPage() {
                     placeholder="Search GitHub users…"
                     className="input-field focus-ring bg-white-100 pl-10 dark:bg-white-100"
                     autoComplete="off"
+                    aria-busy={searchLoading}
+                    aria-expanded={dropdownOpen}
+                    aria-controls="assign-user-listbox"
                   />
                   {dropdownOpen ? (
-                    <ul role="listbox" className={dropdownPanelClass}>
-                      {searchHits.length === 0 ? (
-                        <li className="px-4 py-2.5 text-sm text-ink-mute">No users match.</li>
+                    <ul
+                      id="assign-user-listbox"
+                      role="listbox"
+                      aria-busy={searchLoading}
+                      className={dropdownPanelClass}
+                    >
+                      {searchLoading ? (
+                        Array.from({ length: 3 }, (_, i) => (
+                          <li
+                            key={`skel-${i}`}
+                            className="flex items-center gap-3 px-4 py-2.5"
+                            aria-hidden
+                          >
+                            <span className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-mist-inset" />
+                            <span className="min-w-0 flex-1 space-y-2">
+                              <span className="block h-3 w-28 animate-pulse rounded bg-mist-inset" />
+                              <span className="block h-2.5 w-20 animate-pulse rounded bg-mist-inset" />
+                            </span>
+                            <span className="ml-auto h-2.5 w-24 shrink-0 animate-pulse rounded bg-mist-inset" />
+                          </li>
+                        ))
+                      ) : searchHits.length === 0 ? (
+                        <li className="px-4 py-2.5 text-sm text-ink-mute">
+                          No users match.
+                        </li>
                       ) : (
                         searchHits.map((user) => (
                           <li key={user.login} role="option">
@@ -368,7 +671,7 @@ export default function CreateTaskPage() {
                                 </span>
                               </span>
                               <span className="ml-auto shrink-0 font-mono text-[11px] text-ink-faint">
-                                pay → {user.workerEns}
+                                pay → {ensForGithubLogin(user.login)}
                               </span>
                             </button>
                           </li>
@@ -380,7 +683,7 @@ export default function CreateTaskPage() {
               </div>
 
               {assignee ? (
-                <div className="rounded-card border border-mist-line bg-white-100 px-4 py-3 shadow-sm dark:border-mist-line dark:bg-white-100">
+                <div className="space-y-3 rounded-card border border-mist-line bg-white-100 px-4 py-3 shadow-sm dark:border-mist-line dark:bg-white-100">
                   <div className="flex items-center gap-3">
                     <Avatar
                       src={assignee.avatar}
@@ -390,39 +693,62 @@ export default function CreateTaskPage() {
                     />
                     <div className="min-w-0">
                       <p className="font-medium text-ink">
-                        @{assignee.login} · {assignee.displayName}
-                      </p>
-                      <p className="font-mono text-[12px] text-ink-mute">
-                        pay → {assignee.workerEns}{" "}
-                        <span className="text-ink-faint">(exclusive)</span>
+                        @{assignee.login}
+                        {assignee.displayName !== assignee.login
+                          ? ` · ${assignee.displayName}`
+                          : ""}
                       </p>
                       <p className="mt-1 text-[12px] text-ink-mute">
+                        Search source: {searchSource}
                         {assignee.githubConnected
-                          ? "GitHub connected — notify on save"
-                          : "Not connected yet — notify when they Connect GitHub"}
+                          ? " · GitHub connected — notify on save"
+                          : " · notify when they Connect GitHub"}
                       </p>
                     </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <span className="label-caps">Org ENSv2 payee (auto)</span>
+                    <div className="rounded-card border border-mist-line bg-mist-inset/60 px-3 py-2.5 font-mono text-sm text-ink">
+                      <span className="text-ink-mute">@{assignee.login}</span>
+                      <span className="mx-2 text-ink-faint">→</span>
+                      <span className="font-semibold">{assignee.workerEns}</span>
+                    </div>
+                    <p className="text-[11px] text-ink-faint">
+                      Always GitHub login + org parent ({getOrgEnsParent()}) — not editable.
+                    </p>
                   </div>
                 </div>
               ) : null}
 
-              <label className="block space-y-1.5">
-                <span className="label-caps">Issue</span>
-                <input
-                  name="issue"
-                  value={issue}
-                  onChange={(e) => setIssue(e.target.value)}
-                  className="input-field focus-ring font-mono"
-                />
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {["#12", "#18", "#21", "#9"].map((iss) => (
-                  <button key={iss} type="button" onClick={() => setIssue(iss)}>
-                    <Chip tone={issue === iss ? "info" : "neutral"} active={issue === iss}>
-                      {iss}
-                    </Chip>
-                  </button>
-                ))}
+              <div className="rounded-card border border-mist-line bg-white-100 px-4 py-3 dark:bg-white-100">
+                <p className="label-caps">GitHub issue</p>
+                <p className="mt-1 text-[13px] text-ink-mute">
+                  Save creates a live issue on{" "}
+                  <span className="font-mono text-ink">{importedRepo}</span> from Title + checklist,
+                  then stores the task with that <span className="font-mono">#N</span> binding.
+                </p>
+                {issue ? (
+                  <p className="mt-2 font-mono text-[13px] text-ink">
+                    Bound {issue}
+                    {issueHtmlUrl ? (
+                      <>
+                        {" · "}
+                        <a
+                          href={issueHtmlUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-sky-deep dark:text-sky-soft"
+                        >
+                          Open on GitHub →
+                        </a>
+                      </>
+                    ) : null}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-[12px] text-ink-faint">
+                    No issue yet — one will be created when you save.
+                  </p>
+                )}
               </div>
             </div>
           ) : (
@@ -443,19 +769,35 @@ export default function CreateTaskPage() {
 
           <Pressable
             type="submit"
-            className="btn-primary w-full"
-            disabled={proofType === "github_security_pr" && !canSubmitGithub}
+            className="btn-primary w-full disabled:opacity-60"
+            disabled={
+              saving ||
+              (proofType === "github_security_pr" && !canSubmitGithub)
+            }
+            aria-busy={saving}
           >
-            Save task (mock)
+            {saving ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <span
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                  aria-hidden
+                />
+                {savePhase === "issue"
+                  ? "Creating GitHub issue…"
+                  : "Saving live task…"}
+              </span>
+            ) : (
+              "Save live task"
+            )}
           </Pressable>
 
           {saved ? (
             <p className="rounded-card border border-mist-line bg-white-100 px-4 py-3 text-body text-ink shadow-sm dark:bg-white-100">
-              Mock saved
+              Live task saved
               {assignee
                 ? ` · @${assignee.login} → ${assignee.workerEns} · ${importedRepo} ${issue}`
                 : ` · ${manualEns}`}
-              . Wire to `lib/tasks` next.
+              .
             </p>
           ) : null}
         </form>

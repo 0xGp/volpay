@@ -9,10 +9,12 @@ export interface GithubMeResponse {
   session: {
     role: GithubConnectRole;
     login: string;
+    displayName?: string;
     avatarUrl: string;
     connectedAt: string;
   } | null;
   oauthConfigured: boolean;
+  canListRepos?: boolean;
   hardFactsMode: "live" | "fixture";
   defaultRepo: string;
 }

@@ -24,7 +24,12 @@ export default function WorkerSettingsPage() {
   const { toasts, notify } = useToasts();
   const session = useMockSession();
   const githubConnected = session.workerGithubConnected;
+  const gh = session.workerGithub;
+  const githubLogin = gh?.login ?? MOCK_WORKER.github.login;
+  const githubName = gh?.displayName ?? MOCK_WORKER.name;
   const profile = getEnsProfile(MOCK_WORKER.ens);
+  const githubAvatar =
+    gh?.avatarUrl || `https://github.com/${githubLogin}.png` || profile?.avatar;
 
   return (
     <PageEnter className="space-y-6">
@@ -47,13 +52,16 @@ export default function WorkerSettingsPage() {
             </div>
             <div className="flex items-center gap-3">
               <Avatar
-                src={profile?.avatar}
-                name={`@${MOCK_WORKER.github.login}`}
+                src={githubAvatar}
+                name={`@${githubLogin}`}
                 size="lg"
-                alt={`@${MOCK_WORKER.github.login}`}
+                alt={`@${githubLogin}`}
               />
               <div>
-                <p className="font-medium text-ink dark:text-white">@{MOCK_WORKER.github.login}</p>
+                <p className="font-medium text-ink dark:text-white">@{githubLogin}</p>
+                {githubName !== githubLogin ? (
+                  <p className="text-[13px] text-ink-mute">{githubName}</p>
+                ) : null}
                 <p className="text-[12px] text-ink-mute">Shown on every assigned task card</p>
               </div>
             </div>

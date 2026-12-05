@@ -22,18 +22,28 @@ export class GithubApiError extends Error {
 }
 
 /**
+ * Resolves the bearer token for a request (override → env GITHUB_TOKEN).
+ */
+function resolveToken(accessToken?: string): string {
+  const token = accessToken?.trim() || getGithubConfig().token;
+  if (!token) {
+    throw new Error("GitHub token required (organiser OAuth or GITHUB_TOKEN)");
+  }
+  return token;
+}
+
+/**
  * GET a GitHub REST path with Accept + API version headers.
- * Inputs: path (e.g. `/repos/o/r/pulls/1`), optional query. Outputs: JSON.
- * Errors: GithubApiError on non-2xx; Error when live mode has no token.
+ * Inputs: path (e.g. `/repos/o/r/pulls/1`), optional query, optional accessToken.
+ * Outputs: JSON. Errors: GithubApiError on non-2xx.
  */
 export async function githubGetJson<T>(
   path: string,
   query?: Record<string, string>,
+  accessToken?: string,
 ): Promise<T> {
   const cfg = getGithubConfig();
-  if (!cfg.token) {
-    throw new Error("GITHUB_TOKEN is required for live GitHub API calls");
-  }
+  const token = resolveToken(accessToken);
 
   const url = new URL(
     path.startsWith("http") ? path : `${cfg.apiBase}${path}`,
@@ -48,7 +58,7 @@ export async function githubGetJson<T>(
     method: "GET",
     headers: {
       Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${cfg.token}`,
+      Authorization: `Bearer ${token}`,
       "X-GitHub-Api-Version": cfg.apiVersion,
       "User-Agent": "volpay-hackathon",
     },
@@ -57,6 +67,44 @@ export async function githubGetJson<T>(
 
   if (!res.ok) {
     // Do not include response body — may contain sensitive fragments.
+    throw new GithubApiError(
+      res.status,
+      path,
+      `GitHub API ${res.status} for ${path}`,
+    );
+  }
+
+  return (await res.json()) as T;
+}
+
+/**
+ * POST JSON to a GitHub REST path.
+ * Inputs: path, body, optional accessToken. Outputs: JSON.
+ * Errors: GithubApiError on non-2xx.
+ */
+export async function githubPostJson<T>(
+  path: string,
+  body: unknown,
+  accessToken?: string,
+): Promise<T> {
+  const cfg = getGithubConfig();
+  const token = resolveToken(accessToken);
+  const url = path.startsWith("http") ? path : `${cfg.apiBase}${path}`;
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": cfg.apiVersion,
+      "User-Agent": "volpay-hackathon",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
     throw new GithubApiError(
       res.status,
       path,

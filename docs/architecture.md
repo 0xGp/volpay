@@ -1,6 +1,6 @@
 # Architecture
 
-UI-first mock dashboards exist under `/organiser` and `/worker`. Domain modules under `lib/` are still largely stubs; mock receipt verify lives in `lib/mock/`.
+Organiser / worker / public boards read **live Postgres tasks** (`/api/tasks`). Create-task and Submit proof write to DB. GitHub Connect persists worker identity. Mock UI fixtures remain for seeded demos (`tsk_02`). Mock receipt helpers still live in `lib/mock/` for signature fixtures.
 
 ## Parts
 
@@ -8,7 +8,7 @@ UI-first mock dashboards exist under `/organiser` and `/worker`. Domain modules 
 |---|---|---|
 | Public board (`app/board`) | Off-chain, Vercel | Guest / public eye: 3 KPI cards; read-only board (GitHub profile + ENSv2 payee; no claim/bid) |
 | Organiser UI (`app/organiser`) | Off-chain, Vercel | Connect GitHub org, 3 KPI cards, assign ENSv2, proof **validation debate**, payouts, ENS lookup, audit; top-left avatar + notifications |
-| Worker UI (`app/worker`) | Off-chain, same Vercel app | GitHub profile, 3 KPI cards, agent pipeline, **`/worker/payouts`** payments table, wallet popover. Thin check-in path still available for volunteer tasks |
+| Worker UI (`app/worker`) | Off-chain, same Vercel app | GitHub profile, 3 KPI cards, human PR pipeline (PR # → auto merge SHA), **`/worker/payouts`** payments table, wallet popover. Thin check-in path still available for volunteer tasks |
 | Route handlers and server actions (`app/api/*`) | Off-chain, same Next.js app | HTTP and form actions for tasks, proofs, verification, payouts |
 | Domain logic (`lib/<domain>/`) | Server-side in the Next.js app | Tasks, proofs, verification, payouts, **swaps** (Uniswap fund), workers, audit log. PostgreSQL via Drizzle |
 | Mock proof verify (`lib/mock/verify-proof.ts`) | Dev / UI-first | Hard-fact + mock signature checks for structured GitHub receipts |

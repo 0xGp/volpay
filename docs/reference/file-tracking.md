@@ -43,6 +43,25 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`db/migrations/README.md`](../../db/migrations/README.md) | db/migrations |
 | [`db/README.md`](../../db/README.md) | PostgreSQL / Drizzle schema and migrations |
 | [`db/schema.md`](../../db/schema.md) | Database schema (draft, PostgreSQL) |
+| [`db/schema.ts`](../../db/schema.ts) | Drizzle tables: workers, tasks, proofs, desk_notifications |
+| [`drizzle.config.ts`](../../drizzle.config.ts) | Drizzle Kit config |
+| [`lib/db.ts`](../../lib/db.ts) | Postgres + Drizzle client |
+| [`lib/tasks/tasks.ts`](../../lib/tasks/tasks.ts) | Live create/list/get/update tasks |
+| [`lib/tasks/tasks.selftest.ts`](../../lib/tasks/tasks.selftest.ts) | Live DB self-test (10 checks) |
+| [`lib/proofs/proofs.ts`](../../lib/proofs/proofs.ts) | Live proof submit/get |
+| [`lib/workers/workers.ts`](../../lib/workers/workers.ts) | Live GitHub↔ENS worker identity |
+| [`lib/notifications/notifications.ts`](../../lib/notifications/notifications.ts) | Live desk notifications create/list |
+| [`lib/notifications/notifications.selftest.ts`](../../lib/notifications/notifications.selftest.ts) | Desk notifications self-test |
+| [`lib/live/use-live-tasks.ts`](../../lib/live/use-live-tasks.ts) | Client hook for `/api/tasks` |
+| [`lib/live/use-live-notifications.ts`](../../lib/live/use-live-notifications.ts) | Client hook for `/api/notifications` |
+| [`docs/features/worker-human-pr-pipeline.md`](../features/worker-human-pr-pipeline.md) | Human PR # → auto merge SHA → organiser notify |
+| [`test/features/worker-human-pr-pipeline.spec.md`](../../test/features/worker-human-pr-pipeline.spec.md) | Spec: human PR pipeline |
+| [`app/api/tasks/route.ts`](../../app/api/tasks/route.ts) | GET/POST live tasks |
+| [`app/api/tasks/[id]/route.ts`](../../app/api/tasks/[id]/route.ts) | GET/PATCH one task + proof |
+| [`app/api/tasks/[id]/pr/route.ts`](../../app/api/tasks/[id]/pr/route.ts) | POST record merged PR + notify organiser |
+| [`app/api/notifications/route.ts`](../../app/api/notifications/route.ts) | GET live desk notifications |
+| [`app/api/proofs/route.ts`](../../app/api/proofs/route.ts) | GET/POST proofs (live GH hard facts) |
+| [`app/api/workers/me/route.ts`](../../app/api/workers/me/route.ts) | Connected worker + their tasks |
 | [`deploy/README.md`](../../deploy/README.md) | Vercel deploy notes |
 | [`docs/architecture.md`](../../docs/architecture.md) | System architecture: Next.js app, lib domains, chain |
 | [`docs/phases/README.md`](../../docs/phases/README.md) | Build phases after UI-first |
@@ -146,7 +165,11 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/github/oauth.ts`](../../lib/github/oauth.ts) | OAuth App authorize + code exchange + /user |
 | [`lib/github/session.ts`](../../lib/github/session.ts) | httpOnly Connect cookie (login + role, no token) |
 | [`lib/github/connect-client.ts`](../../lib/github/connect-client.ts) | Browser OAuth-or-mock Connect helpers |
-| [`lib/github/assign-map.ts`](../../lib/github/assign-map.ts) | GitHub login → org ENSv2 map for assign UI |
+| [`lib/github/assign-map.ts`](../../lib/github/assign-map.ts) | GitHub login → auto org ENSv2 map for assign UI |
+| [`lib/github/org-ens.ts`](../../lib/github/org-ens.ts) | Org parent + `{githubLogin}.{parent}` payee helper |
+| [`lib/github/urls.ts`](../../lib/github/urls.ts) | Repo / issue / compare / PR deep links |
+| [`lib/github/issues.ts`](../../lib/github/issues.ts) | Create live GitHub issues for create-task |
+| [`app/api/github/issues/route.ts`](../../app/api/github/issues/route.ts) | POST create issue (organiser OAuth or PAT) |
 | [`app/api/github/README.md`](../../app/api/github/README.md) | GitHub API routes |
 | [`app/api/github/pulls/[owner]/[repo]/[number]/route.ts`](../../app/api/github/pulls/[owner]/[repo]/[number]/route.ts) | GET normalized PR snapshot |
 | [`app/api/github/users/route.ts`](../../app/api/github/users/route.ts) | GET user search `?q=` |
@@ -154,6 +177,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/github/me/route.ts`](../../app/api/github/me/route.ts) | GET/DELETE Connect session |
 | [`app/api/github/oauth/start/route.ts`](../../app/api/github/oauth/start/route.ts) | OAuth start redirect |
 | [`app/api/github/callback/route.ts`](../../app/api/github/callback/route.ts) | OAuth callback |
+| [`app/api/github/repos/route.ts`](../../app/api/github/repos/route.ts) | GET organiser repos (live OAuth or fixture) |
+| [`lib/github/repos.ts`](../../lib/github/repos.ts) | List user/org repos for create-task import |
 | [`lib/mock/data.ts`](../../lib/mock/data.ts) | Mock tasks/proofs/payouts/ENS (+ avatar/displayName) + `getEnsProfile` + receipt fixtures |
 | [`lib/mock/session-store.ts`](../../lib/mock/session-store.ts) | Browser session mock: createAssignedTask, Connect GitHub → deliver assignment notifies |
 | [`lib/mock/session-store.selftest.ts`](../../lib/mock/session-store.selftest.ts) | Self-test: assign → Connect → bell notify |
@@ -172,7 +197,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/brand/usdc-mark.tsx`](../../components/brand/usdc-mark.tsx) | MockUSDC / USDC-style mark for wallet UI |
 | [`components/ui/wallet-send.tsx`](../../components/ui/wallet-send.tsx) | Wallet balance + Send funds (mock) |
 | [`components/ui/swap-modal.tsx`](../../components/ui/swap-modal.tsx) | Blurred Uniswap swap modal (ETH↔USDC GSAP) |
-| [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker agent pipeline; links to Submit for proof |
+| [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker human PR pipeline (PR # → auto SHA → save); links to Submit |
 | [`app/worker/submit/page.tsx`](../../app/worker/submit/page.tsx) | Worker Submit hub (sidebar) |
 | [`app/worker/submit/[id]/page.tsx`](../../app/worker/submit/[id]/page.tsx) | Checklist + multi-step sign proof receipt (2-col) |
 | [`app/worker/payouts/page.tsx`](../../app/worker/payouts/page.tsx) | Worker payments-received table (ENSv2 payee) |
@@ -180,6 +205,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: padded dialogs, blur scrim, pop-in, dismiss on move |
 | [`components/brand/logo-mark.tsx`](../../components/brand/logo-mark.tsx) | Logo mark only (no wordmark) |
 | [`public/brand/volpay-mark.svg`](../../public/brand/volpay-mark.svg) | Primary logo SVG |
+| [`public/brand/volpay-mark.png`](../../public/brand/volpay-mark.png) | Logo PNG 1024² (rasterized from SVG) |
+| [`public/brand/volpay-mark-512.png`](../../public/brand/volpay-mark-512.png) | Logo PNG 512² |
 | [`public/brand/volpay-logo-mark.jpg`](../../public/brand/volpay-logo-mark.jpg) | Raster logo for docs/pitch |
 | [`docs/brand/brand-identity.md`](../brand/brand-identity.md) | Volpay visual identity brief |
 | [`docs/brand/SKILL.md`](../brand/SKILL.md) | brand-identity skill (source for logo brief) |

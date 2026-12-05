@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
+import { githubIssueUrl, githubRepoUrl } from "@/lib/github/urls";
 import {
   getEnsProfile,
   profileAvatarForEns,
@@ -67,11 +68,27 @@ export function TaskCard({
         {profile?.personalEns && !compact ? (
           <Chip tone="neutral">personal {profile.personalEns}</Chip>
         ) : null}
-        {!compact && task.repo ? (
-          <Chip tone="neutral">
-            {task.repo}
-            {task.issue ? ` · ${task.issue}` : ""}
-          </Chip>
+        {task.repo && githubRepoUrl(task.repo) ? (
+          <a
+            href={githubRepoUrl(task.repo)!}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Chip tone="neutral">{task.repo}</Chip>
+          </a>
+        ) : null}
+        {task.issue && githubIssueUrl(task.repo, task.issue) ? (
+          <a
+            href={githubIssueUrl(task.repo, task.issue)!}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Chip tone="neutral">{task.issue}</Chip>
+          </a>
         ) : null}
       </div>
 

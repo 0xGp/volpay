@@ -123,7 +123,7 @@ export function WalletSend(props: WalletSendProps) {
             <input
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              placeholder="amaka.volpay.eth"
+              placeholder="amaka-vol.volpay.eth"
               className="input-field focus-ring font-mono"
             />
           </label>

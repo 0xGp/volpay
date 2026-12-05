@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { getGithubOAuthConfig } from "@/lib/github/oauth";
-import { clearGithubConnectSession, getGithubConnectSession } from "@/lib/github/session";
+import {
+  clearGithubConnectSession,
+  getGithubConnectSession,
+  toPublicGithubSession,
+} from "@/lib/github/session";
 import { getGithubConfig, isGithubLive } from "@/lib/github/config";
 
 /**
- * GET /api/github/me — current Connect session + mode flags (no secrets).
+ * GET /api/github/me — current Connect session + mode flags (no secrets / no token).
  * DELETE /api/github/me — clear Connect cookie.
  */
 export async function GET() {
@@ -13,7 +17,8 @@ export async function GET() {
   const cfg = getGithubConfig();
   return NextResponse.json({
     connected: Boolean(session),
-    session,
+    session: session ? toPublicGithubSession(session) : null,
+    canListRepos: Boolean(session?.role === "organiser" && session.accessToken),
     oauthConfigured: oauth.configured,
     hardFactsMode: isGithubLive() ? "live" : "fixture",
     defaultRepo: `${cfg.defaultOwner}/${cfg.defaultRepo}`,

@@ -4,6 +4,7 @@
  */
 import { ensForGithubLogin, hitsToAssignable } from "./assign-map";
 import { getGithubOAuthConfig } from "./oauth";
+import { payeeEnsFromGithubLogin } from "./org-ens";
 import {
   checkGithubHardFactsFromSnapshot,
   extractLinkedIssuesFromBody,
@@ -48,7 +49,7 @@ check("fixture linked #12", Boolean(snap?.linkedIssues.includes("#12")));
 
 const receipt = {
   taskId: "tsk_02",
-  workerEns: "tunde.volpay.eth",
+  workerEns: "tunde-dev.volpay.eth",
   repo: "0xGp/volpay",
   prNumber: 42,
   mergeCommitSha: "a1b2c3d4e5f6789012345678901234567890abcd",
@@ -58,7 +59,7 @@ const task = {
   id: "tsk_02",
   repo: "0xGp/volpay",
   issue: "#12",
-  workerEns: "tunde.volpay.eth",
+  workerEns: "tunde-dev.volpay.eth",
   status: "submitted" as const,
 };
 
@@ -79,7 +80,14 @@ void (async () => {
   // Live flag is env-dependent — only assert boolean type behaviour.
   check("isGithubLive returns boolean", typeof isGithubLive() === "boolean");
 
-  check("ensForGithubLogin tunde-dev", ensForGithubLogin("tunde-dev") === "tunde.volpay.eth");
+  check(
+    "ensForGithubLogin auto from GitHub login",
+    ensForGithubLogin("tunde-dev") === "tunde-dev.volpay.eth",
+  );
+  check(
+    "payeeEnsFromGithubLogin uses org parent",
+    payeeEnsFromGithubLogin("octocat", "volpay.eth") === "octocat.volpay.eth",
+  );
   const mapped = hitsToAssignable([
     {
       login: "tunde-dev",
@@ -88,7 +96,7 @@ void (async () => {
       htmlUrl: "https://github.com/tunde-dev",
     },
   ]);
-  check("hitsToAssignable keeps ENS", mapped[0]?.workerEns === "tunde.volpay.eth");
+  check("hitsToAssignable auto ENS", mapped[0]?.workerEns === "tunde-dev.volpay.eth");
   check(
     "OAuth reports configured boolean",
     typeof getGithubOAuthConfig().configured === "boolean",
