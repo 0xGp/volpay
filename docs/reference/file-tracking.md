@@ -228,7 +228,9 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/worker/submit/[id]/page.tsx`](../../app/worker/submit/[id]/page.tsx) | Checklist + multi-step sign proof receipt (2-col) |
 | [`app/worker/payouts/page.tsx`](../../app/worker/payouts/page.tsx) | Worker payments-received table (ENSv2 payee) |
 | [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar |
-| [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: padded dialogs, blur scrim, pop-in, dismiss on move |
+| [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: worker secondary = truncated wallet (not payee ENS) |
+| [`lib/wallet/format-address.ts`](../../lib/wallet/format-address.ts) | `truncateAddress` for worker/organiser profile chrome |
+| [`lib/wallet/format-address.selftest.ts`](../../lib/wallet/format-address.selftest.ts) | Self-test for `truncateAddress` |
 | [`components/brand/logo-mark.tsx`](../../components/brand/logo-mark.tsx) | Logo mark only (no wordmark) |
 | [`public/brand/volpay-mark.svg`](../../public/brand/volpay-mark.svg) | Primary logo SVG |
 | [`public/brand/volpay-mark.png`](../../public/brand/volpay-mark.png) | Logo PNG 1024² (rasterized from SVG) |

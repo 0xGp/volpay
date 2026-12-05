@@ -18,5 +18,7 @@ Worker ENSv2 resolves to payout address; GitHub is profile; personal ENS is disp
 | ENS-9 | `SEPOLIA_RPC_URL` set | `/organiser/ens` resolve | API returns `source: live` (address may be null until registered) |
 | ENS-10 | Worker Connect GitHub + wallet | Link | DB stores `{login}.{parent}` + payout_address (no personal ENS) |
 | ENS-11 | Create-task selects `@login` with linked wallet | On-chain write | Organiser signs `setAddress` → name resolves to **worker** payout address |
+| ENS-12 | Worker linked with payout address | Opens navbar / settings / desk profile | Shows truncated `0x…` wallet only — never `{login}.volpay.eth` |
+| ENS-13 | Worker identity cleared + GitHub cookie cleared | `/api/workers/me` polled | Does not recreate DB row; connected session stays empty until Connect |
 
 Self-test: `npx --yes tsx lib/mock/ens-profile.selftest.ts`; `npx --yes tsx lib/ens/ens.selftest.ts`; `npx --yes tsx lib/github/oauth-state.selftest.ts`
