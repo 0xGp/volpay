@@ -103,3 +103,60 @@ export async function generateAndResolvePayeeEns(githubLogin: string): Promise<{
 export function isHexAddress(value: string): value is Hex {
   return /^0x[0-9a-fA-F]{40}$/.test(value.trim());
 }
+
+export interface EnsReverseResult {
+  address: string;
+  name: string | null;
+  source: "live" | "unavailable";
+  error?: string;
+}
+
+/**
+ * Reverse-resolves a Sepolia wallet to its primary ENS name (if any).
+ * Inputs: 0x address. Output: name or null with source. Errors: none — failures return unavailable.
+ */
+export async function lookupEnsNameForAddress(
+  address: string,
+): Promise<EnsReverseResult> {
+  const normalised = normaliseAddress(address);
+  if (!normalised) {
+    return {
+      address: address.trim().toLowerCase(),
+      name: null,
+      source: "unavailable",
+      error: "Not a valid address",
+    };
+  }
+  if (!isEnsLive()) {
+    return {
+      address: normalised,
+      name: null,
+      source: "unavailable",
+      error: "SEPOLIA_RPC_URL is not set",
+    };
+  }
+  const client = getSepoliaClient();
+  if (!client) {
+    return {
+      address: normalised,
+      name: null,
+      source: "unavailable",
+      error: "Sepolia client unavailable",
+    };
+  }
+  try {
+    const name = await client.getEnsName({ address: normalised as Address });
+    return {
+      address: normalised,
+      name: name?.trim().toLowerCase() || null,
+      source: "live",
+    };
+  } catch (err) {
+    return {
+      address: normalised,
+      name: null,
+      source: "live",
+      error: err instanceof Error ? err.message : "ENS reverse lookup failed",
+    };
+  }
+}
