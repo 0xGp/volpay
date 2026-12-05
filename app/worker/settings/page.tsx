@@ -1,35 +1,74 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
-import { Chip, PillLink } from "@/components/ui/chip";
+import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/page-header";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
-import { WalletSend } from "@/components/ui/wallet-send";
 import { useTheme } from "@/components/theme/theme-provider";
-import { startGithubOAuthOrMock } from "@/lib/github/connect-client";
-import { getEnsProfile, MOCK_WORKER, MOCK_WORKER_WALLET } from "@/lib/mock/data";
-import { connectWorkerGithub, useMockSession } from "@/lib/mock/session-store";
+import { useConnectIdentity } from "@/components/identity/connect-identity-context";
+import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
+import { clearWalletSession } from "@/lib/wallet/connect-client";
+import type { LinkedIdentity } from "@/lib/workers/workers";
+
+interface IdentityResponse {
+  github?: {
+    login: string;
+    displayName: string;
+    avatarUrl: string;
+  } | null;
+  identity?: LinkedIdentity | null;
+}
 
 /**
- * Worker settings in the left-aligned three-column board.
- * Profile is GitHub. Payouts settle to the assigned ENSv2 name.
- * Inputs: none.
- * Output: GitHub, ENS, wallet, and appearance cards.
- * Errors: none.
+ * Worker settings: Connect GitHub + payout wallet (no personal ENS). Appearance.
  */
 export default function WorkerSettingsPage() {
   const { theme, setTheme } = useTheme();
   const { toasts, notify } = useToasts();
-  const session = useMockSession();
-  const githubConnected = session.workerGithubConnected;
-  const gh = session.workerGithub;
-  const githubLogin = gh?.login ?? MOCK_WORKER.github.login;
-  const githubName = gh?.displayName ?? MOCK_WORKER.name;
-  const profile = getEnsProfile(MOCK_WORKER.ens);
-  const githubAvatar =
-    gh?.avatarUrl || `https://github.com/${githubLogin}.png` || profile?.avatar;
+  const { openConnect } = useConnectIdentity();
+  const [loading, setLoading] = useState(true);
+  const [github, setGithub] = useState<IdentityResponse["github"]>(null);
+  const [identity, setIdentity] = useState<LinkedIdentity | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      const res = await fetch("/api/identity/link", { cache: "no-store" });
+      const data = (await res.json()) as IdentityResponse;
+      if (!res.ok) {
+        setLoading(false);
+        return;
+      }
+      setGithub(data.github ?? null);
+      setIdentity(data.identity ?? null);
+    } catch {
+      // keep prior
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search.replace(/^\?/, ""));
+    if (params.get("loggedOut") === "1") {
+      window.history.replaceState({}, "", "/worker/settings");
+      clearWalletSession();
+      setGithub(null);
+      setIdentity(null);
+      notify("success", "Logged out — Connect again when ready");
+    }
+  }, [notify]);
+
+  const linked = Boolean(github?.login && identity?.payoutAddress);
+  const payeeEns =
+    identity?.ensName ??
+    (github?.login ? payeeEnsFromGithubLogin(github.login) : null);
 
   return (
     <PageEnter className="space-y-6">
@@ -37,129 +76,94 @@ export default function WorkerSettingsPage() {
       <PageHeader
         eyebrow="Dev desk"
         title="Settings"
-        description="Profile is GitHub. Payouts always settle to your assigned ENSv2 name."
+        description="Connect GitHub and your payout wallet. Org ENSv2 payee is auto from your login — no personal ENS required."
       />
 
-      <div data-layout="settings-board" className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <section data-enter className="surface space-y-4 p-5">
-            <div className="flex items-center justify-between gap-3">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section data-enter className="surface space-y-4 p-5 lg:col-span-2">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
               <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-                GitHub profile
+                Identity
               </h2>
-              <Chip tone={githubConnected ? "info" : "neutral"}>
-                {githubConnected ? "Connected" : "Not connected"}
-              </Chip>
+              <p className="mt-1 text-[13px] text-ink-mute">
+                GitHub → wallet. When the organiser pays your org ENS name, funds go to this wallet.
+              </p>
             </div>
-            <div className="flex items-center gap-3">
-              <Avatar
-                src={githubAvatar}
-                name={`@${githubLogin}`}
-                size="lg"
-                alt={`@${githubLogin}`}
-              />
-              <div>
-                <p className="font-medium text-ink dark:text-white">@{githubLogin}</p>
-                {githubName !== githubLogin ? (
-                  <p className="text-[13px] text-ink-mute">{githubName}</p>
-                ) : null}
-                <p className="text-[12px] text-ink-mute">Shown on every assigned task card</p>
-              </div>
-            </div>
-            {githubConnected ? null : (
-              <Pressable
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  void (async () => {
-                    try {
-                      const mode = await startGithubOAuthOrMock("worker");
-                      if (mode === "mock") {
-                        const n = connectWorkerGithub();
-                        notify(
-                          "success",
-                          n > 0
-                            ? `${n} assignment${n === 1 ? "" : "s"} delivered to the bell`
-                            : "GitHub connected (mock — add OAuth env for live)",
-                        );
-                      }
-                    } catch {
-                      notify("error", "Could not start GitHub connect");
-                    }
-                  })();
-                }}
-              >
-                Connect GitHub
+            {linked ? (
+              <Chip tone="info">Linked</Chip>
+            ) : (
+              <Pressable type="button" className="btn-primary" onClick={() => openConnect()}>
+                Connect
               </Pressable>
             )}
-          </section>
+          </div>
 
-        <section data-enter className="surface space-y-3 p-5">
-            <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-              ENS identity
-            </h2>
-            <DataLine label="Personal / legacy ENS" value={MOCK_WORKER.personalEns ?? "—"} />
-            <DataLine label="Payout ENSv2 (assigned)" value={MOCK_WORKER.ens} />
-            <p className="text-[12px] text-ink-mute">
-              Tasks may show different titles. Money always resolves to the ENSv2 above.
-            </p>
-            <p className="break-all font-mono text-[12px] text-ink-mute">{MOCK_WORKER.address}</p>
-          </section>
-
-        <section data-enter className="surface space-y-3 p-5">
-            <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-              Agent wallet
-            </h2>
-            <WalletSend
-              balanceUsd={MOCK_WORKER_WALLET.balanceUsd}
-              tokenLabel={MOCK_WORKER_WALLET.tokenLabel}
-              onError={(message) => notify("error", message)}
-              onSuccess={(message) => notify("success", message)}
-            />
-            <p className="text-[12px] text-ink-mute">
-              {MOCK_WORKER_WALLET.allowlisted
-                ? "Allowlisted on the Bloxchain treasury"
-                : "Not allowlisted. Payouts will revert."}
-            </p>
-            <PillLink href="/worker/payouts">Payments table</PillLink>
-          </section>
+          {loading ? (
+            <p className="text-[12px] text-ink-faint">Loading…</p>
+          ) : linked && github && identity ? (
+            <div className="flex items-center gap-3 rounded-card border border-mist-line p-4 dark:border-white/10">
+              <Avatar
+                src={github.avatarUrl || `https://github.com/${github.login}.png`}
+                name={github.displayName}
+                size="md"
+                alt={`@${github.login}`}
+              />
+              <div className="min-w-0">
+                <p className="font-semibold text-ink dark:text-white">@{github.login}</p>
+                <p className="truncate font-mono text-[12px] text-ink-mute">
+                  pay → {payeeEns}
+                </p>
+                <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">
+                  {identity.payoutAddress}
+                </p>
+              </div>
+            </div>
+          ) : github ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-mist-line p-4 dark:border-white/10">
+              <div className="flex items-center gap-3">
+                <Avatar
+                  src={github.avatarUrl || `https://github.com/${github.login}.png`}
+                  name={github.displayName}
+                  size="md"
+                  alt={`@${github.login}`}
+                />
+                <div>
+                  <p className="font-semibold text-ink dark:text-white">@{github.login}</p>
+                  <p className="text-[12px] text-ink-mute">Finish wallet link in Connect</p>
+                </div>
+              </div>
+              <Pressable type="button" className="btn-primary" onClick={() => openConnect()}>
+                Continue
+              </Pressable>
+            </div>
+          ) : (
+            <p className="text-[13px] text-ink-mute">Not connected yet.</p>
+          )}
+        </section>
 
         <section data-enter className="surface space-y-4 p-5">
-            <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-              Appearance
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {(["light", "dark"] as const).map((mode) => (
-                <Pressable
-                  key={mode}
-                  type="button"
-                  onClick={() => setTheme(mode)}
-                  className={`rounded-full border px-4 py-1.5 text-[12px] font-semibold capitalize ${
-                    theme === mode
-                      ? "border-black-100 bg-black-100 text-white-100"
-                      : "border-mist-line bg-white-100 text-ink dark:border-white/15 dark:bg-[#111827] dark:text-white-100"
-                  }`}
-                >
-                  {mode}
-                </Pressable>
-              ))}
-            </div>
-          </section>
+          <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+            Appearance
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {(["light", "dark"] as const).map((mode) => (
+              <Pressable
+                key={mode}
+                type="button"
+                onClick={() => setTheme(mode)}
+                className={`rounded-full border px-4 py-1.5 text-[12px] font-semibold capitalize ${
+                  theme === mode
+                    ? "border-black-100 bg-black-100 text-white-100"
+                    : "border-mist-line bg-white-100 text-ink dark:border-white/15 dark:bg-[#111827] dark:text-white-100"
+                }`}
+              >
+                {mode}
+              </Pressable>
+            ))}
+          </div>
+        </section>
       </div>
     </PageEnter>
-  );
-}
-
-/**
- * Compact settings key/value row.
- * Inputs: label and value.
- * Output: a stacked label and monospaced value.
- * Errors: none.
- */
-function DataLine(props: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-ink-faint">{props.label}</p>
-      <p className="mt-1 font-mono text-[13px] text-ink dark:text-white">{props.value}</p>
-    </div>
   );
 }

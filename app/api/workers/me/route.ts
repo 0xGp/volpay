@@ -49,6 +49,7 @@ export async function GET() {
         githubLogin: worker.githubLogin,
         displayName: worker.displayName,
         avatarUrl: worker.avatarUrl,
+        payoutAddress: worker.payoutAddress,
         githubConnectedAt: worker.githubConnectedAt?.toISOString() ?? null,
         allowlisted: worker.allowlisted,
       },

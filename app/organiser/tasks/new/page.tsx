@@ -220,14 +220,42 @@ export default function CreateTaskPage() {
   }
 
   /**
-   * Ensures `{login}.{parent}` resolves on-chain to the organiser wallet (Permissioned Resolver).
-   * Inputs: ens name. Output: live address or throws. Errors: wallet / tx / resolve failures.
+   * Ensures `{login}.{parent}` resolves on-chain to the worker's linked payout wallet.
+   * Organiser wallet signs the Permissioned Resolver write (docs: parent owns records).
+   * Inputs: ens name + github login. Output: live address. Errors: waiting / wallet / tx.
    */
-  async function ensurePayeeOnchain(ensName: string): Promise<string> {
+  async function ensurePayeeOnchain(
+    ensName: string,
+    githubLogin: string,
+  ): Promise<string> {
     setEnsOnchain("checking");
     setEnsOnchainTx(null);
-    const wallet = readWalletSession() ?? (await connectBrowserWallet());
-    const organiserAddr = wallet.address.toLowerCase();
+
+    const workerRes = await fetch(
+      `/api/workers/by-github?login=${encodeURIComponent(githubLogin)}`,
+      { cache: "no-store" },
+    );
+    const workerBody = (await workerRes.json()) as {
+      payoutAddress?: string | null;
+      linked?: boolean;
+      error?: string;
+    };
+    if (!workerRes.ok) {
+      throw new Error(workerBody.error ?? "Could not load worker payout address");
+    }
+    const payout = workerBody.payoutAddress?.trim().toLowerCase() ?? null;
+    if (!payout) {
+      setEnsOnchain("idle");
+      setEnsOnchainAddr(null);
+      throw new Error(
+        `@${githubLogin} has not linked a wallet yet — they Connect GitHub + wallet on /worker first`,
+      );
+    }
+
+    // Organiser signs the resolver write (must hold roles on volpay.eth).
+    if (!readWalletSession()) {
+      await connectBrowserWallet();
+    }
 
     const res = await fetch(
       `/api/ens/resolve?name=${encodeURIComponent(ensName)}`,
@@ -242,7 +270,7 @@ export default function CreateTaskPage() {
       throw new Error(data.error ?? "ENS resolve failed");
     }
 
-    if (data.address?.toLowerCase() === organiserAddr) {
+    if (data.address?.toLowerCase() === payout) {
       setEnsOnchain("live");
       setEnsOnchainAddr(data.address);
       return data.address;
@@ -257,12 +285,11 @@ export default function CreateTaskPage() {
     setEnsOnchain("writing");
     const written = await setSubnameAddrOnchain({
       ensName,
-      payoutAddress: organiserAddr,
+      payoutAddress: payout,
       resolverAddress: data.resolver,
     });
     setEnsOnchainTx(written.txHash);
 
-    // Poll until Universal Resolver sees the new addr (or timeout).
     for (let i = 0; i < 8; i += 1) {
       await new Promise((r) => setTimeout(r, 2000));
       const check = await fetch(
@@ -270,7 +297,7 @@ export default function CreateTaskPage() {
         { cache: "no-store" },
       );
       const body = (await check.json()) as { address?: string | null };
-      if (body.address?.toLowerCase() === organiserAddr) {
+      if (body.address?.toLowerCase() === payout) {
         setEnsOnchain("live");
         setEnsOnchainAddr(body.address);
         return body.address;
@@ -278,12 +305,12 @@ export default function CreateTaskPage() {
     }
 
     setEnsOnchain("live");
-    setEnsOnchainAddr(organiserAddr);
-    return organiserAddr;
+    setEnsOnchainAddr(payout);
+    return payout;
   }
 
   /**
-   * Picks a GitHub user, locks auto org ENSv2, then writes/resolves it on-chain to the organiser.
+   * Picks a GitHub user, locks auto org ENSv2, then points that name on-chain at their linked wallet.
    */
   async function selectAssignee(user: MockGithubAssignableUser): Promise<void> {
     const workerEns = ensForGithubLogin(user.login);
@@ -303,10 +330,10 @@ export default function CreateTaskPage() {
       `Mapped @${next.login} → pay ${next.workerEns} (auto · ${searchSource})`,
     );
     try {
-      const addr = await ensurePayeeOnchain(workerEns);
+      const addr = await ensurePayeeOnchain(workerEns, next.login);
       notify(
         "success",
-        `${workerEns} on-chain → ${addr.slice(0, 10)}… (organiser wallet)`,
+        `${workerEns} on-chain → ${addr.slice(0, 10)}… (worker wallet)`,
       );
     } catch (err) {
       setEnsOnchain("error");
@@ -314,7 +341,7 @@ export default function CreateTaskPage() {
         "error",
         err instanceof Error
           ? err.message
-          : "Could not set ENS on-chain — connect organiser wallet and retry",
+          : "Could not set ENS on-chain — worker must link wallet, then retry",
       );
     }
   }
@@ -786,8 +813,8 @@ export default function CreateTaskPage() {
                     </div>
                     <p className="text-[11px] text-ink-faint">
                       Always GitHub login + org parent ({getOrgEnsParent()}) — not editable.
-                      Choosing writes the addr on the parent Permissioned Resolver to the
-                      organiser wallet (docs: resolver-record subnames).
+                      On-chain addr = that worker&apos;s linked wallet (after they Connect on
+                      /worker). Organiser signs the resolver write.
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       {ensOnchain === "checking" ? (
@@ -816,6 +843,7 @@ export default function CreateTaskPage() {
                               try {
                                 const addr = await ensurePayeeOnchain(
                                   assignee.workerEns,
+                                  assignee.login,
                                 );
                                 notify(
                                   "success",
