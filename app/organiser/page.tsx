@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { PageHeader } from "@/components/ui/page-header";
@@ -13,23 +13,16 @@ import { TaskStatusBadge } from "@/components/ui/status-badge";
 import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard, IconPayout, IconPlus } from "@/components/ui/icons";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
-import {
-  readGithubCallbackParams,
-  startGithubOAuthOrMock,
-} from "@/lib/github/connect-client";
+import { useConnectIdentity } from "@/components/identity/connect-identity-context";
 import {
   MOCK_CONNECTED_GITHUB,
-  MOCK_ORGANISER,
   getEnsProfile,
   profileLabelForEns,
   type MockProof,
   type MockTask,
 } from "@/lib/mock/data";
 import { useLiveTasks } from "@/lib/live/use-live-tasks";
-import {
-  connectOrganiserGithub,
-  useMockSession,
-} from "@/lib/mock/session-store";
+import { useMockSession } from "@/lib/mock/session-store";
 
 const columns = [
   { id: "open", label: "To do" },
@@ -127,8 +120,8 @@ function ReviewPin({
  * GitHub connect, proof-review pins, and status lanes (uneven heights).
  */
 export default function OrganiserTaskBoardPage() {
-  const { toasts, notify } = useToasts();
-  const oauthHandled = useRef(false);
+  const { toasts } = useToasts();
+  const { openConnect } = useConnectIdentity();
   const session = useMockSession();
   const {
     tasks: liveTasks,
@@ -140,7 +133,7 @@ export default function OrganiserTaskBoardPage() {
   );
   const githubConnected = session.organiserGithubConnected;
   const gh = session.organiserGithub;
-  const githubLogin = gh?.login ?? MOCK_ORGANISER.github.login;
+  const githubLogin = gh?.login ?? "org";
   const githubName = gh?.displayName ?? githubLogin;
   const githubAvatar =
     gh?.avatarUrl || `https://github.com/${githubLogin}.png`;
@@ -170,47 +163,6 @@ export default function OrganiserTaskBoardPage() {
       cancelled = true;
     };
   }, [liveTasks.length]);
-
-  useEffect(() => {
-    if (oauthHandled.current) return;
-    const cb = readGithubCallbackParams(window.location.search.replace(/^\?/, ""));
-    if (!cb.status) return;
-    oauthHandled.current = true;
-    window.history.replaceState({}, "", "/organiser");
-    if (cb.status === "connected") {
-      const login = cb.login ?? MOCK_ORGANISER.github.login;
-      connectOrganiserGithub({
-        login,
-        displayName: login,
-        avatarUrl: `https://github.com/${login}.png`,
-      });
-      notify("success", `GitHub @${login} — org desk ready`);
-      return;
-    }
-    notify("error", `GitHub connect failed (${cb.reason ?? "oauth"})`);
-  }, [notify]);
-
-  /**
-   * Starts OAuth when configured; otherwise mock-connects the org desk.
-   */
-  async function onConnectGithub() {
-    try {
-      const mode = await startGithubOAuthOrMock("organiser");
-      if (mode === "mock") {
-        connectOrganiserGithub({
-          login: MOCK_ORGANISER.github.login,
-          displayName: MOCK_ORGANISER.github.login,
-          avatarUrl: `https://github.com/${MOCK_ORGANISER.github.login}.png`,
-        });
-        notify(
-          "success",
-          `Connected @${MOCK_ORGANISER.github.login} (mock — add OAuth env for live)`,
-        );
-      }
-    } catch {
-      notify("error", "Could not start GitHub connect");
-    }
-  }
 
   return (
     <PageEnter className="space-y-6">
@@ -285,8 +237,8 @@ export default function OrganiserTaskBoardPage() {
             {githubConnected ? (
               <Chip tone="info" className="self-start">Connected</Chip>
             ) : (
-              <Pressable type="button" className="btn-primary" onClick={() => void onConnectGithub()}>
-                Connect GitHub
+              <Pressable type="button" className="btn-primary" onClick={() => openConnect()}>
+                Connect
               </Pressable>
             )}
           </section>
