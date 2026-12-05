@@ -16,6 +16,8 @@ export interface GithubProofReceiptFields {
 export interface GithubPullSnapshot {
   repo: string;
   prNumber: number;
+  /** GitHub `state`. Closed without `merged` is cancelled or rejected. */
+  state: "open" | "closed";
   merged: boolean;
   mergeCommitSha: string | null;
   authorLogin: string;

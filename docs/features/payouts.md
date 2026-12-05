@@ -33,7 +33,7 @@ When a worker records a merged PR, the organiser proof desk shows the **full mer
 1. The agent binds the request to that merge commit and the assigned ENSv2 payee.
 2. It writes a `payouts` row. Badge `waiting` until a Bloxchain transaction confirms. This path does **not** invent a tx hash and does **not** mark the task paid.
 3. A raw `0x` payee is stored as `blocked`. Hard-fact failure, AI fail, or a SHA mismatch is refused.
-4. **Reject proof** sets the task to `rejected` and blocks any open request.
+4. There is no organiser reject button. **Rejected** is shown only when GitHub says the pull request was cancelled, deleted, or closed without a merge. That state clears the merge hash and does not pay.
 
 Chain submit still needs `BLOXCHAIN_ACCOUNT_ADDRESS`, `BLOXCHAIN_AGENT_SIGNER_PRIVATE_KEY`, and `SEPOLIA_RPC_URL`. Those are empty in the current environment, so a successful click stays **waiting**.
 

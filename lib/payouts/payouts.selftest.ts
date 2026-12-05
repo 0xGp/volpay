@@ -2,6 +2,7 @@
  * Self-test for the payout agent decision (no database, no chain).
  * Run: npx --yes tsx lib/payouts/payouts.selftest.ts
  */
+import { classifyPullLife } from "@/lib/github/pull-life";
 import { decideAgentPayout, normaliseMergeSha, reviewMergeSha } from "./decide";
 
 const SHA = "c358f72cdba9dd872a982fe833587978ae19d102";
@@ -34,6 +35,7 @@ const base = {
   chainReady: false,
   alreadySettled: false,
   amountUsd: 10,
+  pullLife: "merged" as const,
 };
 
 const queued = decideAgentPayout(base);
@@ -109,6 +111,32 @@ check(
   "review falls back to the recorded SHA",
   reviewMergeSha({ recordedMergeSha: SHA.toUpperCase() }) === SHA,
 );
+
+const closed = decideAgentPayout({ ...base, pullLife: "rejected" });
+check(
+  "cancelled or deleted pull request is not paid",
+  closed.outcome === "refuse" && closed.error.toLowerCase().includes("no payment"),
+);
+
+const open = decideAgentPayout({ ...base, pullLife: "open" });
+check(
+  "open pull request has no merge payment",
+  open.outcome === "refuse" && open.error.includes("No merge commit"),
+);
+
+const unconfirmed = decideAgentPayout({ ...base, pullLife: null });
+check(
+  "unconfirmed merge is not paid",
+  unconfirmed.outcome === "refuse",
+);
+
+check("merged pull is payable life", classifyPullLife({ found: true, merged: true, state: "closed" }) === "merged");
+check(
+  "closed unmerged pull is rejected",
+  classifyPullLife({ found: true, merged: false, state: "closed" }) === "rejected",
+);
+check("deleted pull is rejected", classifyPullLife({ found: false }) === "rejected");
+check("open pull is not rejected", classifyPullLife({ found: true, merged: false, state: "open" }) === "open");
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
