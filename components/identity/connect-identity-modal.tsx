@@ -280,14 +280,16 @@ export function ConnectIdentityModal() {
 
       if (role === "organiser") {
         setSyncPhase("ens");
-        await fetchWalletEns(wallet.address);
+        const found = await fetchWalletEns(wallet.address);
+        if (!found) {
+          setError(
+            "No ENS name on this wallet — set a primary Sepolia ENS, then continue",
+          );
+          return;
+        }
       }
 
-      if (identity?.ensName && identity.payoutAddress) {
-        setStep("done");
-        window.dispatchEvent(new Event("volpay:identity-updated"));
-        return;
-      }
+      // Always re-link organiser from wallet ENS → GitHub (server reverse-resolves).
       autoLinkStarted.current = false;
       setStep("link");
     } catch (err) {
@@ -299,8 +301,7 @@ export function ConnectIdentityModal() {
   }
 
   /**
-   * POSTs exclusive GitHub ↔ wallet ↔ ENS link, then shows done.
-   * Organiser sends the wallet's primary ENS when present.
+   * POSTs GitHub ↔ wallet ENS link. Organiser: server looks up ENS from wallet address.
    * Inputs: none. Output: none. Errors: sets error.
    */
   const onLinkEns = useCallback(async (): Promise<void> => {
@@ -310,21 +311,22 @@ export function ConnectIdentityModal() {
     }
     setBusy(true);
     setError(null);
-    setSyncPhase("linking");
     try {
-      let ensForLink = walletEns;
-      if (role === "organiser" && !ensForLink) {
+      if (role === "organiser") {
         setSyncPhase("ens");
-        ensForLink = await fetchWalletEns(walletAddress);
-        setSyncPhase("linking");
+        const found = walletEns ?? (await fetchWalletEns(walletAddress));
+        if (!found) {
+          setError(
+            "No ENS name on this wallet — set a primary Sepolia ENS, then link again",
+          );
+          return;
+        }
       }
+      setSyncPhase("linking");
       const res = await fetch("/api/identity/link", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          walletAddress,
-          ...(role === "organiser" && ensForLink ? { ensName: ensForLink } : {}),
-        }),
+        body: JSON.stringify({ walletAddress }),
       });
       const data = (await res.json()) as IdentityResponse;
       if (!res.ok) {
@@ -495,7 +497,8 @@ export function ConnectIdentityModal() {
                 </div>
               ) : null}
               <p className="text-[13px] leading-relaxed text-ink-mute">
-                Choose a wallet. Volpay switches it to Sepolia automatically, then links your ENS.
+                Choose a Sepolia wallet. Volpay reads the ENS name on that address, then links it to
+                your GitHub.
               </p>
               <ul className="space-y-2">
                 <li>

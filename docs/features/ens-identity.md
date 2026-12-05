@@ -25,11 +25,11 @@ Task **titles** differ per bounty; many tasks map to **one** assigned ENSv2 paye
 One **Connect** button (navbar, board, settings, create-task) opens a multi-step modal:
 
 1. **GitHub** — OAuth with `state=organiser:connect`. Callback returns to the desk with `?connect=1` and the modal reopens mid-flow (syncing → wallet).
-2. **Wallet** — EIP-1193 browser wallet; Volpay auto-switches to Sepolia (`wallet_switchEthereumChain` / add chain if missing). Address is remembered for link.
-3. **Link ENS** — short syncing pulse. **Organiser** uses the primary ENS already on the wallet (Sepolia reverse resolve, e.g. `volpay.eth`); falls back to `{githubLogin}.{ENS_PARENT_NAME}` only if the wallet has no name. **Worker** always uses the generated org payee. Stores an exclusive 1:1 map with the wallet as `payout_address`.
-4. **Done** — shows `@github` + that ENS name (navbar secondary line too).
+2. **Wallet** — EIP-1193 browser wallet; auto-switch to Sepolia. Address is remembered for link.
+3. **Link ENS** — short syncing pulse. **Organiser:** reverse-resolve ENS from the wallet address (required) and bind that name to the connected GitHub (`DELETE /api/identity/link` clears the prior link + GitHub session). **Worker:** always `{githubLogin}.{ENS_PARENT_NAME}`. Stores exclusive 1:1 map with wallet as `payout_address`.
+4. **Done** — shows `@github` + wallet ENS (navbar secondary line too).
 
-**Return visit:** Log out clears cookie + wallet session. Connect again → GitHub OAuth → if the exclusive link already exists in Postgres, the modal advances to **Done** and shows GitHub + ENS immediately.
+**Reset:** Organiser Log out calls `DELETE /api/identity/link` (clears DB link + GitHub cookie + wallet session). Connect again: GitHub → wallet → search ENS on address → link to GitHub.
 
 **On-chain** — `/api/ens/resolve` uses `SEPOLIA_RPC_URL` + viem. Until the name is registered on Sepolia ENS, Volpay still keeps the exclusive link; the lookup page shows unresolved.
 
