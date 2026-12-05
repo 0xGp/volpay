@@ -18,6 +18,7 @@ const config: Config = {
           5: "#1C1C1C0D",
         },
         white: {
+          DEFAULT: "#FFFFFF",
           100: "#FFFFFF",
         },
         brand: {
