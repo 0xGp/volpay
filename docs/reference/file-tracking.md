@@ -158,7 +158,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/ens/config.ts`](../../lib/ens/config.ts) | Sepolia RPC + Universal Resolver |
 | [`lib/ens/resolve.ts`](../../lib/ens/resolve.ts) | resolveEnsName via viem |
 | [`lib/ens/ens.selftest.ts`](../../lib/ens/ens.selftest.ts) | ENS generation + resolve self-test |
-| [`lib/wallet/connect-client.ts`](../../lib/wallet/connect-client.ts) | Browser wallet connect (EIP-1193) |
+| [`lib/wallet/connect-client.ts`](../../lib/wallet/connect-client.ts) | Browser wallet connect + auto Sepolia switch (EIP-1193) |
+| [`lib/wallet/connect-client.selftest.ts`](../../lib/wallet/connect-client.selftest.ts) | Sepolia chain constant self-test |
 | [`app/api/ens/resolve/route.ts`](../../app/api/ens/resolve/route.ts) | GET live ENS resolve / generate from GitHub |
 | [`app/api/identity/link/route.ts`](../../app/api/identity/link/route.ts) | GET/POST exclusive GitHub ↔ ENS ↔ wallet |
 | [`lib/payouts/decide.ts`](../../lib/payouts/decide.ts) | Pure payout-agent decision from merge SHA |
