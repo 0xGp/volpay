@@ -45,6 +45,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`db/schema.md`](../../db/schema.md) | Database schema (draft, PostgreSQL) |
 | [`deploy/README.md`](../../deploy/README.md) | Vercel deploy notes |
 | [`docs/architecture.md`](../../docs/architecture.md) | System architecture: Next.js app, lib domains, chain |
+| [`docs/phases/README.md`](../../docs/phases/README.md) | Build phases after UI-first |
+| [`docs/phases/02-functionality-github-ens-assign.md`](../../docs/phases/02-functionality-github-ens-assign.md) | Phase 02: GitHub search → exclusive ENSv2 assign → notify |
 | [`docs/decisions/000-product-name.md`](../../docs/decisions/000-product-name.md) | ADR 000: product name Volpay (Accepted) |
 | [`docs/decisions/001-stack.md`](../../docs/decisions/001-stack.md) | ADR 001: Next.js App Router + Drizzle + Vercel (Accepted) |
 | [`docs/decisions/002-ensv2-sepolia.md`](../../docs/decisions/002-ensv2-sepolia.md) | ADR 002: ENSv2 on Sepolia for identity |
@@ -143,14 +145,17 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/organiser/proofs/[id]/page.tsx`](../../app/organiser/proofs/[id]/page.tsx) | Proof review: receipt JSON, signature, hard facts, AI |
 | [`app/organiser/tasks/new/page.tsx`](../../app/organiser/tasks/new/page.tsx) | Create task + mock connected GitHub |
 | [`app/organiser/settings/page.tsx`](../../app/organiser/settings/page.tsx) | Organiser settings: left-aligned 3-column board, pill links |
-| [`app/worker/settings/page.tsx`](../../app/worker/settings/page.tsx) | Worker settings: left-aligned 3-column board, payments pill |
-| [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker proof submit (check-in or signed GitHub receipt) |
+| [`app/worker/settings/page.tsx`](../../app/worker/settings/page.tsx) | Worker settings: left-aligned 3-column board, USDC Send wallet, payments pill |
+| [`components/brand/usdc-mark.tsx`](../../components/brand/usdc-mark.tsx) | MockUSDC / USDC-style mark for wallet UI |
+| [`components/ui/wallet-send.tsx`](../../components/ui/wallet-send.tsx) | Wallet balance + Send funds (mock) |
+| [`components/ui/swap-modal.tsx`](../../components/ui/swap-modal.tsx) | Blurred Uniswap swap modal (ETH↔USDC GSAP) |
+| [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker agent pipeline; links to Submit for proof |
+| [`app/worker/submit/page.tsx`](../../app/worker/submit/page.tsx) | Worker Submit hub (sidebar) |
+| [`app/worker/submit/[id]/page.tsx`](../../app/worker/submit/[id]/page.tsx) | Checklist + multi-step sign proof receipt (2-col) |
 | [`app/worker/payouts/page.tsx`](../../app/worker/payouts/page.tsx) | Worker payments-received table (ENSv2 payee) |
 | [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar |
 | [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: padded dialogs, blur scrim, pop-in, dismiss on move |
 | [`components/brand/logo-mark.tsx`](../../components/brand/logo-mark.tsx) | Logo mark only (no wordmark) |
-| [`components/brand/usdc-mark.tsx`](../../components/brand/usdc-mark.tsx) | MockUSDC mark on the organiser wallet |
-| [`components/ui/swap-modal.tsx`](../../components/ui/swap-modal.tsx) | Blurred Uniswap swap modal on the wallet page |
 | [`public/brand/volpay-mark.svg`](../../public/brand/volpay-mark.svg) | Primary logo SVG |
 | [`public/brand/volpay-logo-mark.jpg`](../../public/brand/volpay-logo-mark.jpg) | Raster logo for docs/pitch |
 | [`docs/brand/brand-identity.md`](../brand/brand-identity.md) | Volpay visual identity brief |

@@ -122,6 +122,85 @@ export const MOCK_CONNECTED_GITHUB = {
   connectedAt: "2026-03-01T09:00:00Z",
 };
 
+/** Repos the organiser can mock-import before creating a task. */
+export const MOCK_IMPORTABLE_REPOS = [
+  { fullName: "0xGp/volpay", defaultBranch: "main" },
+  { fullName: "0xGp/volpay-bounties", defaultBranch: "main" },
+] as const;
+
+/**
+ * GitHub user row for create-task search → exclusive org ENSv2 map (Phase 02 UI).
+ * `workerEns` is 1:1 with `login` in this fixture set.
+ */
+export interface MockGithubAssignableUser {
+  login: string;
+  displayName: string;
+  avatar: string;
+  /** Org ENSv2 payee — exclusive to this GitHub login in the mock. */
+  workerEns: string;
+  /** When true, assignment notification can fire immediately after save. */
+  githubConnected: boolean;
+}
+
+/**
+ * Searchable assignable workers (avatar + login → ENSv2).
+ * Do not reuse workerEns across two logins — exclusive map.
+ */
+export const mockGithubAssignableUsers: MockGithubAssignableUser[] = [
+  {
+    login: "tunde-dev",
+    displayName: "Tunde",
+    avatar: "/avatars/tunde.svg",
+    workerEns: "tunde.volpay.eth",
+    githubConnected: true,
+  },
+  {
+    login: "amaka-vol",
+    displayName: "Amaka",
+    avatar: "/avatars/amaka.svg",
+    workerEns: "amaka.volpay.eth",
+    githubConnected: false,
+  },
+];
+
+/**
+ * Filters mock GitHub users by login or display name (case-insensitive).
+ * Inputs: query string. Output: matching assignable rows (empty query → all).
+ */
+export function searchMockGithubUsers(query: string): MockGithubAssignableUser[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...mockGithubAssignableUsers];
+  return mockGithubAssignableUsers.filter(
+    (u) =>
+      u.login.toLowerCase().includes(q) ||
+      u.displayName.toLowerCase().includes(q) ||
+      u.workerEns.toLowerCase().includes(q),
+  );
+}
+
+/**
+ * Returns whether this GitHub login is already bound to a different ENS than proposed.
+ * Inputs: login, ens. Output: conflict reason or null when free / matching.
+ */
+export function exclusiveGithubEnsConflict(
+  login: string,
+  workerEns: string,
+): string | null {
+  const byLogin = mockGithubAssignableUsers.find(
+    (u) => u.login.toLowerCase() === login.trim().toLowerCase(),
+  );
+  const byEns = mockGithubAssignableUsers.find(
+    (u) => u.workerEns.toLowerCase() === workerEns.trim().toLowerCase(),
+  );
+  if (byLogin && byLogin.workerEns.toLowerCase() !== workerEns.trim().toLowerCase()) {
+    return `@${login} is already mapped to ${byLogin.workerEns}`;
+  }
+  if (byEns && byEns.login.toLowerCase() !== login.trim().toLowerCase()) {
+    return `${workerEns} is already mapped to @${byEns.login}`;
+  }
+  return null;
+}
+
 /**
  * Deterministic mock signature for a GitHub proof receipt.
  * Demo-only; not a real cryptographic EIP-712 digest.

@@ -7,6 +7,7 @@ import {
   Briefcase,
   ClipboardList,
   Coins,
+  FilePenLine,
   LayoutGrid,
   Moon,
   Plus,
@@ -14,6 +15,7 @@ import {
   Settings,
   Sun,
   Users,
+  Wallet,
 } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { Pressable } from "@/components/motion/pressable";
@@ -29,12 +31,13 @@ export interface NavItem {
 const iconByHref: Record<string, ComponentType<{ className?: string }>> = {
   "/organiser": LayoutGrid,
   "/organiser/tasks/new": Plus,
-  "/organiser/fund": Coins,
+  "/organiser/fund": Wallet,
   "/organiser/payouts": Coins,
   "/organiser/ens": Search,
   "/organiser/audit": ClipboardList,
   "/organiser/settings": Settings,
   "/worker": Users,
+  "/worker/submit": FilePenLine,
   "/worker/payouts": Coins,
   "/worker/settings": Settings,
   "/board": LayoutGrid,
@@ -99,12 +102,12 @@ export function AppShell({
             <div className="flex items-center gap-3">
               <LogoMark size={40} />
               <div>
-                <p className="text-caption uppercase text-ink-faint">Role</p>
-                <p className="text-[12px] font-semibold text-ink dark:text-white">{role}</p>
+
+                <p className="text-lg font-semibold text-ink dark:text-white">PAYS</p>
               </div>
             </div>
             <div className="mt-3 rounded-md border border-mist-line bg-mist-inset px-3 py-2 dark:border-white/10 dark:bg-white/5">
-              <p className="text-caption uppercase text-ink-faint">Search</p>
+
               <div className="mt-1 flex items-center gap-2 text-ink-mute">
                 <Search className="h-4 w-4" strokeWidth={1.75} />
                 <span className="text-[12px]">Task, ENS, payout…</span>
@@ -125,11 +128,10 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2.5 px-3 py-2 text-body transition duration-200 ${
-                      active
-                        ? "bg-black-100 text-white-100 dark:bg-white dark:text-ink"
-                        : "text-ink-mute hover:bg-mist-inset hover:text-ink dark:hover:bg-white/5 dark:hover:text-white"
-                    }`}
+                    className={`flex items-center gap-2.5 px-3 py-2 text-body transition duration-200 ${active
+                      ? "bg-black-100 text-white-100 dark:bg-white dark:text-ink"
+                      : "text-ink-mute hover:bg-mist-inset hover:text-ink dark:hover:bg-white/5 dark:hover:text-white"
+                      }`}
                   >
                     <Icon className="h-[17px] w-[17px]" strokeWidth={1.75} />
                     {item.label}
@@ -239,11 +241,10 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`whitespace-nowrap px-3 py-1.5 text-[12px] font-semibold transition ${
-                    active
-                      ? "bg-black-100 text-white-100 dark:bg-white dark:text-ink"
-                      : "border border-mist-line text-ink-mute"
-                  }`}
+                  className={`whitespace-nowrap px-3 py-1.5 text-[12px] font-semibold transition ${active
+                    ? "bg-black-100 text-white-100 dark:bg-white dark:text-ink"
+                    : "border border-mist-line text-ink-mute"
+                    }`}
                 >
                   {item.label}
                 </Link>
