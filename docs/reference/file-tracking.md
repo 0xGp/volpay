@@ -164,6 +164,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/identity/link/route.ts`](../../app/api/identity/link/route.ts) | GET/POST/DELETE identity; organiser wallet ENS → GitHub |
 | [`scripts/clear-organiser-identity.ts`](../../scripts/clear-organiser-identity.ts) | CLI clear organiser identity rows for re-link |
 | [`scripts/list-workers.ts`](../../scripts/list-workers.ts) | CLI list worker identity rows |
+| [`scripts/set-ens-subname-addr.ts`](../../scripts/set-ens-subname-addr.ts) | Write ENSv2 Permissioned Resolver addr for a subname (Sepolia) |
 | [`lib/payouts/decide.ts`](../../lib/payouts/decide.ts) | Pure payout-agent decision from merge SHA |
 | [`lib/payouts/payouts.ts`](../../lib/payouts/payouts.ts) | Persist payout request; clear unpaid rows when the PR is closed |
 | [`lib/payouts/payouts.selftest.ts`](../../lib/payouts/payouts.selftest.ts) | Decision self-test |
