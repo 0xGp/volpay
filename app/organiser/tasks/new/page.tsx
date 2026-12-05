@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FolderGit2, Search } from "lucide-react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
+import { assignConflict, hitsToAssignable } from "@/lib/github/assign-map";
+import type { GithubUserHit } from "@/lib/github/users";
 import {
   MOCK_IMPORTABLE_REPOS,
-  exclusiveGithubEnsConflict,
-  searchMockGithubUsers,
   type MockGithubAssignableUser,
   type ProofType,
 } from "@/lib/mock/data";
@@ -40,12 +40,9 @@ export default function CreateTaskPage() {
   const [assignee, setAssignee] = useState<MockGithubAssignableUser | null>(null);
   const [manualEns, setManualEns] = useState("amaka.volpay.eth");
   const [saved, setSaved] = useState(false);
+  const [searchHits, setSearchHits] = useState<MockGithubAssignableUser[]>([]);
+  const [searchSource, setSearchSource] = useState<"fixture" | "live">("fixture");
   const assignSearchRef = useRef<HTMLDivElement>(null);
-
-  const searchHits = useMemo(
-    () => searchMockGithubUsers(githubQuery),
-    [githubQuery],
-  );
 
   useEffect(() => {
     /**
@@ -60,6 +57,34 @@ export default function CreateTaskPage() {
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, [dropdownOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const handle = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch(
+            `/api/github/users?q=${encodeURIComponent(githubQuery)}`,
+            { cache: "no-store" },
+          );
+          if (!res.ok || cancelled) return;
+          const data = (await res.json()) as {
+            source?: "fixture" | "live";
+            users?: GithubUserHit[];
+          };
+          if (cancelled) return;
+          setSearchSource(data.source === "live" ? "live" : "fixture");
+          setSearchHits(hitsToAssignable(data.users ?? []));
+        } catch {
+          if (!cancelled) setSearchHits([]);
+        }
+      })();
+    }, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
+  }, [githubQuery]);
 
   /**
    * Mock-imports a repo; on success unlocks the create-task form.
@@ -78,7 +103,7 @@ export default function CreateTaskPage() {
    * Picks a GitHub user and locks the exclusive ENSv2 payee mapping.
    */
   function selectAssignee(user: MockGithubAssignableUser) {
-    const conflict = exclusiveGithubEnsConflict(user.login, user.workerEns);
+    const conflict = assignConflict(user.login, user.workerEns);
     if (conflict) {
       notify("error", conflict);
       return;
@@ -86,6 +111,7 @@ export default function CreateTaskPage() {
     setAssignee(user);
     setGithubQuery(user.login);
     setDropdownOpen(false);
+    notify("success", `Mapped @${user.login} → pay ${user.workerEns} (${searchSource})`);
   }
 
   const canSubmitGithub =
@@ -161,10 +187,7 @@ export default function CreateTaskPage() {
                 notify("error", "Search and select a GitHub user to assign.");
                 return;
               }
-              const conflict = exclusiveGithubEnsConflict(
-                assignee.login,
-                assignee.workerEns,
-              );
+              const conflict = assignConflict(assignee.login, assignee.workerEns);
               if (conflict) {
                 notify("error", conflict);
                 return;

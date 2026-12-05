@@ -2,6 +2,8 @@
  * Self-test: GitHub hard facts + issue parse + fixture mode (no network).
  * Run: npx --yes tsx lib/github/github.selftest.ts
  */
+import { ensForGithubLogin, hitsToAssignable } from "./assign-map";
+import { getGithubOAuthConfig } from "./oauth";
 import {
   checkGithubHardFactsFromSnapshot,
   extractLinkedIssuesFromBody,
@@ -76,6 +78,21 @@ void (async () => {
   check("config has default owner", cfg.defaultOwner.length > 0);
   // Live flag is env-dependent — only assert boolean type behaviour.
   check("isGithubLive returns boolean", typeof isGithubLive() === "boolean");
+
+  check("ensForGithubLogin tunde-dev", ensForGithubLogin("tunde-dev") === "tunde.volpay.eth");
+  const mapped = hitsToAssignable([
+    {
+      login: "tunde-dev",
+      displayName: "Tunde",
+      avatarUrl: "/avatars/tunde.svg",
+      htmlUrl: "https://github.com/tunde-dev",
+    },
+  ]);
+  check("hitsToAssignable keeps ENS", mapped[0]?.workerEns === "tunde.volpay.eth");
+  check(
+    "OAuth reports configured boolean",
+    typeof getGithubOAuthConfig().configured === "boolean",
+  );
 
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);

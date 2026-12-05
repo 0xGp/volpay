@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { WalletSend } from "@/components/ui/wallet-send";
 import { useTheme } from "@/components/theme/theme-provider";
+import { startGithubOAuthOrMock } from "@/lib/github/connect-client";
 import { getEnsProfile, MOCK_WORKER, MOCK_WORKER_WALLET } from "@/lib/mock/data";
 import { connectWorkerGithub, useMockSession } from "@/lib/mock/session-store";
 
@@ -61,16 +62,25 @@ export default function WorkerSettingsPage() {
                 type="button"
                 className="btn-primary"
                 onClick={() => {
-                  const n = connectWorkerGithub();
-                  notify(
-                    "success",
-                    n > 0
-                      ? `${n} assignment${n === 1 ? "" : "s"} delivered to the bell`
-                      : "GitHub connected",
-                  );
+                  void (async () => {
+                    try {
+                      const mode = await startGithubOAuthOrMock("worker");
+                      if (mode === "mock") {
+                        const n = connectWorkerGithub();
+                        notify(
+                          "success",
+                          n > 0
+                            ? `${n} assignment${n === 1 ? "" : "s"} delivered to the bell`
+                            : "GitHub connected (mock — add OAuth env for live)",
+                        );
+                      }
+                    } catch {
+                      notify("error", "Could not start GitHub connect");
+                    }
+                  })();
                 }}
               >
-                Connect GitHub (mock)
+                Connect GitHub
               </Pressable>
             )}
           </section>

@@ -135,9 +135,9 @@ function GithubSubmitLayout(props: { task: MockTask }) {
   }
 
   /**
-   * Builds a mock signed receipt and records a pending submission row.
+   * Builds a signed receipt, runs hard-fact verify (fixture or live), records pending row.
    */
-  function signReceipt() {
+  async function signReceipt() {
     try {
       const n = Number(prNumber);
       const signedAt = new Date().toISOString();
@@ -146,6 +146,33 @@ function GithubSubmitLayout(props: { task: MockTask }) {
         mergeCommitSha: mergeCommitSha.trim().toLowerCase(),
         signedAt,
       });
+
+      const verifyRes = await fetch("/api/github/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          receipt,
+          task: {
+            id: task.id,
+            repo: task.repo,
+            issue: task.issue,
+            workerEns: task.workerEns,
+            status: task.status,
+          },
+        }),
+      });
+      const verifyJson = (await verifyRes.json()) as {
+        allHardFactsPass?: boolean;
+        source?: string;
+        error?: string;
+        hardFacts?: { label: string; ok: boolean }[];
+      };
+
+      if (!verifyRes.ok) {
+        notify("error", verifyJson.error ?? "Hard-fact verify failed");
+        return;
+      }
+
       setRows((list) => [
         ...list,
         {
@@ -156,7 +183,18 @@ function GithubSubmitLayout(props: { task: MockTask }) {
         },
       ]);
       setDone(true);
-      notify("success", "Receipt signed. The submission is pending review.");
+      const failed = (verifyJson.hardFacts ?? []).filter((f) => !f.ok).map((f) => f.label);
+      if (verifyJson.allHardFactsPass) {
+        notify(
+          "success",
+          `Receipt signed · hard facts pass (${verifyJson.source ?? "fixture"}). Pending review.`,
+        );
+      } else {
+        notify(
+          "success",
+          `Receipt signed · hard facts held: ${failed.join(", ") || "check gate"} (${verifyJson.source ?? "fixture"}).`,
+        );
+      }
     } catch (err) {
       notify("error", err instanceof Error ? err.message : "Sign failed");
     }
@@ -281,7 +319,7 @@ function GithubSubmitLayout(props: { task: MockTask }) {
                 <Pressable
                   type="button"
                   className="btn-primary flex-1"
-                  onClick={signReceipt}
+                  onClick={() => void signReceipt()}
                   disabled={done || locked}
                 >
                   {done ? "Signed" : "Sign & submit"}

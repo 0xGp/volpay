@@ -23,6 +23,20 @@ export {
   verifyGithubHardFacts,
 } from "@/lib/github/hard-facts";
 export { getGithubUser, searchGithubUsers, type GithubUserHit } from "@/lib/github/users";
+export {
+  assignConflict,
+  ensForGithubLogin,
+  hitsToAssignable,
+} from "@/lib/github/assign-map";
+export {
+  buildGithubAuthorizeUrl,
+  exchangeGithubOAuthCode,
+  fetchGithubOAuthUser,
+  getGithubOAuthConfig,
+  type GithubOAuthConfig,
+  type GithubOAuthRole,
+  type GithubOAuthUser,
+} from "@/lib/github/oauth";
 export type {
   GithubBoundTask,
   GithubProofReceiptFields,

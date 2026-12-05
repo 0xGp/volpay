@@ -143,9 +143,17 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/github/users.ts`](../../lib/github/users.ts) | User search (fixture or live) |
 | [`lib/github/index.ts`](../../lib/github/index.ts) | GitHub domain exports |
 | [`lib/github/github.selftest.ts`](../../lib/github/github.selftest.ts) | Self-test for fixture hard facts + issue parse |
+| [`lib/github/oauth.ts`](../../lib/github/oauth.ts) | OAuth App authorize + code exchange + /user |
+| [`lib/github/session.ts`](../../lib/github/session.ts) | httpOnly Connect cookie (login + role, no token) |
+| [`lib/github/connect-client.ts`](../../lib/github/connect-client.ts) | Browser OAuth-or-mock Connect helpers |
+| [`lib/github/assign-map.ts`](../../lib/github/assign-map.ts) | GitHub login → org ENSv2 map for assign UI |
 | [`app/api/github/README.md`](../../app/api/github/README.md) | GitHub API routes |
 | [`app/api/github/pulls/[owner]/[repo]/[number]/route.ts`](../../app/api/github/pulls/[owner]/[repo]/[number]/route.ts) | GET normalized PR snapshot |
 | [`app/api/github/users/route.ts`](../../app/api/github/users/route.ts) | GET user search `?q=` |
+| [`app/api/github/verify/route.ts`](../../app/api/github/verify/route.ts) | POST hard-fact verify |
+| [`app/api/github/me/route.ts`](../../app/api/github/me/route.ts) | GET/DELETE Connect session |
+| [`app/api/github/oauth/start/route.ts`](../../app/api/github/oauth/start/route.ts) | OAuth start redirect |
+| [`app/api/github/callback/route.ts`](../../app/api/github/callback/route.ts) | OAuth callback |
 | [`lib/mock/data.ts`](../../lib/mock/data.ts) | Mock tasks/proofs/payouts/ENS (+ avatar/displayName) + `getEnsProfile` + receipt fixtures |
 | [`lib/mock/session-store.ts`](../../lib/mock/session-store.ts) | Browser session mock: createAssignedTask, Connect GitHub → deliver assignment notifies |
 | [`lib/mock/session-store.selftest.ts`](../../lib/mock/session-store.selftest.ts) | Self-test: assign → Connect → bell notify |

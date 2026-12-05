@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { PageHeader } from "@/components/ui/page-header";
@@ -13,6 +14,10 @@ import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard, IconPayout, IconTasks } from "@/components/ui/icons";
 import { WalletSend } from "@/components/ui/wallet-send";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
+import {
+  readGithubCallbackParams,
+  startGithubOAuthOrMock,
+} from "@/lib/github/connect-client";
 import {
   getEnsProfile,
   getPayoutsForWorker,
@@ -41,6 +46,8 @@ const phaseLabel: Record<AgentWorkPhase, string> = {
 export default function WorkerTasksPage() {
   const session = useMockSession();
   const { toasts, notify } = useToasts();
+  const router = useRouter();
+  const [oauthLogin, setOauthLogin] = useState<string | null>(null);
   const githubConnected = session.workerGithubConnected;
   const tasks = useMemo(
     () =>
@@ -61,18 +68,48 @@ export default function WorkerTasksPage() {
   const received = getPayoutsForWorker(MOCK_WORKER.ens).filter((p) => p.badge === "allowed")
     .length;
 
-  /**
-   * Connects GitHub and delivers any queued assignment notifications.
-   */
-  function onConnectGithub() {
-    const delivered = connectWorkerGithub();
-    if (delivered > 0) {
+  useEffect(() => {
+    const cb = readGithubCallbackParams(window.location.search.replace(/^\?/, ""));
+    if (cb.status === "connected") {
+      const delivered = connectWorkerGithub();
+      if (cb.login) setOauthLogin(cb.login);
       notify(
         "success",
-        `${delivered} assignment${delivered === 1 ? "" : "s"} from the organiser — check the bell, then start your agent.`,
+        delivered > 0
+          ? `GitHub @${cb.login ?? "connected"} · ${delivered} assignment${delivered === 1 ? "" : "s"} in the bell`
+          : `GitHub @${cb.login ?? "connected"} — ready for assignments`,
       );
-    } else {
-      notify("success", "GitHub connected. New assignments will notify the bell.");
+      router.replace("/worker");
+      return;
+    }
+    if (cb.status === "error") {
+      notify("error", `GitHub connect failed (${cb.reason ?? "oauth"})`);
+      router.replace("/worker");
+    }
+  }, [notify, router]);
+
+  /**
+   * Starts OAuth when configured; otherwise mock-connects and flushes notifies.
+   */
+  async function onConnectGithub() {
+    try {
+      const mode = await startGithubOAuthOrMock("worker");
+      if (mode === "mock") {
+        const delivered = connectWorkerGithub();
+        if (delivered > 0) {
+          notify(
+            "success",
+            `${delivered} assignment${delivered === 1 ? "" : "s"} from the organiser — check the bell, then start your agent.`,
+          );
+        } else {
+          notify(
+            "success",
+            "GitHub connected (mock — add OAuth env for live). New assignments will notify the bell.",
+          );
+        }
+      }
+    } catch {
+      notify("error", "Could not start GitHub connect");
     }
   }
 
@@ -139,7 +176,7 @@ export default function WorkerTasksPage() {
                 <p className="label-caps">Profile</p>
                 <p className="font-display text-title font-semibold text-ink dark:text-white">
                   {githubConnected
-                    ? `GitHub @${MOCK_WORKER.github.login}`
+                    ? `GitHub @${oauthLogin ?? MOCK_WORKER.github.login}`
                     : "Connect GitHub to show your agent profile"}
                 </p>
               </div>
@@ -154,7 +191,11 @@ export default function WorkerTasksPage() {
             {githubConnected ? (
               <Chip tone="info" className="self-start">Connected</Chip>
             ) : (
-              <Pressable type="button" className="btn-primary" onClick={onConnectGithub}>
+              <Pressable
+                type="button"
+                className="btn-primary"
+                onClick={() => void onConnectGithub()}
+              >
                 Connect GitHub
               </Pressable>
             )}
