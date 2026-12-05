@@ -18,16 +18,13 @@ import { Avatar } from "@/components/ui/avatar";
 import { WalletSend } from "@/components/ui/wallet-send";
 import {
   getEnsProfile,
-  getOrganiserNotifications,
-  getWorkerNotifications,
   MOCK_ORGANISER,
   MOCK_WORKER,
   MOCK_WORKER_WALLET,
-  unreadNotificationCount,
-  unreadOrganiserNotificationCount,
   type MockNotification,
   type NotificationKind,
 } from "@/lib/mock/data";
+import { useMockSession } from "@/lib/mock/session-store";
 
 type Panel = "none" | "wallet" | "notifications";
 
@@ -104,18 +101,19 @@ export function NavAccount({
   const walletId = useId();
   const bellId = useId();
 
+  const session = useMockSession();
   const unread =
     role === "Worker"
-      ? unreadNotificationCount()
+      ? session.workerNotifications.filter((n) => !n.read).length
       : role === "Organiser"
-        ? unreadOrganiserNotificationCount()
+        ? session.organiserNotifications.filter((n) => !n.read).length
         : 0;
 
   const notes: MockNotification[] =
     role === "Worker"
-      ? getWorkerNotifications()
+      ? session.workerNotifications
       : role === "Organiser"
-        ? getOrganiserNotifications()
+        ? session.organiserNotifications
         : [];
 
   const wallet = role === "Worker" ? MOCK_WORKER_WALLET : null;

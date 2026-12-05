@@ -17,10 +17,10 @@ import {
   MOCK_ORGANISER,
   getEnsProfile,
   mockProofs,
-  mockTasks,
   profileLabelForEns,
   type MockTask,
 } from "@/lib/mock/data";
+import { useMockSession } from "@/lib/mock/session-store";
 
 const columns = [
   { id: "open", label: "To do" },
@@ -111,6 +111,7 @@ function ReviewPin({ task }: { task: MockTask }) {
  */
 export default function OrganiserTaskBoardPage() {
   const [githubConnected, setGithubConnected] = useState(MOCK_CONNECTED_GITHUB.connected);
+  const { tasks: mockTasks } = useMockSession();
   const open = mockTasks.filter((t) => t.status === "open" || t.status === "submitted").length;
   const review = mockTasks.filter((t) => t.status === "reviewing" || t.status === "submitted")
     .length;
@@ -118,7 +119,7 @@ export default function OrganiserTaskBoardPage() {
 
   const prTasks = useMemo(
     () => mockTasks.filter((task) => task.proofType === "github_security_pr"),
-    [],
+    [mockTasks],
   );
 
   return (

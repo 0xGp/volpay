@@ -5,12 +5,8 @@ import { PageEnter } from "@/components/motion/page-enter";
 import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/page-header";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
-import {
-  getTasksForWorker,
-  MOCK_WORKER,
-  type AgentWorkPhase,
-  type MockTask,
-} from "@/lib/mock/data";
+import { MOCK_WORKER, type AgentWorkPhase, type MockTask } from "@/lib/mock/data";
+import { useMockSession } from "@/lib/mock/session-store";
 
 /**
  * Label for whether a task is ready to open the submit flow.
@@ -56,7 +52,8 @@ function canOpenSubmit(task: MockTask): boolean {
  * Worker Submit hub — pick an assigned bounty to open the dedicated proof page.
  */
 export default function WorkerSubmitIndexPage() {
-  const tasks = getTasksForWorker(MOCK_WORKER.ens);
+  const session = useMockSession();
+  const tasks = session.tasks.filter((t) => t.workerEns === MOCK_WORKER.ens);
   const ready = tasks.filter(canOpenSubmit);
   const waiting = tasks.filter((t) => !canOpenSubmit(t));
 
