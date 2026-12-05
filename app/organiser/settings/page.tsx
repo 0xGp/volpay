@@ -84,6 +84,18 @@ export default function OrganiserSettingsPage() {
   }, [reload]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search.replace(/^\?/, ""));
+    if (params.get("loggedOut") === "1") {
+      window.history.replaceState({}, "", "/organiser/settings");
+      clearWalletSession();
+      setGithub(null);
+      setIdentity(null);
+      setWalletPreview(null);
+      setChainId(null);
+      setStep("connect_github");
+      notify("success", "Logged out — connect GitHub again when ready");
+      return;
+    }
     const cb = readGithubCallbackParams(window.location.search.replace(/^\?/, ""));
     if (!cb.status) return;
     window.history.replaceState({}, "", "/organiser/settings");

@@ -5,12 +5,13 @@ import { fetchGithubMe } from "@/lib/github/connect-client";
 import {
   connectOrganiserGithub,
   connectWorkerGithub,
+  disconnectGithub,
   type ConnectedGithubProfile,
 } from "@/lib/mock/session-store";
 
 /**
- * On mount, loads /api/github/me and mirrors the Connect cookie into the mock session
- * so nav / desks show the live GitHub login + avatar.
+ * On mount, loads /api/github/me and mirrors the Connect cookie into the desk session.
+ * No cookie → disconnect chrome so logout stays logged out.
  */
 export function GithubSessionHydrate() {
   const done = useRef(false);
@@ -21,7 +22,11 @@ export function GithubSessionHydrate() {
     void (async () => {
       try {
         const me = await fetchGithubMe();
-        if (!me.session) return;
+        if (!me.session) {
+          disconnectGithub("organiser");
+          disconnectGithub("worker");
+          return;
+        }
         const profile: ConnectedGithubProfile = {
           login: me.session.login,
           displayName: me.session.displayName || me.session.login,
@@ -36,7 +41,8 @@ export function GithubSessionHydrate() {
           connectOrganiserGithub(profile);
         }
       } catch {
-        // Ignore — desks keep mock until Connect.
+        disconnectGithub("organiser");
+        disconnectGithub("worker");
       }
     })();
   }, []);

@@ -19,7 +19,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { WalletSend } from "@/components/ui/wallet-send";
 import {
   getEnsProfile,
-  MOCK_ORGANISER,
   MOCK_WORKER,
   MOCK_WORKER_WALLET,
   type MockNotification,
@@ -146,7 +145,11 @@ export function NavAccount({
   async function onLogout(): Promise<void> {
     setLoggingOut(true);
     try {
-      await fetch("/api/github/me", { method: "DELETE" });
+      await fetch("/api/github/me", {
+        method: "DELETE",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
       if (role === "Worker") {
         disconnectGithub("worker");
       } else if (role === "Organiser") {
@@ -154,12 +157,12 @@ export function NavAccount({
       }
       clearWalletSession();
       setSessionWallet(null);
-      setWalletNote("Logged out — GitHub and wallet disconnected");
       setPanel("none");
-      window.location.assign(role === "Worker" ? "/worker/settings" : "/organiser/settings");
+      window.location.assign(
+        role === "Worker" ? "/worker/settings?loggedOut=1" : "/organiser/settings?loggedOut=1",
+      );
     } catch {
       setWalletNote("Logout failed — try again");
-    } finally {
       setLoggingOut(false);
     }
   }
@@ -167,21 +170,17 @@ export function NavAccount({
   const wallet = role === "Worker" ? MOCK_WORKER_WALLET : null;
   const connectedGithub =
     role === "Worker"
-      ? session.workerGithub
+      ? session.workerGithubConnected
+        ? session.workerGithub
+        : null
       : role === "Organiser"
-        ? session.organiserGithub
+        ? session.organiserGithubConnected
+          ? session.organiserGithub
+          : null
         : null;
-  const githubLabel =
-    connectedGithub?.login ??
-    (role === "Worker"
-      ? MOCK_WORKER.github.login
-      : role === "Organiser"
-        ? MOCK_ORGANISER.github.login
-        : profile?.githubLogin);
-  const githubAvatar =
-    connectedGithub?.avatarUrl ||
-    (githubLabel ? `https://github.com/${githubLabel}.png` : undefined) ||
-    profile?.avatar;
+  const isConnected = Boolean(connectedGithub?.login);
+  const githubLabel = connectedGithub?.login ?? null;
+  const githubAvatar = connectedGithub?.avatarUrl || undefined;
   const githubDisplay =
     connectedGithub?.displayName && connectedGithub.displayName !== connectedGithub.login
       ? connectedGithub.displayName
@@ -301,9 +300,14 @@ export function NavAccount({
     return () => ctx.revert();
   }, []);
 
-  const primaryName = githubLabel
-    ? `@${githubLabel}`
-    : profile?.displayName ?? ens;
+  const primaryName = isConnected && githubLabel ? `@${githubLabel}` : "Not connected";
+  const secondaryLine = isConnected
+    ? githubDisplay
+      ? githubDisplay
+      : role === "Worker"
+        ? `pay → ${ens}`
+        : ens
+    : "Connect GitHub in Settings";
   const openRing = "ring-2 ring-sky/30";
 
   if (role === "Guest") {
@@ -384,11 +388,7 @@ export function NavAccount({
               {primaryName}
             </span>
             <span className="block truncate font-mono text-[10px] text-ink-faint">
-              {githubDisplay
-                ? githubDisplay
-                : role === "Worker"
-                  ? `pay → ${ens}`
-                  : ens}
+              {secondaryLine}
             </span>
           </span>
           {role === "Worker" ? (
@@ -415,12 +415,12 @@ export function NavAccount({
                   <p className="truncate font-display text-title font-semibold text-ink">
                     {primaryName}
                   </p>
-                  {githubDisplay ? (
-                    <p className="truncate text-[12px] text-ink-mute">{githubDisplay}</p>
+                  <p className="truncate text-[12px] text-ink-mute">{secondaryLine}</p>
+                  {isConnected ? (
+                    <p className="truncate font-mono text-[11px] text-ink-mute">
+                      {role === "Worker" ? `pay → ${ens}` : ens}
+                    </p>
                   ) : null}
-                  <p className="truncate font-mono text-[11px] text-ink-mute">
-                    {role === "Worker" ? `pay → ${ens}` : ens}
-                  </p>
                 </div>
               </div>
 
@@ -449,10 +449,12 @@ export function NavAccount({
                       {walletNote}
                     </p>
                   ) : null}
-                  <p className="mt-3 text-[12px] text-ink-mute">
-                    GitHub @{githubLabel}
-                    {MOCK_WORKER.personalEns ? ` · personal ${MOCK_WORKER.personalEns}` : ""}
-                  </p>
+                  {githubLabel ? (
+                    <p className="mt-3 text-[12px] text-ink-mute">
+                      GitHub @{githubLabel}
+                      {MOCK_WORKER.personalEns ? ` · personal ${MOCK_WORKER.personalEns}` : ""}
+                    </p>
+                  ) : null}
                   <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">{wallet.address}</p>
                   <ul className="mt-4 space-y-2 border-t border-mist-line pt-3">
                     {wallet.recent.map((row) => (
@@ -509,18 +511,30 @@ export function NavAccount({
               )}
 
               <div className="border-t border-mist-line px-5 py-3">
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-center gap-2 rounded-card border border-mist-line bg-white px-3 py-2.5 text-[13px] font-semibold text-[#C5221F] transition hover:bg-[#FFF1EF] disabled:opacity-50"
-                  disabled={loggingOut}
-                  onClick={() => void onLogout()}
-                >
-                  <LogOut className="h-4 w-4" strokeWidth={1.75} />
-                  {loggingOut ? "Logging out…" : "Log out"}
-                </button>
-                <p className="mt-2 text-center text-[11px] text-ink-faint">
-                  Disconnects GitHub and this browser wallet session
-                </p>
+                {isConnected || sessionWallet ? (
+                  <>
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-center gap-2 rounded-card border border-mist-line bg-white px-3 py-2.5 text-[13px] font-semibold text-[#C5221F] transition hover:bg-[#FFF1EF] disabled:opacity-50"
+                      disabled={loggingOut}
+                      onClick={() => void onLogout()}
+                    >
+                      <LogOut className="h-4 w-4" strokeWidth={1.75} />
+                      {loggingOut ? "Logging out…" : "Log out"}
+                    </button>
+                    <p className="mt-2 text-center text-[11px] text-ink-faint">
+                      Disconnects GitHub and this browser wallet session
+                    </p>
+                  </>
+                ) : (
+                  <Link
+                    href={role === "Worker" ? "/worker/settings" : "/organiser/settings"}
+                    className="flex w-full items-center justify-center rounded-card bg-black-100 px-3 py-2.5 text-[13px] font-semibold text-white-100 transition hover:bg-ink"
+                    onClick={() => setPanel("none")}
+                  >
+                    Connect in Settings
+                  </Link>
+                )}
               </div>
             </div>
           </div>
