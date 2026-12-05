@@ -29,4 +29,6 @@ Task **titles** differ per bounty; many tasks map to **one** assigned ENSv2 paye
 
 Settings: `/organiser/settings`. Lookup: `/organiser/ens`.
 
+Profile **Log out** (avatar menu) clears the GitHub Connect cookie and the browser wallet session. The exclusive ENS↔GitHub map in Postgres stays so the name cannot be stolen.
+
 - Status: live identity link + Sepolia resolve wired; parent registration still owner action on sepolia.app.ens.domains
