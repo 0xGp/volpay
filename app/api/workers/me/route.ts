@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
 import { getAgentCapacity } from "@/lib/claims/capacity";
-import { listClaimsForWorker } from "@/lib/claims/claims";
+import { listClaimsForWorkerDetailed } from "@/lib/claims/claims";
 import { getGithubConnectSession } from "@/lib/github/session";
 import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
 import {
@@ -43,7 +43,7 @@ export async function GET() {
         githubLogin: session.login,
       }),
       listLiveMarketListings(),
-      listClaimsForWorker(session.login),
+      listClaimsForWorkerDetailed(session.login),
       getAgentCapacity(session.login),
     ]);
 

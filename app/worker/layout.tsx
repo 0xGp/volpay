@@ -6,6 +6,7 @@ import { ConnectIdentityRoot } from "@/components/identity/connect-identity-root
 
 const nav = [
   { href: "/worker", label: "Bounties" },
+  { href: "/worker/claims", label: "Claims" },
   { href: "/worker/profile", label: "Profile" },
   { href: "/worker/submit", label: "Submit" },
   { href: "/worker/payouts", label: "Payouts" },

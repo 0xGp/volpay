@@ -148,7 +148,7 @@ export default function WorkerProfilePage() {
         "success",
         n === 0
           ? "Agent running — no tag matches yet"
-          : `Agent claimed ${n} listing${n === 1 ? "" : "s"}`,
+          : `Agent claimed ${n} listing${n === 1 ? "" : "s"} — Pending on Claims`,
       );
     } catch {
       notify("error", "Could not start agent");

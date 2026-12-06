@@ -6,7 +6,8 @@ Mock UI routes (Next.js App Router). Data: `lib/mock/data.ts`.
 |---|---|---|---|
 | Landing | Anyone | `/` | Role chooser Organiser / Worker |
 | Task board | Organiser | `/organiser` | Live board (tasks, bounty, ENS, status); BoardStatusFilter keeps multi-column masonry pins per card (not a single lane); CardSkeleton while loading; merges optimistic new task |
-| Worker desk | Worker | `/worker` | Stat + CardGridSkeleton until `/api/workers/me` resolves; Take over + assignments (listed bounties only on organiser/board) |
+| Worker desk | Worker | `/worker` | Stat + CardGridSkeleton until `/api/workers/me` resolves; open market + Take over + claims preview + assignments |
+| Worker claims | Worker | `/worker/claims` | Table of agent/manual claims with Pending / Assigned / Declined pills |
 | Worker profile | Worker | `/worker/profile` | ProfileSkeleton while agent identity loads |
 | Public board | Guest | `/board` | StatRowSkeleton + CardGridSkeleton while live tasks load |
 | Create task | Organiser | `/organiser/tasks/new` | **Import repo** first → form opens with **bold repo name** at the top. GitHub PR path: debounced user search opens dropdown with skeleton → avatar + name rows → exclusive ENSv2 map. **Save live task** shows Saving… then routes to `/organiser` (board skeleton + optimistic pin) |

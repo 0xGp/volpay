@@ -1,4 +1,9 @@
-import type { AiVerdict, PayoutBadge, TaskStatus } from "@/lib/mock/data";
+import type {
+  AiVerdict,
+  ClaimStatus,
+  PayoutBadge,
+  TaskStatus,
+} from "@/lib/mock/data";
 
 const taskStyles: Record<TaskStatus, string> = {
   open: "bg-[#E5F1FF] text-[#1C1C1C]",
@@ -54,6 +59,43 @@ const submissionStyles: Record<SubmissionStatus, string> = {
   approved: "bg-[#DCFCE7] text-[#15803D]",
   rejected: "bg-[#FCE8E6] text-[#C5221F]",
 };
+
+/** Worker-facing claim labels (accepted → Assigned). */
+const claimLabels: Record<ClaimStatus, string> = {
+  pending: "Pending",
+  accepted: "Assigned",
+  rejected: "Declined",
+};
+
+const claimStyles: Record<ClaimStatus, string> = {
+  pending: "bg-[#FFF7E5] text-[#92400E]",
+  accepted: "bg-[#DCFCE7] text-[#15803D]",
+  rejected: "bg-[#FCE8E6] text-[#C5221F]",
+};
+
+/**
+ * Round status pill for a market claim row.
+ * Inputs: pending | accepted | rejected. Output: Pending / Assigned / Declined pill.
+ * Errors: none (exhaustive on ClaimStatus).
+ */
+export function ClaimStatusPill({ status }: { status: ClaimStatus }) {
+  switch (status) {
+    case "pending":
+    case "accepted":
+    case "rejected":
+      return (
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold ${claimStyles[status]}`}
+        >
+          {claimLabels[status]}
+        </span>
+      );
+    default: {
+      const _exhaustive: never = status;
+      return _exhaustive;
+    }
+  }
+}
 
 /**
  * Round status pill for a worker submission row.
