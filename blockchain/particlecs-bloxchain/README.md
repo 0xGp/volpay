@@ -21,7 +21,11 @@ OWNER_PRIVATE_KEY=0x… npx --yes tsx scripts/deploy-bloxchain-account.ts
 
 Uses `@bloxchain/sdk` + `@bloxchain/contracts` catalog (`createx-v1.1.0`). Writes `BLOXCHAIN_ACCOUNT_ADDRESS` to local `.env`.
 
-Then open `https://bloxchain.app/workspace/11155111/<account>` → configure AGENT_REQUESTER + payee allowlist.
+```bash
+npx --yes tsx scripts/read-bloxchain-account.ts
+```
+
+Then open `https://bloxchain.app/workspace/11155111/<account>` → configure AGENT_REQUESTER + payee allowlist (allowed + blocked payout demo).
 
 ## Links
 

@@ -241,7 +241,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/bloxchain/mint-account.ts`](../../lib/bloxchain/mint-account.ts) | Mint Sepolia BasicAccount via official BasicFactory |
 | [`lib/bloxchain/mint-account.selftest.ts`](../../lib/bloxchain/mint-account.selftest.ts) | Offline catalog address self-test |
 | [`scripts/deploy-bloxchain-account.ts`](../../scripts/deploy-bloxchain-account.ts) | Deploy BasicAccount; writes `BLOXCHAIN_ACCOUNT_ADDRESS` |
-| [`scripts/resolve-smoke-subnames.ts`](../../scripts/resolve-smoke-subnames.ts) | Batch-write ENS smoke subname addr records |
+| [`scripts/read-bloxchain-account.ts`](../../scripts/read-bloxchain-account.ts) | Read-only Owner / Broadcaster / Recovery for minted account |
 | [`components/brand/logo-mark.tsx`](../../components/brand/logo-mark.tsx) | Logo mark only (no wordmark) |
 | [`public/brand/volpay-mark.svg`](../../public/brand/volpay-mark.svg) | Primary logo SVG |
 | [`public/brand/volpay-mark.png`](../../public/brand/volpay-mark.png) | Logo PNG 1024² (rasterized from SVG) |
