@@ -80,6 +80,12 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/ui/task-board-skeleton.tsx`](../../components/ui/task-board-skeleton.tsx) | Organiser board pulse skeleton (uses CardSkeleton) |
 | [`lib/live/use-live-notifications.ts`](../../lib/live/use-live-notifications.ts) | Client hook for `/api/notifications` |
 | [`lib/live/use-agent-status.ts`](../../lib/live/use-agent-status.ts) | Poll worker/organiser agent on + mode hints for CLI |
+| [`lib/agents/modes.ts`](../../lib/agents/modes.ts) | Organiser payout / Particle Guard toggles (wake on proof) |
+| [`lib/agents/modes.selftest.ts`](../../lib/agents/modes.selftest.ts) | Agent mode env parse self-test |
+| [`app/api/organiser/agent-modes/route.ts`](../../app/api/organiser/agent-modes/route.ts) | GET/PATCH organiser agent modes |
+| [`lib/wallet/tx-link.ts`](../../lib/wallet/tx-link.ts) | Sepolia tx URL / short hash / linkify helpers |
+| [`lib/wallet/tx-link.selftest.ts`](../../lib/wallet/tx-link.selftest.ts) | Tx link helper self-test |
+| [`components/ui/tx-hash-text.tsx`](../../components/ui/tx-hash-text.tsx) | Clickable Sepolia tx hash + linkified body text |
 | [`lib/agents/cli-lines.ts`](../../lib/agents/cli-lines.ts) | Build agent CLI stream lines from desk notifications |
 | [`lib/agents/cli-lines.selftest.ts`](../../lib/agents/cli-lines.selftest.ts) | Agent CLI line builder self-test |
 | [`components/layout/agent-cli-panel.tsx`](../../components/layout/agent-cli-panel.tsx) | Top-right agent CLI dropdown (terminal stream) |

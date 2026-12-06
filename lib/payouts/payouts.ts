@@ -7,10 +7,12 @@ import { payouts, type PayoutRow } from "@/db/schema";
 import { db } from "@/lib/db";
 import { getPullSnapshot, readPullLife, type PullLife } from "@/lib/github";
 import type { MockPayout, MockTask } from "@/lib/mock/data";
+import { setAgentModes } from "@/lib/agents/modes";
 import { createDeskNotification } from "@/lib/notifications/notifications";
 import { getLiveProof } from "@/lib/proofs/proofs";
 import { getLiveTask, updateLiveTask } from "@/lib/tasks/tasks";
 import { decideAgentPayout, type AgentPayoutDecision } from "@/lib/payouts/decide";
+import { notificationBodyWithTx } from "@/lib/wallet/tx-link";
 
 /**
  * True when the governed account, agent signer, and Sepolia RPC are all set.
@@ -204,18 +206,35 @@ export async function requestAgentPayout(taskId: string): Promise<{
   const updated = await updateLiveTask(taskId, { status: decision.taskStatus });
   if (!updated) throw new Error("Failed to update task after payout request");
 
+  /** Wake organiser CLI agent when a payout request is filed. */
+  try {
+    await setAgentModes({ payoutAgentOn: true, particleGuardOn: true });
+  } catch {
+    /* CLI wake is best-effort */
+  }
+  const bodyWithTx = notificationBodyWithTx(decision.reason, row.txHash);
+  await createDeskNotification({
+    audience: "organiser",
+    kind: "agent",
+    title:
+      decision.outcome === "block"
+        ? "Payout agent blocked request"
+        : "Payout agent requested bounty",
+    body: bodyWithTx,
+    taskId,
+  });
   await createDeskNotification({
     audience: "organiser",
     kind: "payout",
     title: decision.outcome === "block" ? "Payout blocked" : "Payout agent requested bounty",
-    body: decision.reason,
+    body: bodyWithTx,
     taskId,
   });
   await createDeskNotification({
     audience: "worker",
     kind: "payout",
     title: decision.outcome === "block" ? "Payout blocked" : "Bounty requested",
-    body: decision.reason,
+    body: bodyWithTx,
     taskId,
   });
 

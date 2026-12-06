@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Chip } from "@/components/ui/chip";
 import { DataTableShell, Td, Th, Tr } from "@/components/ui/data-table";
 import { PayoutBadgePill } from "@/components/ui/status-badge";
+import { TxHashLink, TxHashText } from "@/components/ui/tx-hash-text";
 import {
   getPayoutsForWorker,
   getTask,
@@ -93,14 +94,16 @@ export default function WorkerPayoutsPage() {
                   </Td>
                   <Td>
                     {p.reason ? (
-                      <p className="text-[13px] text-ink-mute">{p.reason}</p>
+                      <p className="text-[13px] text-ink-mute">
+                        <TxHashText text={p.reason} />
+                      </p>
                     ) : null}
-                    {shortTx ? (
-                      <p
-                        className="mt-0.5 font-mono text-[11px] text-ink-faint"
-                        title={p.txHash}
-                      >
-                        {shortTx}
+                    {shortTx && p.txHash ? (
+                      <p className="mt-0.5">
+                        <TxHashLink
+                          txHash={p.txHash}
+                          className="text-[11px] text-ink-faint text-sky-deep"
+                        />
                       </p>
                     ) : null}
                     {!p.reason && !shortTx ? (
