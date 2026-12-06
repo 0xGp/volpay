@@ -9,6 +9,7 @@ import { isDatabaseConfigured } from "@/lib/db";
 import {
   createDeskNotification,
   listDeskNotifications,
+  markAllDeskNotificationsRead,
 } from "@/lib/notifications/notifications";
 
 async function main() {
@@ -44,6 +45,12 @@ async function main() {
 
   const listed = await listDeskNotifications("organiser");
   check("list includes created", listed.some((n) => n.id === created.id));
+
+  const updated = await markAllDeskNotificationsRead("organiser");
+  check("mark all updates at least the new row", updated >= 1);
+  const after = await listDeskNotifications("organiser");
+  const marked = after.find((n) => n.id === created.id);
+  check("marked row is read", marked?.read === true);
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed > 0 ? 1 : 0);
