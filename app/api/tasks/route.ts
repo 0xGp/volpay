@@ -6,6 +6,7 @@ import {
   listLiveMarketListings,
   listLiveTasks,
 } from "@/lib/tasks/tasks";
+import { normalizeMarketTags } from "@/lib/market/tags";
 import { liveExclusiveGithubEnsConflict } from "@/lib/workers/workers";
 import type { ProofType } from "@/lib/mock/data";
 
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
       repo?: string;
       issue?: string;
       organiserEns?: string;
+      tags?: string[];
     };
 
     const title = body.title?.trim() ?? "";
@@ -84,6 +86,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const tags = normalizeMarketTags(body.tags ?? []);
+    if (!body.workerEns && !body.githubLogin && tags.length === 0) {
+      return NextResponse.json(
+        { error: "Add 1–3 market tags so worker agents can match" },
+        { status: 400 },
+      );
+    }
+
     if (body.githubLogin && body.workerEns) {
       const conflict = await liveExclusiveGithubEnsConflict(
         body.githubLogin,
@@ -104,6 +114,7 @@ export async function POST(request: Request) {
       repo: body.repo,
       issue: body.issue,
       organiserEns: body.organiserEns,
+      tags,
     });
 
     if (task.marketStatus === "listed") {

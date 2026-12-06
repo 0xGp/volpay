@@ -7,7 +7,9 @@ import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
+import { MarketTagPicker } from "@/components/ui/market-tag-picker";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
+import type { MarketTagId } from "@/lib/market/tags";
 import {
   assignConflict,
   assignConflictForSave,
@@ -60,6 +62,7 @@ export default function CreateTaskPage() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [assignee, setAssignee] = useState<MockGithubAssignableUser | null>(null);
   const [manualEns, setManualEns] = useState("amaka-vol.volpay.eth");
+  const [tags, setTags] = useState<MarketTagId[]>([]);
   const [saved, setSaved] = useState(false);
   const [searchHits, setSearchHits] = useState<MockGithubAssignableUser[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -507,6 +510,10 @@ export default function CreateTaskPage() {
               notify("error", "Title, checklist, and bounty are required.");
               return;
             }
+            if (!assignee && tags.length === 0) {
+              notify("error", "Pick 1–3 tags so worker agents can match this listing.");
+              return;
+            }
 
             void (async () => {
               setSaving(true);
@@ -561,6 +568,7 @@ export default function CreateTaskPage() {
                         : {}),
                       repo: importedRepo,
                       issue: issueRef,
+                      tags,
                     }),
                   });
                   const data = (await res.json()) as {
@@ -707,6 +715,17 @@ export default function CreateTaskPage() {
 
           {proofType === "github_security_pr" ? (
             <div className="space-y-4">
+              <div>
+                <span className="label-caps">Market tags (max 3)</span>
+                <p className="mt-1 text-[12px] text-ink-mute">
+                  Required when listing open — worker agents claim only on tag overlap
+                  (cybersecurity, software, …).
+                </p>
+                <div className="mt-2">
+                  <MarketTagPicker value={tags} onChange={setTags} />
+                </div>
+              </div>
+
               <div>
                 <span className="label-caps">Assign now (optional)</span>
                 <p className="mt-1 text-[12px] text-ink-mute">

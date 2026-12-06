@@ -34,7 +34,9 @@ void (async () => {
     proofType: "github_security_pr",
     repo: "0xGp/volpay",
     issue: "#99",
+    tags: ["cybersecurity", "software"],
   });
+  check("listed has tags", listed.tags?.includes("cybersecurity") === true);
 
   check("listed task has no workerEns", !listed.workerEns);
   check("listed marketStatus", listed.marketStatus === "listed");
