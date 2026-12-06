@@ -1,11 +1,13 @@
 /**
- * Self-test: market tag normalize + rules match (no DB).
+ * Self-test: free-typed market tags + rules match (no DB).
  * Run: npx --yes tsx lib/market/tags.selftest.ts
  */
 import {
   MAX_MARKET_TAGS,
+  marketTagLabel,
   normalizeMarketTags,
   overlappingTags,
+  slugifyMarketTag,
   tagsMatch,
 } from "./tags";
 
@@ -22,38 +24,29 @@ function check(label: string, ok: boolean): void {
   }
 }
 
+check("slugify spaces", slugifyMarketTag("Cyber Security") === "cyber-security");
 check(
-  "normalize keeps catalog ids",
-  normalizeMarketTags(["cybersecurity", "software", "nope"]).join(",") ===
-    "cybersecurity,software",
+  "normalize free tags",
+  normalizeMarketTags(["Cybersecurity", "  software ", "XSS"]).join(",") ===
+    "cybersecurity,software,xss",
 );
 check(
   "normalize caps at 3",
-  normalizeMarketTags([
-    "cybersecurity",
-    "software",
-    "frontend",
-    "devops",
-  ]).length === MAX_MARKET_TAGS,
+  normalizeMarketTags(["a", "b", "c", "d"]).length === MAX_MARKET_TAGS,
 );
 check(
   "match on overlap",
   tagsMatch(["cybersecurity", "software"], ["software", "research"]),
 );
-check(
-  "no match when disjoint",
-  !tagsMatch(["cybersecurity"], ["frontend"]),
-);
-check(
-  "no match when task untagged",
-  !tagsMatch([], ["cybersecurity"]),
-);
+check("no match when disjoint", !tagsMatch(["cybersecurity"], ["frontend"]));
+check("no match when task untagged", !tagsMatch([], ["cybersecurity"]));
 check(
   "overlap list",
   overlappingTags(["cybersecurity", "devops"], ["devops", "research"]).join(
     ",",
   ) === "devops",
 );
+check("label display", marketTagLabel("smart-contracts") === "Smart Contracts");
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);
