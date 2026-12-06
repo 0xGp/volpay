@@ -55,6 +55,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/market/tags.ts`](../../lib/market/tags.ts) | Free-typed tags, max 3, slug normalize + rules match |
 | [`lib/market/tags.selftest.ts`](../../lib/market/tags.selftest.ts) | Tag normalize + match self-test |
 | [`components/ui/market-tag-picker.tsx`](../../components/ui/market-tag-picker.tsx) | Type-to-chip tag input (max 3) |
+| [`components/identity/agent-setup-fields.tsx`](../../components/identity/agent-setup-fields.tsx) | Shared agent tag/portfolio fields |
+| [`app/worker/profile/page.tsx`](../../app/worker/profile/page.tsx) | Worker Profile: edit agent + Start agent |
 | [`app/api/workers/me/takeover/route.ts`](../../app/api/workers/me/takeover/route.ts) | POST agent Take over (tag overlap claims) |
 | [`docs/decisions/010-marketplace-matching.md`](../decisions/010-marketplace-matching.md) | ADR 010: market matching; money rules KEEP |
 | [`docs/features/market-board.md`](../features/market-board.md) | Market board feature doc |
