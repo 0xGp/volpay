@@ -58,6 +58,7 @@ export async function GET() {
             githubConnectedAt: worker.githubConnectedAt?.toISOString() ?? null,
             allowlisted: worker.allowlisted,
             skills: worker.skills,
+            skillTags: worker.skillTags ?? [],
             portfolioUrl: worker.portfolioUrl,
             agentDescription: worker.agentDescription,
           }
@@ -70,6 +71,7 @@ export async function GET() {
             githubConnectedAt: null,
             allowlisted: false,
             skills: null,
+            skillTags: [],
             portfolioUrl: null,
             agentDescription: null,
           },
@@ -103,11 +105,13 @@ export async function PATCH(request: Request) {
     }
     const body = (await request.json()) as {
       skills?: string | null;
+      skillTags?: string[] | null;
       portfolioUrl?: string | null;
       agentDescription?: string | null;
     };
     const row = await updateWorkerAgentProfile(session.login, {
       skills: body.skills,
+      skillTags: body.skillTags,
       portfolioUrl: body.portfolioUrl,
       agentDescription: body.agentDescription,
     });
@@ -120,6 +124,7 @@ export async function PATCH(request: Request) {
         avatarUrl: row.avatarUrl,
         payoutAddress: row.payoutAddress,
         skills: row.skills,
+        skillTags: row.skillTags ?? [],
         portfolioUrl: row.portfolioUrl,
         agentDescription: row.agentDescription,
       },

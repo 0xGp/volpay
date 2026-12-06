@@ -6,12 +6,23 @@ import { taskClaims, type TaskClaimRow } from "@/db/schema";
 import { db } from "@/lib/db";
 import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
 import type { ClaimStatus, MockTaskClaim } from "@/lib/mock/data";
+import {
+  marketTagLabel,
+  overlappingTags,
+  tagsMatch,
+} from "@/lib/market/tags";
 import { createDeskNotification } from "@/lib/notifications/notifications";
-import { assignLiveTask, getLiveTask, updateLiveTask } from "@/lib/tasks/tasks";
+import {
+  assignLiveTask,
+  getLiveTask,
+  listLiveMarketListings,
+  updateLiveTask,
+} from "@/lib/tasks/tasks";
 import {
   getWorkerByGithubLogin,
   upsertWorkerIdentity,
 } from "@/lib/workers/workers";
+import type { MockTask } from "@/lib/mock/data";
 
 /**
  * Maps a claim row to the UI shape.
@@ -37,6 +48,8 @@ export async function createTaskClaim(input: {
   taskId: string;
   githubLogin: string;
   skillsSnapshot?: string;
+  /** When true, refuse if worker skill tags do not overlap task tags. */
+  requireTagMatch?: boolean;
 }): Promise<MockTaskClaim> {
   const login = input.githubLogin.trim().replace(/^@/, "");
   if (!login) throw new Error("Connect GitHub first");
@@ -52,8 +65,17 @@ export async function createTaskClaim(input: {
 
   const worker = await getWorkerByGithubLogin(login);
   const workerEns = (worker?.ensName || payeeEnsFromGithubLogin(login)).toLowerCase();
+  const workerTags = worker?.skillTags ?? [];
+  if (input.requireTagMatch && !tagsMatch(task.tags, workerTags)) {
+    throw new Error("No tag overlap — set matching skill tags or pick another listing");
+  }
+
+  const overlap = overlappingTags(task.tags, workerTags);
   const skills =
     input.skillsSnapshot?.trim() ||
+    (overlap.length
+      ? overlap.map(marketTagLabel).join(", ")
+      : null) ||
     worker?.skills ||
     worker?.agentDescription ||
     null;
@@ -87,7 +109,9 @@ export async function createTaskClaim(input: {
       audience: "organiser",
       kind: "assignment",
       title: "New market claim",
-      body: `@${login} claimed “${task.title}”`,
+      body: `@${login} claimed “${task.title}”${
+        overlap.length ? ` · tags ${overlap.join(", ")}` : ""
+      }`,
       taskId: input.taskId,
     });
 
@@ -99,6 +123,60 @@ export async function createTaskClaim(input: {
     }
     throw err;
   }
+}
+
+/**
+ * Agent takeover: claim every open listing that overlaps the worker's skill tags.
+ * Inputs: GitHub login. Outputs: claimed tasks + skip reasons. Errors: throws if no tags.
+ */
+export async function agentTakeOverClaims(githubLogin: string): Promise<{
+  claimed: MockTaskClaim[];
+  matched: MockTask[];
+  skipped: { taskId: string; reason: string }[];
+}> {
+  const login = githubLogin.trim().replace(/^@/, "");
+  const worker = await getWorkerByGithubLogin(login);
+  const workerTags = worker?.skillTags ?? [];
+  if (workerTags.length === 0) {
+    throw new Error("Set up to 3 skill tags in Settings before Take over");
+  }
+
+  const listings = await listLiveMarketListings();
+  const claimed: MockTaskClaim[] = [];
+  const matched: MockTask[] = [];
+  const skipped: { taskId: string; reason: string }[] = [];
+
+  for (const task of listings) {
+    if (!tagsMatch(task.tags, workerTags)) {
+      skipped.push({ taskId: task.id, reason: "no tag overlap" });
+      continue;
+    }
+    matched.push(task);
+    try {
+      const claim = await createTaskClaim({
+        taskId: task.id,
+        githubLogin: login,
+        requireTagMatch: true,
+      });
+      claimed.push(claim);
+    } catch (err) {
+      skipped.push({
+        taskId: task.id,
+        reason: err instanceof Error ? err.message : "claim failed",
+      });
+    }
+  }
+
+  if (claimed.length > 0) {
+    await createDeskNotification({
+      audience: "worker",
+      kind: "agent",
+      title: "Agent claimed listings",
+      body: `Take over claimed ${claimed.length} matching bount${claimed.length === 1 ? "y" : "ies"}`,
+    });
+  }
+
+  return { claimed, matched, skipped };
 }
 
 /**

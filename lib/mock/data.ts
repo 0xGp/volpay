@@ -47,6 +47,8 @@ export interface MockTask {
   githubLogin?: string;
   status: TaskStatus;
   marketStatus?: MarketStatus;
+  /** Up to 3 catalog tag ids (cybersecurity, software, …). */
+  tags?: string[];
   repo?: string;
   issue?: string;
   createdAt: string;

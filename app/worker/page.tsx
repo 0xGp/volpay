@@ -14,6 +14,7 @@ import { IconBoard, IconPayout, IconTasks } from "@/components/ui/icons";
 import { WalletSend } from "@/components/ui/wallet-send";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
+import { marketTagLabel } from "@/lib/market/tags";
 import {
   getPayoutsForWorker,
   MOCK_WORKER,
@@ -59,6 +60,8 @@ export default function WorkerTasksPage() {
   const [marketTasks, setMarketTasks] = useState<MockTask[]>([]);
   const [myClaims, setMyClaims] = useState<MockTaskClaim[]>([]);
   const [claimBusy, setClaimBusy] = useState<string | null>(null);
+  const [takeoverBusy, setTakeoverBusy] = useState(false);
+  const [skillTags, setSkillTags] = useState<string[]>([]);
   const [liveConnected, setLiveConnected] = useState(false);
   const [linkedWallet, setLinkedWallet] = useState<string | null>(null);
   const truncatedWallet = truncateAddress(linkedWallet);
@@ -84,19 +87,21 @@ export default function WorkerTasksPage() {
           tasks?: MockTask[];
           market?: MockTask[];
           claims?: MockTaskClaim[];
-          worker?: { ensName?: string };
+          worker?: { ensName?: string; skillTags?: string[] };
         };
         if (cancelled || !res.ok) return;
         setLiveConnected(Boolean(data.connected));
         setLiveTasks(data.tasks ?? []);
         setMarketTasks(data.market ?? []);
         setMyClaims(data.claims ?? []);
+        setSkillTags(data.worker?.skillTags ?? []);
       } catch {
         if (!cancelled) {
           setLiveConnected(false);
           setLiveTasks([]);
           setMarketTasks([]);
           setMyClaims([]);
+          setSkillTags([]);
         }
       }
     }
@@ -189,6 +194,45 @@ export default function WorkerTasksPage() {
     }
   }
 
+  async function takeOver() {
+    if (!githubConnected) {
+      openConnect();
+      return;
+    }
+    if (skillTags.length === 0) {
+      notify("error", "Set skill tags in Settings first");
+      return;
+    }
+    setTakeoverBusy(true);
+    try {
+      const res = await fetch("/api/workers/me/takeover", { method: "POST" });
+      const data = (await res.json()) as {
+        claimed?: MockTaskClaim[];
+        error?: string;
+      };
+      if (!res.ok) {
+        notify("error", data.error ?? "Take over failed");
+        return;
+      }
+      const n = data.claimed?.length ?? 0;
+      if (data.claimed?.length) {
+        setMyClaims((prev) => [...(data.claimed ?? []), ...prev]);
+        const claimedIds = new Set((data.claimed ?? []).map((c) => c.taskId));
+        setMarketTasks((prev) => prev.filter((t) => !claimedIds.has(t.id)));
+      }
+      notify(
+        "success",
+        n === 0
+          ? "Agent found no tag matches"
+          : `Agent claimed ${n} matching listing${n === 1 ? "" : "s"}`,
+      );
+    } catch {
+      notify("error", "Take over failed");
+    } finally {
+      setTakeoverBusy(false);
+    }
+  }
+
   return (
     <PageEnter className="space-y-6">
       <ToastViewport toasts={toasts} />
@@ -197,27 +241,39 @@ export default function WorkerTasksPage() {
         title="Market + assignments"
         description={
           linkedWallet
-            ? `@${githubLogin}${githubName !== githubLogin ? ` · ${githubName}` : ""} — browse market, claim, then PR watch → proof.`
+            ? `@${githubLogin}${githubName !== githubLogin ? ` · ${githubName}` : ""} — set tags, Take over, then PR watch → proof.`
             : githubConnected
-              ? `@${githubLogin} — claim market listings, then link a Sepolia wallet for payouts.`
-              : "Connect GitHub → claim market listings → link wallet → PR + proof."
+              ? `@${githubLogin} — set skill tags, Take over matching listings, then link wallet.`
+              : "Connect GitHub → skill tags → Take over → wallet → PR + proof."
         }
         actions={
           githubConnected ? (
-            <div className="flex items-center gap-2 rounded-md border border-mist-line bg-white px-3 py-2 dark:border-white/10 dark:bg-[#111827]">
-              <Avatar
-                src={githubAvatar}
-                name={`@${githubLogin}`}
-                size="md"
-                alt={`@${githubLogin} avatar`}
-              />
-              <div>
-                <p className="text-[12px] font-semibold text-ink dark:text-white">
-                  @{githubLogin}
-                </p>
-                <p className="font-mono text-[11px] text-ink-faint">
-                  {truncatedWallet || "Link wallet"}
-                </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Pressable
+                type="button"
+                className="btn-primary"
+                disabled={takeoverBusy}
+                onClick={() => void takeOver()}
+              >
+                {takeoverBusy ? "Agent claiming…" : "Take over"}
+              </Pressable>
+              <div className="flex items-center gap-2 rounded-md border border-mist-line bg-white px-3 py-2 dark:border-white/10 dark:bg-[#111827]">
+                <Avatar
+                  src={githubAvatar}
+                  name={`@${githubLogin}`}
+                  size="md"
+                  alt={`@${githubLogin} avatar`}
+                />
+                <div>
+                  <p className="text-[12px] font-semibold text-ink dark:text-white">
+                    @{githubLogin}
+                  </p>
+                  <p className="font-mono text-[11px] text-ink-faint">
+                    {skillTags.length
+                      ? skillTags.map(marketTagLabel).join(" · ")
+                      : truncatedWallet || "Set tags"}
+                  </p>
+                </div>
               </div>
             </div>
           ) : undefined
@@ -383,6 +439,15 @@ export default function WorkerTasksPage() {
                       {task.repo ? ` · ${task.repo}` : ""}
                       {task.issue ? ` · ${task.issue}` : ""}
                     </p>
+                    {task.tags?.length ? (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {task.tags.map((tag) => (
+                          <Chip key={tag} tone="info">
+                            {marketTagLabel(tag)}
+                          </Chip>
+                        ))}
+                      </div>
+                    ) : null}
                     <Pressable
                       type="button"
                       className="btn-primary mt-2 px-3 py-1.5 text-[12px]"
