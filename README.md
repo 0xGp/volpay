@@ -14,6 +14,32 @@
 
 **Slides:** [Canva deck](https://canva.link/1v405oi885wjlv3)
 
+## How the GitHub branches are arranged
+
+Work never lands on `main` first. A short branch is cut from `dev`, opened as a pull request into `dev`, and merged there. `dev` is what this repo shows. `main` is production and only receives `dev` when there is a release.
+
+```mermaid
+flowchart LR
+  ui["ui/* interface"] --> dev["dev"]
+  feat["feat/* product"] --> dev
+  fix["fix/*"] --> dev
+  docs["docs/* chore/* test/*"] --> dev
+  dev --> main["main"]
+```
+
+| Branch | Role | On GitHub |
+|---|---|---|
+| `dev` | Integration. Pull requests land here. This is the branch GitHub opens. | [dev](https://github.com/0xGp/volpay/tree/dev) |
+| `main` | Production. Updated from `dev` only for a release. | [main](https://github.com/0xGp/volpay/tree/main) |
+
+Work branches still on the remote, grouped by prefix. Full list: [branches](https://github.com/0xGp/volpay/branches).
+
+| Prefix | Branches |
+|---|---|
+| `docs/` | [author-0xgp](https://github.com/0xGp/volpay/tree/docs/author-0xgp) · [drop-uniswap-ai-agents](https://github.com/0xGp/volpay/tree/docs/drop-uniswap-ai-agents) · [readme-judge-ship](https://github.com/0xGp/volpay/tree/docs/readme-judge-ship) |
+| `feat/` | [bloxchain-drop-uniswap](https://github.com/0xGp/volpay/tree/feat/bloxchain-drop-uniswap) · [bloxchain-focus](https://github.com/0xGp/volpay/tree/feat/bloxchain-focus) · [ens-subname-addr](https://github.com/0xGp/volpay/tree/feat/ens-subname-addr) · [github-hard-facts](https://github.com/0xGp/volpay/tree/feat/github-hard-facts) |
+| `ui/` | [agent-on-hide-claim-tags](https://github.com/0xGp/volpay/tree/ui/agent-on-hide-claim-tags) · [connect-identity-modal](https://github.com/0xGp/volpay/tree/ui/connect-identity-modal) · [connect-sepolia-sync](https://github.com/0xGp/volpay/tree/ui/connect-sepolia-sync) · [create-task-import-assign](https://github.com/0xGp/volpay/tree/ui/create-task-import-assign) · [ens-already-onchain](https://github.com/0xGp/volpay/tree/ui/ens-already-onchain) · [ens-assign-onchain](https://github.com/0xGp/volpay/tree/ui/ens-assign-onchain) · [hide-claim-when-agent-on](https://github.com/0xGp/volpay/tree/ui/hide-claim-when-agent-on) · [human-pr-pipeline](https://github.com/0xGp/volpay/tree/ui/human-pr-pipeline) · [light-only](https://github.com/0xGp/volpay/tree/ui/light-only) · [mock-assign-notify](https://github.com/0xGp/volpay/tree/ui/mock-assign-notify) · [organiser-linked-ens](https://github.com/0xGp/volpay/tree/ui/organiser-linked-ens) · [organiser-wallet-ens-link](https://github.com/0xGp/volpay/tree/ui/organiser-wallet-ens-link) · [save-board-skeleton](https://github.com/0xGp/volpay/tree/ui/save-board-skeleton) · [wallet-payout-button](https://github.com/0xGp/volpay/tree/ui/wallet-payout-button) · [worker-live-wallet](https://github.com/0xGp/volpay/tree/ui/worker-live-wallet) · [worker-profile-address](https://github.com/0xGp/volpay/tree/ui/worker-profile-address) · [worker-show-market-listings](https://github.com/0xGp/volpay/tree/ui/worker-show-market-listings) · [worker-submit-page](https://github.com/0xGp/volpay/tree/ui/worker-submit-page) · [worker-wallet-link](https://github.com/0xGp/volpay/tree/ui/worker-wallet-link) · [worker-wallet-persist](https://github.com/0xGp/volpay/tree/ui/worker-wallet-persist) |
+
 ---
 
 ## Judges: where to look
@@ -92,17 +118,29 @@ Dashboard paste text: [docs/operations/submission-info.md](docs/operations/submi
 | [docs/features/payouts.md](docs/features/payouts.md) | Request → Guard → allow / revert |
 | Shot | [Bloxchain wallet](public/landing/shots/bloxchain-wallet.png) |
 
-### Diagrams (partner path)
+### Diagrams
 
-| Diagram | Shows | Links |
-|---|---|---|
-| System flow | Organiser → worker → verify → pay | [md](docs/diagrams/system-flow.md) · [png](docs/diagrams/png/system-flow.png) |
-| Payout sequence | Agent request → relay → Bloxchain | [md](docs/diagrams/payout-sequence.md) · [png](docs/diagrams/png/payout-sequence.png) |
-| Agent supervision | Supervisor vs runtime agents | [md](docs/diagrams/agent-supervision.md) · [png](docs/diagrams/png/agent-supervision.png) |
-| Data model ERD | Postgres entities | [md](docs/diagrams/data-model-erd.md) · [png](docs/diagrams/png/data-model-erd.png) |
-| Folder hierarchy | Repo layout | [md](docs/diagrams/folder-hierarchy.md) · [png](docs/diagrams/png/folder-hierarchy.png) |
+Sources and pictures: [docs/diagrams/](docs/diagrams/README.md). Narrative: [docs/architecture.md](docs/architecture.md).
 
-Narrative architecture: [docs/architecture.md](docs/architecture.md).
+**System flow** — organiser → worker → verify → pay. [Mermaid](docs/diagrams/system-flow.md)
+
+![System flow](docs/diagrams/png/system-flow.png)
+
+**Payout sequence** — agent request → relay → Bloxchain. [Mermaid](docs/diagrams/payout-sequence.md)
+
+![Payout sequence](docs/diagrams/png/payout-sequence.png)
+
+**Agent supervision** — supervisor versus the runtime agents. [Mermaid](docs/diagrams/agent-supervision.md)
+
+![Agent supervision](docs/diagrams/png/agent-supervision.png)
+
+**Data model** — Postgres entities. [Mermaid](docs/diagrams/data-model-erd.md)
+
+![Data model](docs/diagrams/png/data-model-erd.png)
+
+**Folder hierarchy** — repo layout. [Mermaid](docs/diagrams/folder-hierarchy.md)
+
+![Folder hierarchy](docs/diagrams/png/folder-hierarchy.png)
 
 ---
 
