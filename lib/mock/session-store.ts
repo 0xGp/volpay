@@ -210,6 +210,23 @@ export function getWorkerNotificationsRuntime(): MockNotification[] {
 }
 
 /**
+ * Marks every in-memory desk note read for one role.
+ * Inputs: Organiser or Worker. Output: none. Errors: none.
+ */
+export function markAllSessionNotificationsRead(role: "Organiser" | "Worker"): void {
+  const lists =
+    role === "Worker"
+      ? [workerInbox, otherWorkerNotes, ...Object.values(pendingByGithub)]
+      : [organiserInbox];
+  for (const list of lists) {
+    for (const note of list) {
+      note.read = true;
+    }
+  }
+  emit();
+}
+
+/**
  * Unread count for the worker bell (after Connect includes new assignments).
  */
 export function unreadWorkerNotificationCountRuntime(): number {
