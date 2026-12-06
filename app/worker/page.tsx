@@ -61,9 +61,7 @@ export default function WorkerTasksPage() {
     gh?.avatarUrl ||
     (githubLogin ? `https://github.com/${githubLogin}.png` : undefined);
   const [liveTasks, setLiveTasks] = useState<MockTask[]>([]);
-  const [marketTasks, setMarketTasks] = useState<MockTask[]>([]);
   const [myClaims, setMyClaims] = useState<MockTaskClaim[]>([]);
-  const [claimBusy, setClaimBusy] = useState<string | null>(null);
   const [takeoverBusy, setTakeoverBusy] = useState(false);
   const [skillTags, setSkillTags] = useState<string[]>([]);
   const [agentCapacity, setAgentCapacity] = useState<{
@@ -117,7 +115,6 @@ export default function WorkerTasksPage() {
         }
         setLiveConnected(Boolean(data.connected));
         setLiveTasks(data.tasks ?? []);
-        setMarketTasks(data.market ?? []);
         setMyClaims(data.claims ?? []);
         setSkillTags(data.worker?.skillTags ?? []);
         setAgentCapacity(data.capacity ?? null);
@@ -126,7 +123,6 @@ export default function WorkerTasksPage() {
         if (!cancelled) {
           setLiveConnected(false);
           setLiveTasks([]);
-          setMarketTasks([]);
           setMyClaims([]);
           setSkillTags([]);
           setAgentCapacity(null);
@@ -193,38 +189,6 @@ export default function WorkerTasksPage() {
   ).length;
   const received = getPayoutsForWorker(MOCK_WORKER.ens).filter((p) => p.badge === "allowed")
     .length;
-  const claimedIds = new Set(myClaims.map((c) => c.taskId));
-  const openMarket = marketTasks.filter((t) => !claimedIds.has(t.id));
-
-  async function claimListing(taskId: string) {
-    if (!githubConnected) {
-      openConnect();
-      return;
-    }
-    setClaimBusy(taskId);
-    try {
-      const res = await fetch(`/api/tasks/${encodeURIComponent(taskId)}/claims`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const data = (await res.json()) as { claim?: MockTaskClaim; error?: string };
-      if (!res.ok) {
-        notify("error", data.error ?? "Claim failed");
-        await refreshCapacity();
-        return;
-      }
-      if (data.claim) setMyClaims((prev) => [data.claim!, ...prev]);
-      setMarketTasks((prev) => prev.filter((t) => t.id !== taskId));
-      await refreshCapacity();
-      notify("success", "Claimed — waiting for organiser assign");
-    } catch {
-      notify("error", "Claim failed");
-    } finally {
-      setClaimBusy(null);
-    }
-  }
-
   async function refreshCapacity() {
     try {
       const res = await fetch("/api/workers/me", { cache: "no-store" });
@@ -277,8 +241,6 @@ export default function WorkerTasksPage() {
       const n = data.claimed?.length ?? 0;
       if (data.claimed?.length) {
         setMyClaims((prev) => [...(data.claimed ?? []), ...prev]);
-        const claimedIds = new Set((data.claimed ?? []).map((c) => c.taskId));
-        setMarketTasks((prev) => prev.filter((t) => !claimedIds.has(t.id)));
       }
       if (data.capacity) setAgentCapacity(data.capacity);
       else await refreshCapacity();
@@ -495,65 +457,6 @@ export default function WorkerTasksPage() {
             />
           </section>
         </MasonryPin>
-
-        {openMarket.length > 0 ? (
-          <MasonryPin>
-            <section className="surface space-y-3 p-4">
-              <p className="label-caps">Open market</p>
-              <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-                Listed bounties
-              </h2>
-              {agentCapacity ? (
-                <p
-                  className={`text-[12px] ${agentCapacity.error ? "text-[#C5221F]" : "text-ink-mute"}`}
-                  role={agentCapacity.error ? "alert" : undefined}
-                >
-                  {agentCapacity.error ??
-                    `Capacity: ${agentCapacity.unresolved}/${agentCapacity.maxUnresolved} open · ${agentCapacity.pickupsToday}/${agentCapacity.maxPickupsPerDay} today`}
-                </p>
-              ) : null}
-              <div className="space-y-3">
-                {openMarket.map((task) => (
-                  <div
-                    key={task.id}
-                    className="rounded-card border border-mist-line p-3 dark:border-white/10"
-                  >
-                    <p className="font-medium text-ink dark:text-white">{task.title}</p>
-                    <p className="mt-1 font-mono text-[11px] text-ink-faint">
-                      ${task.bountyUsd}
-                      {task.repo ? ` · ${task.repo}` : ""}
-                      {task.issue ? ` · ${task.issue}` : ""}
-                    </p>
-                    {task.tags?.length ? (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {task.tags.map((tag) => (
-                          <Chip key={tag} tone="info">
-                            {marketTagLabel(tag)}
-                          </Chip>
-                        ))}
-                      </div>
-                    ) : null}
-                    <Pressable
-                      type="button"
-                      className="btn-primary mt-2 px-3 py-1.5 text-[12px]"
-                      disabled={
-                        claimBusy === task.id ||
-                        (agentCapacity?.remaining ?? 1) <= 0
-                      }
-                      onClick={() => void claimListing(task.id)}
-                    >
-                      {claimBusy === task.id
-                        ? "Claiming…"
-                        : (agentCapacity?.remaining ?? 1) <= 0
-                          ? "At capacity"
-                          : "Claim interest"}
-                    </Pressable>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </MasonryPin>
-        ) : null}
 
         {myClaims.some((c) => c.status === "pending") ? (
           <MasonryPin>

@@ -15,6 +15,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard } from "@/components/ui/icons";
 import {
+  BOARD_FILTER_OPTIONS,
   countBoardFilters,
   filterBoardTasks,
   type BoardFilterId,
@@ -31,7 +32,7 @@ const columns = [
 
 /**
  * Public guest board: live Postgres tasks shared with organiser/worker.
- * Read-only — no assign, bid, claim, or proof submit. Filter by status.
+ * Read-only — filter keeps multi-column masonry pins (not a single lane).
  */
 export default function PublicBoardPage() {
   const { tasks, loading, source } = useLiveTasks(10000);
@@ -44,13 +45,8 @@ export default function PublicBoardPage() {
     () => filterBoardTasks(visible, boardFilter),
     [visible, boardFilter],
   );
-  const visibleColumns = useMemo(() => {
-    if (boardFilter === "all") return [...columns];
-    if (boardFilter === "working" || boardFilter === "claims") {
-      return [{ id: boardFilter, label: boardFilter === "working" ? "Working" : "Claims", filterId: boardFilter }];
-    }
-    return columns.filter((c) => c.filterId === boardFilter);
-  }, [boardFilter]);
+  const filterLabel =
+    BOARD_FILTER_OPTIONS.find((o) => o.id === boardFilter)?.label ?? "All";
 
   return (
     <PageEnter className="space-y-6">
@@ -102,49 +98,83 @@ export default function PublicBoardPage() {
 
           <Masonry>
             {boardFilter === "all" ? (
-              <MasonryPin>
-                <div className="surface p-4">
-                  <p className="label-caps">Guest</p>
-                  <p className="mt-1 text-[13px] text-ink dark:text-white">
-                    Live DB board · GitHub profile on cards · payout via ENSv2
-                  </p>
-                  <div className="mt-3">
-                    <Chip tone={source === "live" ? "info" : "neutral"}>
-                      {source === "live" ? "Live" : "Unavailable"}
-                    </Chip>
-                  </div>
-                </div>
-              </MasonryPin>
-            ) : null}
-            {visibleColumns.map((column) => {
-              const items =
-                column.id === "working" || column.id === "claims"
-                  ? filteredTasks
-                  : filteredTasks.filter((task) => task.status === column.id);
-              return (
-                <MasonryPin key={column.id}>
+              <>
+                <MasonryPin>
                   <div className="surface p-4">
-                    <div className="mb-4 flex items-center justify-between gap-2 border-b border-mist-line pb-3 dark:border-white/10">
-                      <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-                        {column.label}
-                      </h2>
-                      <Chip>
-                        {items.length} {items.length === 1 ? "task" : "tasks"}
+                    <p className="label-caps">Guest</p>
+                    <p className="mt-1 text-[13px] text-ink dark:text-white">
+                      Live DB board · GitHub profile on cards · payout via ENSv2
+                    </p>
+                    <div className="mt-3">
+                      <Chip tone={source === "live" ? "info" : "neutral"}>
+                        {source === "live" ? "Live" : "Unavailable"}
                       </Chip>
-                    </div>
-                    <div className="space-y-3">
-                      {items.length === 0 ? (
-                        <p className="text-[12px] text-ink-mute">No tasks in this filter.</p>
-                      ) : (
-                        items.map((item) => (
-                          <TaskCard key={item.id} task={item} compact />
-                        ))
-                      )}
                     </div>
                   </div>
                 </MasonryPin>
-              );
-            })}
+                {columns.map((column) => {
+                  const items = visible.filter((task) => task.status === column.id);
+                  return (
+                    <MasonryPin key={column.id}>
+                      <div className="surface p-4">
+                        <div className="mb-4 flex items-center justify-between gap-2 border-b border-mist-line pb-3 dark:border-white/10">
+                          <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                            {column.label}
+                          </h2>
+                          <Chip>
+                            {items.length} {items.length === 1 ? "task" : "tasks"}
+                          </Chip>
+                        </div>
+                        <div className="space-y-3">
+                          {items.length === 0 ? (
+                            <p className="text-[12px] text-ink-mute">No tasks yet.</p>
+                          ) : (
+                            items.map((item) => (
+                              <TaskCard key={item.id} task={item} compact />
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </MasonryPin>
+                  );
+                })}
+              </>
+            ) : (
+              <>
+                <MasonryPin>
+                  <section className="surface p-4">
+                    <p className="label-caps">Filtered</p>
+                    <h2 className="mt-0.5 font-display text-title font-semibold text-ink dark:text-white">
+                      {filterLabel}
+                    </h2>
+                    <div className="mt-3">
+                      <Chip tone={filteredTasks.length ? "info" : "neutral"}>
+                        {filteredTasks.length}{" "}
+                        {filteredTasks.length === 1 ? "task" : "tasks"}
+                      </Chip>
+                    </div>
+                  </section>
+                </MasonryPin>
+                {filteredTasks.map((item) => (
+                  <MasonryPin key={item.id}>
+                    <div className="border border-mist-line bg-white dark:border-white/10 dark:bg-[#111827]">
+                      <TaskCard
+                        task={item}
+                        compact
+                        className="border-0 bg-transparent dark:bg-transparent"
+                      />
+                    </div>
+                  </MasonryPin>
+                ))}
+                {filteredTasks.length === 0 ? (
+                  <MasonryPin>
+                    <p className="surface px-4 py-5 text-[13px] text-ink-mute">
+                      No {filterLabel.toLowerCase()} tasks right now.
+                    </p>
+                  </MasonryPin>
+                ) : null}
+              </>
+            )}
           </Masonry>
         </>
       )}
