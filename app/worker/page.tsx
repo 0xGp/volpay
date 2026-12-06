@@ -66,6 +66,7 @@ export default function WorkerTasksPage() {
   const [claimBusyId, setClaimBusyId] = useState<string | null>(null);
   const [takeoverBusy, setTakeoverBusy] = useState(false);
   const [skillTags, setSkillTags] = useState<string[]>([]);
+  const [agentOn, setAgentOn] = useState(false);
   const [agentCapacity, setAgentCapacity] = useState<{
     remaining: number;
     unresolved: number;
@@ -111,7 +112,7 @@ export default function WorkerTasksPage() {
           tasks?: MockTask[];
           market?: MockTask[];
           claims?: MockTaskClaim[];
-          worker?: { ensName?: string; skillTags?: string[] };
+          worker?: { ensName?: string; skillTags?: string[]; agentOn?: boolean };
           capacity?: {
             remaining: number;
             unresolved: number;
@@ -133,6 +134,7 @@ export default function WorkerTasksPage() {
         setMarketListings(data.market ?? []);
         setMyClaims(data.claims ?? []);
         setSkillTags(data.worker?.skillTags ?? []);
+        setAgentOn(Boolean(data.worker?.agentOn));
         setAgentCapacity(data.capacity ?? null);
         setWorkerEns(ens);
         const mine = ens && payRes.ok
@@ -151,6 +153,7 @@ export default function WorkerTasksPage() {
           setMarketListings([]);
           setMyClaims([]);
           setSkillTags([]);
+          setAgentOn(false);
           setAgentCapacity(null);
           setWorkerEns(null);
           setReceivedCount(0);
@@ -558,7 +561,7 @@ export default function WorkerTasksPage() {
               </MasonryPin>
             ) : null}
 
-            {openMarket.length > 0 ? (
+            {agentOn ? null : openMarket.length > 0 ? (
               openMarket.map((task) => (
                 <MasonryPin key={`market-${task.id}`}>
                   <div className="border border-mist-line bg-white dark:border-white/10 dark:bg-[#111827]">
@@ -570,7 +573,6 @@ export default function WorkerTasksPage() {
                     />
                     <div className="space-y-3 px-3 pb-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Chip tone="info">Market · {task.marketStatus ?? "listed"}</Chip>
                         {task.repo ? <Chip tone="neutral">{task.repo}</Chip> : null}
                         {task.issue ? <Chip tone="neutral">{task.issue}</Chip> : null}
                         {(task.tags ?? []).map((tag) => (
@@ -595,7 +597,7 @@ export default function WorkerTasksPage() {
               <MasonryPin>
                 <p className="surface px-4 py-5 text-[13px] text-ink-mute">
                   No open market listings right now. When an organiser lists a bounty, it shows
-                  here to claim.
+                  here to claim (or turn the agent on to claim for you).
                 </p>
               </MasonryPin>
             )}
