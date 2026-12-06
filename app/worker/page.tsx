@@ -561,7 +561,7 @@ export default function WorkerTasksPage() {
               </MasonryPin>
             ) : null}
 
-            {agentOn ? null : openMarket.length > 0 ? (
+            {openMarket.length > 0 ? (
               openMarket.map((task) => (
                 <MasonryPin key={`market-${task.id}`}>
                   <div className="border border-mist-line bg-white dark:border-white/10 dark:bg-[#111827]">
@@ -571,25 +571,27 @@ export default function WorkerTasksPage() {
                       actionLabel="View"
                       className="border-0 bg-transparent dark:bg-transparent"
                     />
-                    <div className="space-y-3 px-3 pb-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {task.repo ? <Chip tone="neutral">{task.repo}</Chip> : null}
-                        {task.issue ? <Chip tone="neutral">{task.issue}</Chip> : null}
-                        {(task.tags ?? []).map((tag) => (
-                          <Chip key={tag} tone="neutral">
-                            {marketTagLabel(tag)}
-                          </Chip>
-                        ))}
+                    {!agentOn ? (
+                      <div className="space-y-3 px-3 pb-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {task.repo ? <Chip tone="neutral">{task.repo}</Chip> : null}
+                          {task.issue ? <Chip tone="neutral">{task.issue}</Chip> : null}
+                          {(task.tags ?? []).map((tag) => (
+                            <Chip key={tag} tone="neutral">
+                              {marketTagLabel(tag)}
+                            </Chip>
+                          ))}
+                        </div>
+                        <Pressable
+                          type="button"
+                          className="btn-primary w-full"
+                          disabled={claimBusyId === task.id}
+                          onClick={() => void claimListing(task.id)}
+                        >
+                          {claimBusyId === task.id ? "Claiming…" : "Claim listing"}
+                        </Pressable>
                       </div>
-                      <Pressable
-                        type="button"
-                        className="btn-primary w-full"
-                        disabled={claimBusyId === task.id}
-                        onClick={() => void claimListing(task.id)}
-                      >
-                        {claimBusyId === task.id ? "Claiming…" : "Claim listing"}
-                      </Pressable>
-                    </div>
+                    ) : null}
                   </div>
                 </MasonryPin>
               ))
