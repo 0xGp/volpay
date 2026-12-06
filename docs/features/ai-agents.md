@@ -12,7 +12,7 @@ Submission copy for judges: [submission info](../operations/submission-info.md) 
 | **Proof-verifier** | After hard facts on a submitted proof | AI checklist → pass / fail / unsure + reasons | Move money; skip hard facts |
 | **Payout agent** | Auto-pay rules pass, or organiser **Pay bounty** | Resolve worker ENS; sign AGENT_REQUESTER payout **request** | Hold Owner/Broadcaster; pay unlisted; call Uniswap |
 
-**Agent CLI (top-right):** both desks get the same SquareTerminal dropdown. Flip **On** in the CLI (or Profile / Settings). Worker streams match / PR watch / proof; organiser streams claims / assignment / proof / payout. Built from desk notifications (`lib/agents/cli-lines.ts`).
+**Agent CLI (top-right):** both desks get the same SquareTerminal dropdown. Flip **On** in the CLI (or Profile / Settings). Submitting a proof (or filing a payout request) **auto-wakes** the organiser payout agent so the CLI goes active and streams review / settle lines. Worker streams match / PR watch / proof; organiser streams claims / assignment / proof / payout. Tx hashes in notifications and payout tables are Sepolia explorer links.
 
 Relay (Broadcaster) submits the signed request. **Bloxchain** allowlist is the final on-chain gate. **ENS** is how the payee address is chosen.
 

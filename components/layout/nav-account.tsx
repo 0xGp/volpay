@@ -19,6 +19,7 @@ import {
 import gsap from "gsap";
 import { Avatar } from "@/components/ui/avatar";
 import { AgentCliPanel } from "@/components/layout/agent-cli-panel";
+import { TxHashText } from "@/components/ui/tx-hash-text";
 import { useConnectIdentityOptional } from "@/components/identity/connect-identity-context";
 import {
   getEnsProfile,
@@ -802,34 +803,36 @@ export function NavAccount({
                           ? `/organiser/proofs/${note.taskId}`
                           : "/organiser";
                     return (
-                      <li key={note.id} className="border-b border-mist-line bg-white-100 last:border-b-0">
-                        <Link
-                          href={href}
-                          onClick={() => setPanel("none")}
-                          className={`flex gap-3 px-4 py-3.5 transition ${
-                            note.read
-                              ? "bg-white-100"
-                              : "bg-[#E5F1FF] hover:bg-[#d7e8ff]"
-                          }`}
-                        >
-                          <span
+                      <li
+                        key={note.id}
+                        className={`border-b border-mist-line last:border-b-0 ${
+                          note.read ? "bg-white-100" : "bg-[#E5F1FF]"
+                        }`}
+                      >
+                        <div className="flex gap-3 px-4 py-3.5">
+                          <Link
+                            href={href}
+                            onClick={() => setPanel("none")}
                             className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-card ${
                               note.read
                                 ? "text-ink-faint"
                                 : "bg-white-100 text-sky-deep shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
                             }`}
+                            aria-label={note.title}
                           >
                             <KindIcon kind={note.kind} />
-                          </span>
+                          </Link>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-baseline justify-between gap-3">
-                              <span
-                                className={`truncate text-[13px] text-ink ${
+                              <Link
+                                href={href}
+                                onClick={() => setPanel("none")}
+                                className={`truncate text-[13px] text-ink hover:underline ${
                                   note.read ? "font-medium" : "font-semibold"
                                 }`}
                               >
                                 {note.title}
-                              </span>
+                              </Link>
                               <time
                                 dateTime={note.at}
                                 className="shrink-0 text-[11px] text-ink-faint"
@@ -838,13 +841,13 @@ export function NavAccount({
                               </time>
                             </span>
                             <span className="mt-0.5 block text-[12px] leading-5 text-ink-mute">
-                              {note.body}
+                              <TxHashText text={note.body} />
                             </span>
                           </span>
                           {!note.read ? (
                             <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky" />
                           ) : null}
-                        </Link>
+                        </div>
                       </li>
                     );
                   })

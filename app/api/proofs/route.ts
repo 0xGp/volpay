@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { setAgentModes } from "@/lib/agents/modes";
 import { isDatabaseConfigured } from "@/lib/db";
 import { verifyGithubHardFacts } from "@/lib/github/hard-facts";
 import type { AiVerdict, MockGithubProofReceipt } from "@/lib/mock/data";
+import { createDeskNotification } from "@/lib/notifications/notifications";
 import { getLiveProof, listLiveProofsByTask, submitLiveProof } from "@/lib/proofs/proofs";
 import { getLiveTask } from "@/lib/tasks/tasks";
 
@@ -113,12 +115,51 @@ export async function POST(request: Request) {
       submittedAt: body.receipt?.signedAt,
     });
 
+    /** Wake organiser payout agent so the top-right CLI goes active on review. */
+    try {
+      await setAgentModes({ payoutAgentOn: true, particleGuardOn: true });
+    } catch (err) {
+      console.error(
+        "[api/proofs] wake agent modes failed",
+        err instanceof Error ? err.message : "unknown",
+      );
+    }
+    try {
+      await createDeskNotification({
+        audience: "organiser",
+        kind: "proof",
+        title: "Proof submitted for review",
+        body: `“${task.title}” · verdict ${aiVerdict} · payout agent started`,
+        taskId,
+      });
+      await createDeskNotification({
+        audience: "organiser",
+        kind: "agent",
+        title: "Payout agent started",
+        body: `Reviewing hard facts + checklist on “${task.title}”`,
+        taskId,
+      });
+      await createDeskNotification({
+        audience: "worker",
+        kind: "proof",
+        title: "Proof submitted",
+        body: `Organiser reviewing “${task.title}” · verdict ${aiVerdict}`,
+        taskId,
+      });
+    } catch (err) {
+      console.error(
+        "[api/proofs] notify desks failed",
+        err instanceof Error ? err.message : "unknown",
+      );
+    }
+
     return NextResponse.json(
       {
         source: "live",
         proof,
         hardFacts,
         allHardFactsPass: hardFacts.every((f) => f.ok),
+        agentWoken: true,
       },
       { status: 201 },
     );

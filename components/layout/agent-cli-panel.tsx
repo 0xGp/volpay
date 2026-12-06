@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { buildAgentCliLines, type AgentCliLine } from "@/lib/agents/cli-lines";
+import { TxHashText } from "@/components/ui/tx-hash-text";
 import type { MockNotification } from "@/lib/mock/data";
 
 /**
- * Renders one CLI line with mono styling.
+ * Renders one CLI line with mono styling (tx hashes stay clickable).
  * Inputs: line. Output: preformatted row. Errors: none.
  */
 function CliRow({ line }: { line: AgentCliLine }) {
@@ -18,7 +19,7 @@ function CliRow({ line }: { line: AgentCliLine }) {
         : "text-slate-200";
   return (
     <p className={`whitespace-pre-wrap break-words font-mono text-[11px] leading-5 ${tone}`}>
-      {line.text}
+      <TxHashText text={line.text} />
     </p>
   );
 }
