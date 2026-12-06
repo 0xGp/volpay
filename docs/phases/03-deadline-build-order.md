@@ -14,15 +14,16 @@ Each vertical must pass **doc + test + result + end-goal + verifier (VERIFIED)**
 1  GitHub (everything GH first)
 2  ENS (only after GitHub gates pass)
 3  Blockchain / Bloxchain + payout agent
-4  Uniswap treasury fund (last partner rail)
-5  Connect-the-pieces live session (how everything wires)
-6  Debug session
-7  Retest after fixes
-8  Full live demo rehearsal
-9  Push / merge to `dev` → test again on `dev`
-10 Owner release → `main` / production → final live check
-11 Landing page (last — brand + demo CTA before submit)
+4  Connect-the-pieces live session (how everything wires)
+5  Debug session
+6  Retest after fixes
+7  Full live demo rehearsal
+8  Push / merge to `dev` → test again on `dev`
+9  Owner release → `main` / production → final live check
+10 Landing page (last — brand + demo CTA before submit)
 ```
+
+Uniswap fund rail is **out** of the demo target (ADR 009 superseded; prizes = ENS + ParticleCS).
 
 ### 1 — GitHub first
 
@@ -51,19 +52,13 @@ Live (or fixture-backed) paths only for GitHub-shaped work:
 - Allowed payout + blocked payout (SCOPE demo criteria 1–2)
 - Proof-verifier agent (hard facts → AI checklist → money rules) — fixture AI allowed per cut list
 
-**Gate out:** Sepolia tx evidence for allow + block; docs/tests; VERIFIED. Then Uniswap.
+**Gate out:** Sepolia tx evidence for allow + block; docs/tests; VERIFIED. Then connect pieces.
 
-### 4 — Uniswap last (fund rail only)
+Deploy helper: `npx --yes tsx scripts/deploy-bloxchain-account.ts` (needs `OWNER_PRIVATE_KEY`).
 
-- One Sepolia fund/convert into BasicAccount (ADR 009)
-- Never bypasses allowlist / ENS payee
-- Cut list #1 if liquidity fails: keep SDK/calldata + README pointers
+### 4–7 — Integration, debug, retest, full live
 
-**Gate out:** swap tx or documented fallback + form/FEEDBACK; VERIFIED.
-
-### 5–8 — Integration, debug, retest, full live
-
-Wire GitHub → ENS → Bloxchain → (optional Uniswap) in one path. Debug session. Fix. Retest. Full live rehearsal against [SCOPE demo acceptance](../SCOPE.md). Video checklist here; landing comes after ship gates.
+Wire GitHub → ENS → Bloxchain in one path. Debug session. Fix. Retest. Full live rehearsal against [SCOPE demo acceptance](../SCOPE.md). Video checklist here; landing comes after ship gates.
 
 ### 9–10 — `dev` then production
 

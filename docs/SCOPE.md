@@ -23,7 +23,7 @@ A live demo on Sepolia where:
 | # | Item | Where |
 |---|---|---|
 | 1 | ENSv2 parent name on Sepolia (e.g. `volpay.eth`) with subnames for the payout agent (`payout.volpay.eth`) and 2 workers (`amaka.`, `tunde.`) | blockchain/ens |
-| 2 | One Bloxchain BasicAccount on Sepolia: Owner = organiser, Broadcaster = relay, custom role AGENT_REQUESTER = payout agent, allowlist of worker addresses; **allowlist Uniswap router** (and required spend targets) for treasury fund swaps | blockchain/particlecs-bloxchain |
+| 2 | One Bloxchain BasicAccount on Sepolia: Owner = organiser, Broadcaster = relay, custom role AGENT_REQUESTER = payout agent, allowlist of worker addresses | blockchain/particlecs-bloxchain |
 | 3 | Task board: create task (title, checklist, bounty, proof type, worker ENS name). Proof types: **signed_check_in** \| **github_security_pr** | app/(organiser), lib/tasks |
 | 4a | Proof submit for **signed check-in code** (desk lead signs an EIP-712 message) — thin event-volunteer path (demo criterion) | app/(worker), lib/proofs |
 | 4b | Proof submit for **GitHub security / bug-bounty**: worker submits **signed structured proof receipt** (`repo`, `prNumber`, `mergeCommitSha`, `issue`, `workerEns`, `taskId` + EIP-712-style signature). URL alone is **not** proof. Hard checks: signature, merged PR, SHA match, repo/issue bind, ENS resolve, not paid before | app/(worker), lib/proofs |
@@ -69,8 +69,8 @@ A task is done only when all are true:
 | 3 | ENS names resolve (`volpay.eth`, `payout.`, `amaka.`) live, no hard-coded values | Screen recording + live link |
 | 4 | Working **live demo link** (ENS: "a video alone won't qualify") | URL |
 | 5 | 2–4 min demo video | URL |
-| 6 | Public GitHub repo with setup, architecture, explorer/tx links; README points to Uniswap integration lines | URL |
-| 7 | Root `FEEDBACK.md` (Bloxchain + Uniswap sections) + Bloxchain form + [Uniswap feedback form](https://developers.uniswap.org/hackathon-feedback) | File + form confirmations |
+| 6 | Public GitHub repo with setup, architecture, explorer/tx links | URL |
+| 7 | Root `FEEDBACK.md` (Bloxchain section) + Bloxchain Builder Feedback Form | File + form confirmation |
 | 8 | Partner prizes picked: **ENS + ParticleCS** | Hacker Dashboard |
 | 9 | Demo shows **both** proof types in the product (check-in **and** GitHub signed proof receipt), with at least one path completing an allowed payout | Video + live UI |
 | 10 | Demo shows **AI agents** in the money path: proof-verifier verdict + payout agent request (then relay → Bloxchain) | Video + live UI / audit |
