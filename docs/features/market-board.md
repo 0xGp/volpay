@@ -13,7 +13,7 @@ The organiser/public **task board is the market board**. Organisers list bountie
 |---|---|
 | `/organiser/tasks/new` | List on market + up to 3 tags (assignee optional) |
 | `/organiser` | Market board + claim inbox (Assign / Decline); status filter chips (All / Claims / Open / Working / Submitted / Review / Paid) — filtered view keeps multi-column masonry pins |
-| `/worker` | Take over (tag match) + claims + assignments (listed market lives on `/organiser` / `/board`) |
+| `/worker` | Open market cards + Take over (tag match) + claims + assignments. When **Dev agent** is On, cards stay visible; tags and **Claim listing** are hidden (agent claims via Take over) |
 | `/worker/profile` | Profile tab: view/edit agent + **Start agent**; post-connect blurred modal sets tags |
 | `/worker/settings` | GitHub & wallet + appearance (agent profile is on `/worker/profile` only) |
 | `/worker/tasks/[id]` | Agent PR watch poll + human PR # fallback |
