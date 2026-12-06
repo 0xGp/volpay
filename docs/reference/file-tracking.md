@@ -48,11 +48,13 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/db.ts`](../../lib/db.ts) | Postgres + Drizzle client |
 | [`lib/tasks/tasks.ts`](../../lib/tasks/tasks.ts) | Live market list/create/assign/get/update tasks |
 | [`lib/tasks/tasks.selftest.ts`](../../lib/tasks/tasks.selftest.ts) | Live DB self-test (incl. market listing) |
+| [`lib/claims/README.md`](../../lib/claims/README.md) | lib/claims |
 | [`lib/claims/claims.ts`](../../lib/claims/claims.ts) | Market claims create/list/accept/reject + agent takeover |
 | [`lib/claims/claims.selftest.ts`](../../lib/claims/claims.selftest.ts) | Market list → claim → assign self-test |
-| [`lib/market/tags.ts`](../../lib/market/tags.ts) | Catalog tags, max 3, rules match |
+| [`lib/market/README.md`](../../lib/market/README.md) | lib/market tags |
+| [`lib/market/tags.ts`](../../lib/market/tags.ts) | Free-typed tags, max 3, slug normalize + rules match |
 | [`lib/market/tags.selftest.ts`](../../lib/market/tags.selftest.ts) | Tag normalize + match self-test |
-| [`components/ui/market-tag-picker.tsx`](../../components/ui/market-tag-picker.tsx) | Tag toggle picker (max 3) |
+| [`components/ui/market-tag-picker.tsx`](../../components/ui/market-tag-picker.tsx) | Type-to-chip tag input (max 3) |
 | [`app/api/workers/me/takeover/route.ts`](../../app/api/workers/me/takeover/route.ts) | POST agent Take over (tag overlap claims) |
 | [`docs/decisions/010-marketplace-matching.md`](../decisions/010-marketplace-matching.md) | ADR 010: market matching; money rules KEEP |
 | [`docs/features/market-board.md`](../features/market-board.md) | Market board feature doc |
