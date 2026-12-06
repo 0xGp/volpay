@@ -125,7 +125,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/features/README.md`](../../docs/features/README.md) | features/ |
 | [`docs/features/tasks.md`](../../docs/features/tasks.md) | Feature: tasks |
 | [`docs/features/verification.md`](../../docs/features/verification.md) | Feature: verification |
-| [`docs/NEEDS.md`](../../docs/NEEDS.md) | What the owner must provide or set up (no secrets) |
+| [`docs/NEEDS.md`](../../docs/NEEDS.md) | What 0xGp (owner) must provide or set up (no secrets) |
 | [`docs/operations/git-and-pr-standards.md`](../../docs/operations/git-and-pr-standards.md) | Conventional Commits, PR rules, branch protection |
 | [`docs/operations/local-setup.md`](../../docs/operations/local-setup.md) | Local setup (placeholder) |
 | [`docs/operations/README.md`](../../docs/operations/README.md) | operations/ |

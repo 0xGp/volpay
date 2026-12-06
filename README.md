@@ -14,7 +14,7 @@
 | If you are… | Read |
 |---|---|
 | An AI coding agent | [AGENTS.md](AGENTS.md) → [docs/SCOPE.md](docs/SCOPE.md) → [docs/architecture.md](docs/architecture.md) |
-| Godspower (owner) | [docs/NEEDS.md](docs/NEEDS.md) (what you must set up), then [docs/SCOPE.md](docs/SCOPE.md) |
+| 0xGp (owner) | [docs/NEEDS.md](docs/NEEDS.md) (what you must set up), then [docs/SCOPE.md](docs/SCOPE.md) |
 | Judge / partner | [docs/operations/submission-info.md](docs/operations/submission-info.md), [docs/operations/judging-stand.md](docs/operations/judging-stand.md) |
 | Contributing / PRs | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Looking for pictures | [docs/diagrams/](docs/diagrams/README.md) (Mermaid + PNG) |

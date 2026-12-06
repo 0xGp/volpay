@@ -294,7 +294,7 @@ export interface MockEnsRecord {
 }
 
 export const MOCK_ORGANISER = {
-  name: "Godspower",
+  name: "0xGp",
   ens: "volpay.eth",
   role: "Owner",
   github: {

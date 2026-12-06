@@ -1,4 +1,4 @@
-# NEEDS: what Godspower must provide or set up
+# NEEDS: what 0xGp (owner) must provide or set up
 
 No secrets here. Put keys only in a local `.env` (git-ignored) or a secret store.
 

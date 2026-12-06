@@ -30,9 +30,9 @@ function check(label: string, ok: boolean): void {
 }
 
 check(
-  "generates godspowerufot.volpay.eth from login",
-  payeeEnsFromGithubLogin("godspowerufot") === "godspowerufot.volpay.eth" ||
-    payeeEnsFromGithubLogin("godspowerufot").endsWith(".eth"),
+  "generates 0xgp.volpay.eth from login",
+  payeeEnsFromGithubLogin("0xGp") === "0xgp.volpay.eth" ||
+    payeeEnsFromGithubLogin("0xGp").endsWith(".eth"),
 );
 check(
   "normalise accepts a wallet address",

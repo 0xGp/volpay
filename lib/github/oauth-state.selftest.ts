@@ -51,11 +51,11 @@ const path = buildGithubOauthReturnPath({
   role: "organiser",
   connectModal: true,
   status: "connected",
-  login: "godspowerufot",
+  login: "0xGp",
 });
 check(
   "return path includes connect=1",
-  path === "/organiser?connect=1&github=connected&login=godspowerufot",
+  path === "/organiser?connect=1&github=connected&login=0xGp",
 );
 
 const errPath = buildGithubOauthReturnPath({

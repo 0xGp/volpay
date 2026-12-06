@@ -4,7 +4,7 @@ The supervisor agent watches every agent's **build tasks** and **verification**.
 
 ```mermaid
 flowchart TB
-  OWN["Owner: Godspower"]
+  OWN["Owner: 0xGp"]
   SCOPE["docs/SCOPE.md"]
   SUP["Supervisor agent"]
   ORG["Organiser agent"]
