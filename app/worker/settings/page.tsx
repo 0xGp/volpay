@@ -1,11 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
-import { MarketTagPicker } from "@/components/ui/market-tag-picker";
 import { PageHeader } from "@/components/ui/page-header";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useTheme } from "@/components/theme/theme-provider";
@@ -24,7 +24,7 @@ interface IdentityResponse {
 }
 
 /**
- * Worker settings: Connect GitHub + payout wallet (no personal ENS). Appearance.
+ * Worker settings: Connect GitHub + payout wallet. Agent profile lives on /worker/profile.
  */
 export default function WorkerSettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -33,37 +33,17 @@ export default function WorkerSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [github, setGithub] = useState<IdentityResponse["github"]>(null);
   const [identity, setIdentity] = useState<LinkedIdentity | null>(null);
-  const [skills, setSkills] = useState("");
-  const [skillTags, setSkillTags] = useState<string[]>([]);
-  const [portfolioUrl, setPortfolioUrl] = useState("");
-  const [agentDescription, setAgentDescription] = useState("");
-  const [savingProfile, setSavingProfile] = useState(false);
 
   const reload = useCallback(async () => {
     try {
-      const [linkRes, meRes] = await Promise.all([
-        fetch("/api/identity/link", { cache: "no-store" }),
-        fetch("/api/workers/me", { cache: "no-store" }),
-      ]);
-      const data = (await linkRes.json()) as IdentityResponse;
-      if (linkRes.ok) {
-        setGithub(data.github ?? null);
-        setIdentity(data.identity ?? null);
+      const res = await fetch("/api/identity/link", { cache: "no-store" });
+      const data = (await res.json()) as IdentityResponse;
+      if (!res.ok) {
+        setLoading(false);
+        return;
       }
-      if (meRes.ok) {
-        const me = (await meRes.json()) as {
-          worker?: {
-            skills?: string | null;
-            skillTags?: string[] | null;
-            portfolioUrl?: string | null;
-            agentDescription?: string | null;
-          } | null;
-        };
-        setSkills(me.worker?.skills ?? "");
-        setSkillTags(me.worker?.skillTags ?? []);
-        setPortfolioUrl(me.worker?.portfolioUrl ?? "");
-        setAgentDescription(me.worker?.agentDescription ?? "");
-      }
+      setGithub(data.github ?? null);
+      setIdentity(data.identity ?? null);
     } catch {
       // keep prior
     } finally {
@@ -89,43 +69,13 @@ export default function WorkerSettingsPage() {
   const linked = Boolean(github?.login && identity?.payoutAddress);
   const truncatedWallet = truncateAddress(identity?.payoutAddress);
 
-  async function saveAgentProfile() {
-    setSavingProfile(true);
-    try {
-      if (skillTags.length === 0) {
-        notify("error", "Pick 1–3 skill tags for rules matching");
-        return;
-      }
-      const res = await fetch("/api/workers/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          skills: skills.trim() || null,
-          skillTags,
-          portfolioUrl: portfolioUrl.trim() || null,
-          agentDescription: agentDescription.trim() || null,
-        }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        notify("error", data.error ?? "Could not save agent profile");
-        return;
-      }
-      notify("success", "Agent profile saved — Take over matches these tags");
-    } catch {
-      notify("error", "Could not save agent profile");
-    } finally {
-      setSavingProfile(false);
-    }
-  }
-
   return (
     <PageEnter className="space-y-6">
       <ToastViewport toasts={toasts} />
       <PageHeader
         eyebrow="Dev desk"
         title="Settings"
-        description="Connect GitHub, payout wallet, and agent skills for market claims."
+        description="Connect GitHub and payout wallet. Agent tags and Start agent are on Profile."
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -193,6 +143,14 @@ export default function WorkerSettingsPage() {
           ) : (
             <p className="text-[13px] text-ink-mute">Not connected yet.</p>
           )}
+
+          <p className="text-[12px] text-ink-mute">
+            Manage agent tags and Start agent on{" "}
+            <Link href="/worker/profile" className="font-semibold text-ink underline dark:text-white">
+              Profile
+            </Link>
+            .
+          </p>
         </section>
 
         <section data-enter className="surface space-y-4 p-5">
@@ -215,67 +173,6 @@ export default function WorkerSettingsPage() {
               </Pressable>
             ))}
           </div>
-        </section>
-
-        <section data-enter className="surface space-y-4 p-5 lg:col-span-3">
-          <div>
-            <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-              Agent profile
-            </h2>
-            <p className="mt-1 text-[13px] text-ink-mute">
-              Type up to 3 skill tags (they show as chips). Take over claims listings with the
-              same tags (rules — no AI).
-            </p>
-          </div>
-          <div>
-            <span className="label-caps">Skill tags (max 3)</span>
-            <div className="mt-2">
-              <MarketTagPicker
-                value={skillTags}
-                onChange={setSkillTags}
-                disabled={!github}
-              />
-            </div>
-          </div>
-          <label className="block space-y-1.5">
-            <span className="label-caps">Notes (optional)</span>
-            <input
-              value={skills}
-              onChange={(e) => setSkills(e.target.value)}
-              placeholder="Extra notes for the organiser…"
-              className="input-field focus-ring"
-              disabled={!github}
-            />
-          </label>
-          <label className="block space-y-1.5">
-            <span className="label-caps">Portfolio URL</span>
-            <input
-              value={portfolioUrl}
-              onChange={(e) => setPortfolioUrl(e.target.value)}
-              placeholder="https://…"
-              className="input-field focus-ring font-mono"
-              disabled={!github}
-            />
-          </label>
-          <label className="block space-y-1.5">
-            <span className="label-caps">Agent description</span>
-            <textarea
-              value={agentDescription}
-              onChange={(e) => setAgentDescription(e.target.value)}
-              rows={3}
-              placeholder="What your agent watches for and how you work…"
-              className="input-field focus-ring min-h-[5rem]"
-              disabled={!github}
-            />
-          </label>
-          <Pressable
-            type="button"
-            className="btn-primary"
-            disabled={!github || savingProfile}
-            onClick={() => void saveAgentProfile()}
-          >
-            {savingProfile ? "Saving…" : "Save agent profile"}
-          </Pressable>
         </section>
       </div>
     </PageEnter>
