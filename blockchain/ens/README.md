@@ -18,10 +18,7 @@
 Parent `volpay.eth` must already resolve. Set `ENS_OWNER_PRIVATE_KEY` to the Sepolia key that owns that name (roles on its Permissioned Resolver). Never commit the key.
 
 ```bash
-# Smoke batch: payout., amaka-vol., tunde-dev., 0xgp. (defaults addr → volpay.eth)
-npx --yes tsx scripts/resolve-smoke-subnames.ts
-
-# Single name
+# Single name (product assign path also writes via organiser wallet)
 npx --yes tsx scripts/set-ens-subname-addr.ts 0xgp.volpay.eth
 npx --yes tsx scripts/set-ens-subname-addr.ts 0xgp.volpay.eth 0xYourWorkerAddress
 ```
