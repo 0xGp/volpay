@@ -56,7 +56,10 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/market/README.md`](../../lib/market/README.md) | lib/market tags |
 | [`lib/market/tags.ts`](../../lib/market/tags.ts) | Free-typed tags, max 3, slug normalize + rules match |
 | [`lib/market/tags.selftest.ts`](../../lib/market/tags.selftest.ts) | Tag normalize + match self-test |
+| [`lib/market/board-filter.ts`](../../lib/market/board-filter.ts) | Dashboard status filters + counts |
+| [`lib/market/board-filter.selftest.ts`](../../lib/market/board-filter.selftest.ts) | Board filter unit self-test |
 | [`components/ui/market-tag-picker.tsx`](../../components/ui/market-tag-picker.tsx) | Type-to-chip tag input (max 3) |
+| [`components/ui/board-status-filter.tsx`](../../components/ui/board-status-filter.tsx) | Board filter chip row (claims → paid) |
 | [`components/identity/agent-setup-fields.tsx`](../../components/identity/agent-setup-fields.tsx) | Shared agent tag/portfolio fields |
 | [`app/worker/profile/page.tsx`](../../app/worker/profile/page.tsx) | Worker Profile: edit agent + Start agent |
 | [`app/api/workers/me/takeover/route.ts`](../../app/api/workers/me/takeover/route.ts) | POST agent Take over (tag overlap claims) |

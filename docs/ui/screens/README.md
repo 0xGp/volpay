@@ -5,7 +5,7 @@ Mock UI routes (Next.js App Router). Data: `lib/mock/data.ts`.
 | Screen | Who | Route | Shows |
 |---|---|---|---|
 | Landing | Anyone | `/` | Role chooser Organiser / Worker |
-| Task board | Organiser | `/organiser` | Live board (tasks, bounty, ENS, status); CardSkeleton / TaskBoardSkeleton while loading/refreshing after create; merges optimistic new task |
+| Task board | Organiser | `/organiser` | Live board (tasks, bounty, ENS, status); BoardStatusFilter (claims / open / working / submitted / review / paid); CardSkeleton / TaskBoardSkeleton while loading; merges optimistic new task |
 | Worker desk | Worker | `/worker` | Stat + CardGridSkeleton (incl. profile pin) until `/api/workers/me` resolves |
 | Worker profile | Worker | `/worker/profile` | ProfileSkeleton while agent identity loads |
 | Public board | Guest | `/board` | StatRowSkeleton + CardGridSkeleton while live tasks load |

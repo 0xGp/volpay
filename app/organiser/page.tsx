@@ -11,6 +11,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Avatar } from "@/components/ui/avatar";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
 import { TaskCard } from "@/components/ui/task-card";
+import { BoardStatusFilter } from "@/components/ui/board-status-filter";
 import {
   TaskBoardSkeleton,
   TaskBoardStatSkeleton,
@@ -18,6 +19,11 @@ import {
 import { IconBoard, IconPayout, IconPlus } from "@/components/ui/icons";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
+import {
+  countBoardFilters,
+  filterBoardTasks,
+  type BoardFilterId,
+} from "@/lib/market/board-filter";
 import {
   MOCK_CONNECTED_GITHUB,
   getEnsProfile,
@@ -31,10 +37,10 @@ import { useLiveTasks } from "@/lib/live/use-live-tasks";
 import { useMockSession } from "@/lib/mock/session-store";
 
 const columns = [
-  { id: "open", label: "To do" },
-  { id: "submitted", label: "In progress" },
-  { id: "reviewing", label: "Review" },
-  { id: "paid", label: "Completed" },
+  { id: "open", label: "Open", filterId: "open" as const },
+  { id: "submitted", label: "Submitted", filterId: "submitted" as const },
+  { id: "reviewing", label: "Review", filterId: "review" as const },
+  { id: "paid", label: "Paid", filterId: "paid" as const },
 ] as const;
 
 /**
@@ -154,6 +160,7 @@ export default function OrganiserTaskBoardPage() {
   );
   const [claims, setClaims] = useState<MockTaskClaim[]>([]);
   const [claimBusy, setClaimBusy] = useState<string | null>(null);
+  const [boardFilter, setBoardFilter] = useState<BoardFilterId>("all");
   const githubConnected = session.organiserGithubConnected;
   const gh = session.organiserGithub;
   const githubLogin = gh?.login ?? "org";
@@ -240,6 +247,48 @@ export default function OrganiserTaskBoardPage() {
     (t) => !t.workerEns || t.marketStatus === "listed" || t.marketStatus === "claimed",
   ).length;
 
+  const pendingClaims = useMemo(
+    () => claims.filter((c) => c.status === "pending"),
+    [claims],
+  );
+  const filterCounts = useMemo(
+    () => countBoardFilters(boardTasks, pendingClaims),
+    [boardTasks, pendingClaims],
+  );
+  const filteredTasks = useMemo(
+    () => filterBoardTasks(boardTasks, boardFilter),
+    [boardTasks, boardFilter],
+  );
+  const filteredPrTasks = useMemo(
+    () =>
+      boardFilter === "all" || boardFilter === "review" || boardFilter === "submitted"
+        ? prTasks.filter((t) =>
+            boardFilter === "all"
+              ? true
+              : filterBoardTasks([t], boardFilter).length > 0,
+          )
+        : [],
+    [prTasks, boardFilter],
+  );
+  const visibleColumns = useMemo(() => {
+    if (boardFilter === "all") return columns;
+    if (boardFilter === "working") {
+      return [
+        {
+          id: "working" as const,
+          label: "Working",
+          filterId: "working" as const,
+        },
+      ];
+    }
+    if (boardFilter === "claims") return [];
+    return columns.filter((c) => c.filterId === boardFilter);
+  }, [boardFilter]);
+  const showClaimsInbox =
+    boardFilter === "all" || boardFilter === "claims";
+  const showGithubPin = boardFilter === "all";
+  const showValidationIntro = boardFilter === "all" || boardFilter === "review";
+
   async function acceptClaim(claimId: string) {
     setClaimBusy(claimId);
     try {
@@ -324,7 +373,14 @@ export default function OrganiserTaskBoardPage() {
         />
       </div>
 
+      <BoardStatusFilter
+        value={boardFilter}
+        counts={filterCounts}
+        onChange={setBoardFilter}
+      />
+
       <Masonry>
+        {showGithubPin ? (
         <MasonryPin>
           <section className="surface flex flex-col gap-3 p-4">
             <div className="flex items-start gap-3">
@@ -359,7 +415,9 @@ export default function OrganiserTaskBoardPage() {
             )}
           </section>
         </MasonryPin>
+        ) : null}
 
+        {showClaimsInbox ? (
         <MasonryPin>
           <section className="surface p-4">
             <p className="label-caps">Claim inbox</p>
@@ -367,17 +425,17 @@ export default function OrganiserTaskBoardPage() {
               Market claims
             </h2>
             <div className="mt-3">
-              <Chip tone={claims.length ? "info" : "neutral"}>
-                {claims.length} pending
+              <Chip tone={pendingClaims.length ? "info" : "neutral"}>
+                {pendingClaims.length} pending
               </Chip>
             </div>
             <div className="mt-3 space-y-3">
-              {claims.length === 0 ? (
+              {pendingClaims.length === 0 ? (
                 <p className="text-[12px] text-ink-mute">
                   Workers claim listed bounties here. Accept assigns exclusive ENSv2.
                 </p>
               ) : (
-                claims.map((claim) => (
+                pendingClaims.map((claim) => (
                   <div
                     key={claim.id}
                     className="rounded-card border border-mist-line p-3 dark:border-white/10"
@@ -416,12 +474,28 @@ export default function OrganiserTaskBoardPage() {
                 ))
               )}
             </div>
+            {boardFilter === "claims" && filteredTasks.length > 0 ? (
+              <div className="mt-4 space-y-3 border-t border-mist-line pt-4 dark:border-white/10">
+                <p className="label-caps">Claimed listings</p>
+                {filteredTasks.map((item) => (
+                  <TaskCard
+                    key={item.id}
+                    task={item}
+                    compact
+                    href={`/organiser/proofs/${item.id}`}
+                    actionLabel="Open"
+                  />
+                ))}
+              </div>
+            ) : null}
           </section>
         </MasonryPin>
+        ) : null}
 
+        {showValidationIntro ? (
         <MasonryPin>
           <section className="surface p-4">
-            <p className="label-caps">Validation queue</p>
+            <p className="label-caps">Validation lane</p>
             <h2 className="mt-0.5 font-display text-title font-semibold text-ink dark:text-white">
               Security PR review
             </h2>
@@ -433,10 +507,15 @@ export default function OrganiserTaskBoardPage() {
             </p>
           </section>
         </MasonryPin>
+        ) : null}
 
-        {columns.map((column, index) => {
-          const items = boardTasks.filter((task) => task.status === column.id);
-          const reviewTask = prTasks[index];
+        {visibleColumns.map((column, index) => {
+          const items =
+            column.id === "working"
+              ? filteredTasks
+              : filteredTasks.filter((task) => task.status === column.id);
+          const reviewTask =
+            boardFilter === "all" ? prTasks[index] : filteredPrTasks[index];
           return (
             <Fragment key={column.id}>
               <MasonryPin>
@@ -450,19 +529,23 @@ export default function OrganiserTaskBoardPage() {
                     </Chip>
                   </div>
                   <div className="space-y-3">
-                    {items.map((item) => (
-                      <TaskCard
-                        key={item.id}
-                        task={item}
-                        compact
-                        href={`/organiser/proofs/${item.id}`}
-                        actionLabel={
-                          item.status === "submitted" || item.status === "reviewing"
-                            ? "Review"
-                            : "Open"
-                        }
-                      />
-                    ))}
+                    {items.length === 0 ? (
+                      <p className="text-[12px] text-ink-mute">No tasks in this filter.</p>
+                    ) : (
+                      items.map((item) => (
+                        <TaskCard
+                          key={item.id}
+                          task={item}
+                          compact
+                          href={`/organiser/proofs/${item.id}`}
+                          actionLabel={
+                            item.status === "submitted" || item.status === "reviewing"
+                              ? "Review"
+                              : "Open"
+                          }
+                        />
+                      ))
+                    )}
                   </div>
                 </div>
               </MasonryPin>
@@ -472,10 +555,15 @@ export default function OrganiserTaskBoardPage() {
             </Fragment>
           );
         })}
-        {prTasks.slice(columns.length).map((task) => (
-          <ReviewPin key={task.id} task={task} />
-        ))}
+        {boardFilter === "all"
+          ? prTasks.slice(columns.length).map((task) => (
+              <ReviewPin key={task.id} task={task} proof={proofsByTask[task.id]} />
+            ))
+          : filteredPrTasks.slice(visibleColumns.length).map((task) => (
+              <ReviewPin key={task.id} task={task} proof={proofsByTask[task.id]} />
+            ))}
       </Masonry>
+
         </>
       )}
     </PageEnter>
