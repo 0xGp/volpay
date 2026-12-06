@@ -108,6 +108,9 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/operations/README.md`](../../docs/operations/README.md) | operations/ |
 | [`docs/operations/sepolia-demo.md`](../../docs/operations/sepolia-demo.md) | Sepolia demo runbook (draft) |
 | [`docs/operations/submission-checklist.md`](../../docs/operations/submission-checklist.md) | Submission checklist |
+| [`docs/operations/submission-info.md`](../../docs/operations/submission-info.md) | Submission info: how AI is used, and build-tool attribution |
+| [`docs/operations/judging-stand.md`](../../docs/operations/judging-stand.md) | Judging stand: five Agentic Markets criteria |
+| [`test/features/judging-stand.spec.md`](../../test/features/judging-stand.spec.md) | Spec: info doc and judging stand stay honest |
 | [`docs/prompts/no-hallucination-and-formal-verification.md`](../../docs/prompts/no-hallucination-and-formal-verification.md) | No-hallucination and formal-verification prompt |
 | [`docs/prompts/proof-verifier-prompt.md`](../../docs/prompts/proof-verifier-prompt.md) | Proof-verifier prompt (draft) |
 | [`docs/prompts/README.md`](../../docs/prompts/README.md) | prompts/ |
@@ -235,6 +238,10 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: worker secondary = truncated wallet (not payee ENS) |
 | [`lib/wallet/format-address.ts`](../../lib/wallet/format-address.ts) | `truncateAddress` for worker/organiser profile chrome |
 | [`lib/wallet/format-address.selftest.ts`](../../lib/wallet/format-address.selftest.ts) | Self-test for `truncateAddress` |
+| [`lib/bloxchain/mint-account.ts`](../../lib/bloxchain/mint-account.ts) | Mint Sepolia BasicAccount via official BasicFactory |
+| [`lib/bloxchain/mint-account.selftest.ts`](../../lib/bloxchain/mint-account.selftest.ts) | Offline catalog address self-test |
+| [`scripts/deploy-bloxchain-account.ts`](../../scripts/deploy-bloxchain-account.ts) | Deploy BasicAccount; writes `BLOXCHAIN_ACCOUNT_ADDRESS` |
+| [`scripts/resolve-smoke-subnames.ts`](../../scripts/resolve-smoke-subnames.ts) | Batch-write ENS smoke subname addr records |
 | [`components/brand/logo-mark.tsx`](../../components/brand/logo-mark.tsx) | Logo mark only (no wordmark) |
 | [`public/brand/volpay-mark.svg`](../../public/brand/volpay-mark.svg) | Primary logo SVG |
 | [`public/brand/volpay-mark.png`](../../public/brand/volpay-mark.png) | Logo PNG 1024² (rasterized from SVG) |

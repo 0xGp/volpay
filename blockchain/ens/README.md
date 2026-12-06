@@ -18,10 +18,11 @@
 Parent `volpay.eth` must already resolve. Set `ENS_OWNER_PRIVATE_KEY` to the Sepolia key that owns that name (roles on its Permissioned Resolver). Never commit the key.
 
 ```bash
-# Defaults target address to whatever volpay.eth resolves to
-npx --yes tsx scripts/set-ens-subname-addr.ts 0xgp.volpay.eth
+# Smoke batch: payout., amaka-vol., tunde-dev., 0xgp. (defaults addr → volpay.eth)
+npx --yes tsx scripts/resolve-smoke-subnames.ts
 
-# Or pass an explicit payout address
+# Single name
+npx --yes tsx scripts/set-ens-subname-addr.ts 0xgp.volpay.eth
 npx --yes tsx scripts/set-ens-subname-addr.ts 0xgp.volpay.eth 0xYourWorkerAddress
 ```
 

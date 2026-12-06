@@ -13,7 +13,7 @@ All project documentation. Every folder has its own README.
 | [decisions/](decisions/README.md) | ADRs (architecture decision records) |
 | [questions/](questions/README.md) | Open questions and hard questions |
 | [features/](features/README.md) | One doc per feature |
-| [operations/](operations/README.md) | Runbooks: local setup, Sepolia demo, deploy |
+| [operations/](operations/README.md) | Runbooks: local setup, Sepolia demo, submission info, judging stand |
 | [prompts/](prompts/README.md) | Prompts for agents (proof check, formal verification, no hallucination) |
 | [reference/](reference/README.md) | Module map, file tracking, glossary |
 | [workflow/](workflow/README.md) | How agents work: reframe → plan → build → verify → PR review → continual learning |

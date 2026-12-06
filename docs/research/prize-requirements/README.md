@@ -2,7 +2,7 @@
 
 ethglobal.com blocks automated fetches; quotes are from search-indexed copies of the official prize pages. Check once in a browser.
 
-**Submit up to 3 partner prizes:** **ENS + ParticleCS + Uniswap** ([ADR 009](../../decisions/009-uniswap-treasury-fund.md)).
+**Selected for this submission:** **ENS + ParticleCS**. Uniswap is not a partner prize for the demo ([ADR 009](../../decisions/009-uniswap-treasury-fund.md) superseded). The event allows up to three partner prizes; Volpay submits two.
 
 ## ParticleCS, $1,750: Best Governed Agentic App with Bloxchain Protocol
 Split: 1st $1,000, 2nd $500, 3rd $250.

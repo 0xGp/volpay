@@ -1,7 +1,5 @@
 # lib/swaps
 
-Uniswap treasury fund: build Sepolia swap calldata (ETH/token A → payout ERC-20) destined for the Bloxchain account. Does not choose worker payees.
+**Status:** Uniswap fund rail **dropped** from demo target (owner 6 Dec 2026; ADR 009 superseded). Partner prizes = ENS + ParticleCS. Fund treasury by direct deposit into BasicAccount.
 
-Preferred: Trading API quote/swap or SwapRouter02 `exactInputSingle` with `recipient = BasicAccount` (organiser signs). See [docs/research/08-uniswap-bloxchain-treasury](../../docs/research/08-uniswap-bloxchain-treasury/README.md).
-
-See [docs/features/swaps.md](../../docs/features/swaps.md), [ADR 009](../../docs/decisions/009-uniswap-treasury-fund.md).
+Historical notes (optional only): Trading API / SwapRouter02 with `recipient = BasicAccount`. See [docs/research/08-uniswap-bloxchain-treasury](../../docs/research/08-uniswap-bloxchain-treasury/README.md).

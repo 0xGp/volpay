@@ -11,4 +11,5 @@ One doc per feature.
 | Swaps (Uniswap treasury fund) | [swaps.md](swaps.md) |
 | ENS identity | [ens-identity.md](ens-identity.md) |
 | Audit log | [audit-log.md](audit-log.md) |
+| AI agents | [ai-agents.md](ai-agents.md) |
 

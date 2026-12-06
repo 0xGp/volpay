@@ -595,8 +595,8 @@ export function NavAccount({
               ) : (
                 <div className="px-5 py-4">
                   <p className="text-[13px] leading-relaxed text-ink-mute">
-                    Org GitHub connected. Use Wallet to fund via Uniswap. Worker payees resolve via
-                    ENSv2 only.
+                    Org GitHub connected. Deposit into the Bloxchain treasury from Wallet. Worker
+                    payees resolve via ENSv2 only.
                   </p>
                   {sessionWallet ? (
                     <p className="mt-3 break-all font-mono text-[11px] text-ink-faint">
