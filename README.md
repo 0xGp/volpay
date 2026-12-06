@@ -3,9 +3,11 @@
 > An AI payout agent that pays event volunteers, DAO contributors, and developers on assigned security/bug-bounty tasks — only after checking proof, and only through a ParticleCS (Bloxchain) governed account that can only pay listed workers.
 
 **Repo:** [https://github.com/0xGp/volpay](https://github.com/0xGp/volpay)  
-**Partner prizes:** ENS + ParticleCS + Uniswap (Uniswap = treasury fund only; see [ADR 009](docs/decisions/009-uniswap-treasury-fund.md)).
+**Partner prizes:** ENS + ParticleCS. Uniswap is not in this submission ([ADR 009](docs/decisions/009-uniswap-treasury-fund.md) superseded).
 
-**Status:** folder architecture only. No app code yet. ETHGlobal Agentic Markets, due **Sun 6 Dec 2026, 18:00 WAT**.
+**Status:** organiser and worker desks, signed receipts, GitHub hard facts, and a payout **request** are in the app. The checklist is not a live model call yet. On-chain allow and block still need the Bloxchain account. ETHGlobal Agentic Markets, due **Sun 6 Dec 2026, 18:00 WAT**.
+
+How AI is used, and the five judging categories: [submission info](docs/operations/submission-info.md), [judging stand](docs/operations/judging-stand.md).
 
 **Stack (accepted):** one Next.js (App Router) full-stack app — route groups, API route handlers and server actions — PostgreSQL with Drizzle, deploy on Vercel. See [docs/decisions/001-stack.md](docs/decisions/001-stack.md).
 

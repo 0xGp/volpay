@@ -8,4 +8,5 @@
 | [payouts.spec.md](payouts.spec.md) | Payout rules |
 | [swaps.spec.md](swaps.spec.md) | Uniswap treasury fund |
 | [ens.spec.md](ens.spec.md) | ENS resolution |
+| [judging-stand.spec.md](judging-stand.spec.md) | Submission info + five judging criteria |
 

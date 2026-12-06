@@ -12,6 +12,8 @@
     "selftest:tasks": "npx --yes tsx lib/tasks/tasks.selftest.ts"
   },
   "dependencies": {
+    "@bloxchain/contracts": "^2.0.0",
+    "@bloxchain/sdk": "^2.0.2",
     "drizzle-orm": "^0.45.4",
     "geist": "^1.9.2",
     "gsap": "^3.12.7",
