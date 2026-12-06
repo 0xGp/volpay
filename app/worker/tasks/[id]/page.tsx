@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Chip } from "@/components/ui/chip";
+import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { githubIssueUrl, githubPullUrl } from "@/lib/github/urls";
@@ -73,9 +74,10 @@ export default function WorkerTaskDetailPage() {
 
   if (loading && !task) {
     return (
-      <div className="space-y-3 p-8">
-        <div className="h-6 w-40 animate-pulse rounded bg-mist-inset" />
-        <div className="h-32 animate-pulse rounded-card bg-mist-inset" />
+      <div className="mx-auto max-w-2xl space-y-4 p-8" aria-busy="true" aria-label="Loading task">
+        <Skeleton className="h-6 w-40" />
+        <CardSkeleton />
+        <CardSkeleton compact />
       </div>
     );
   }

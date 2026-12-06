@@ -73,7 +73,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/notifications/notifications.selftest.ts`](../../lib/notifications/notifications.selftest.ts) | Desk notifications self-test |
 | [`lib/live/use-live-tasks.ts`](../../lib/live/use-live-tasks.ts) | Client hook for `/api/tasks` |
 | [`lib/live/optimistic-task.ts`](../../lib/live/optimistic-task.ts) | sessionStorage bridge: create-task → board optimistic pin |
-| [`components/ui/task-board-skeleton.tsx`](../../components/ui/task-board-skeleton.tsx) | Organiser board pulse skeleton while live tasks load |
+| [`components/ui/skeleton.tsx`](../../components/ui/skeleton.tsx) | Shared pulse: CardSkeleton, ProfileSkeleton, IdentityCardSkeleton, StatRowSkeleton |
+| [`components/ui/task-board-skeleton.tsx`](../../components/ui/task-board-skeleton.tsx) | Organiser board pulse skeleton (uses CardSkeleton) |
 | [`lib/live/use-live-notifications.ts`](../../lib/live/use-live-notifications.ts) | Client hook for `/api/notifications` |
 | [`docs/features/worker-human-pr-pipeline.md`](../features/worker-human-pr-pipeline.md) | Human PR # → auto merge SHA → organiser notify |
 | [`test/features/worker-human-pr-pipeline.spec.md`](../../test/features/worker-human-pr-pipeline.spec.md) | Spec: human PR pipeline |

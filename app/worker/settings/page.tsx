@@ -7,6 +7,7 @@ import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/page-header";
+import { IdentityCardSkeleton } from "@/components/ui/skeleton";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
@@ -99,7 +100,7 @@ export default function WorkerSettingsPage() {
           </div>
 
           {loading ? (
-            <p className="text-[12px] text-ink-faint">Loading…</p>
+            <IdentityCardSkeleton />
           ) : linked && github && identity ? (
             <div className="flex items-center gap-3 rounded-card border border-mist-line p-4 dark:border-white/10">
               <Avatar

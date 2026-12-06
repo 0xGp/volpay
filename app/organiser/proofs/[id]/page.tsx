@@ -16,6 +16,7 @@ import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
+import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { PayoutBadgePill, TaskStatusBadge, VerdictBadge } from "@/components/ui/status-badge";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import {
@@ -136,8 +137,11 @@ export default function ProofReviewPage() {
   if (loading) {
     return (
       <PageEnter className="mx-auto max-w-3xl space-y-4 py-16">
-        <div className="h-8 w-48 animate-pulse rounded bg-mist-inset" />
-        <div className="h-40 animate-pulse rounded-card bg-mist-inset" />
+        <div aria-busy="true" aria-label="Loading proof" className="space-y-4">
+          <Skeleton className="h-8 w-48" />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
       </PageEnter>
     );
   }
