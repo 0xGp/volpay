@@ -50,9 +50,11 @@ void (async () => {
     proofType: "github_security_pr",
     repo: "0xGp/volpay",
     issue: "#13",
+    tags: ["cybersecurity"],
   });
   check("market listing no ens", !market.workerEns);
   check("market listing status listed", market.marketStatus === "listed");
+  check("market listing tags", market.tags?.[0] === "cybersecurity");
 
   const worker = await getWorkerByGithubLogin("tunde-dev");
   check("worker identity upserted", Boolean(worker));

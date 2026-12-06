@@ -23,8 +23,10 @@ export const workers = pgTable(
     githubConnectedAt: timestamp("github_connected_at", { withTimezone: true }),
     payoutAddress: text("payout_address"),
     allowlisted: boolean("allowlisted").notNull().default(false),
-    /** Agent skills for market matching (free text / comma tags). */
+    /** Agent skills free text (legacy / notes). */
     skills: text("skills"),
+    /** Rules-based skill tags (max 3 catalog ids) for market match. */
+    skillTags: jsonb("skill_tags").$type<string[]>().notNull().default([]),
     /** Portfolio or profile URL shown on claims. */
     portfolioUrl: text("portfolio_url"),
     /** Short agent description for organiser vet. */
@@ -53,6 +55,8 @@ export const tasks = pgTable("tasks", {
   githubLogin: text("github_login"),
   repo: text("repo"),
   issue: text("issue"),
+  /** Market skill tags (max 3 catalog ids) for rules-based match. */
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
   status: text("status").notNull().default("open"),
   /** Market lifecycle: listed → claimed → assigned → … */
   marketStatus: text("market_status").notNull().default("listed"),
