@@ -689,14 +689,16 @@ export function NavAccount({
                         <Link
                           href={href}
                           onClick={() => setPanel("none")}
-                          className={`flex gap-3 px-4 py-3.5 transition hover:bg-mist-inset ${
-                            note.read ? "bg-white-100" : "bg-[#E5F1FF]"
+                          className={`flex gap-3 px-4 py-3.5 transition ${
+                            note.read
+                              ? "bg-white-100"
+                              : "bg-[#E5F1FF] hover:bg-[#d7e8ff]"
                           }`}
                         >
                           <span
                             className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-card ${
                               note.read
-                                ? "bg-mist-inset text-ink-mute"
+                                ? "text-ink-faint"
                                 : "bg-white-100 text-sky-deep shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
                             }`}
                           >
@@ -704,7 +706,11 @@ export function NavAccount({
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-baseline justify-between gap-3">
-                              <span className="truncate text-[13px] font-semibold text-ink">
+                              <span
+                                className={`truncate text-[13px] text-ink ${
+                                  note.read ? "font-medium" : "font-semibold"
+                                }`}
+                              >
                                 {note.title}
                               </span>
                               <time
