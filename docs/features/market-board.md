@@ -18,9 +18,9 @@ The organiser/public **task board is the market board**. Organisers list bountie
 | `/worker/tasks/[id]` | Agent PR watch poll + human PR # fallback |
 | `/board` | Read-only live market |
 
-## Tag catalog
+## Tags
 
-`cybersecurity` · `software` · `smart-contracts` · `frontend` · `devops` · `research` — max **3** per task or worker (`lib/market/tags.ts`).
+Free-typed (type + Enter → chip), max **3** per task or worker. Normalized to lowercase slugs for exact overlap match. Suggestions are optional hints only (`lib/market/tags.ts`).
 
 ## APIs
 

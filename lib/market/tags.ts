@@ -1,49 +1,58 @@
 /**
- * Market skill tags: fixed catalog, max 3 per task / worker. Rules-based match (no LLM).
+ * Market skill tags: free-typed (max 3), rules-based exact match after normalize.
  */
 
 /** Max tags on a task listing or worker agent profile. */
 export const MAX_MARKET_TAGS = 3;
 
 /**
- * Allowed market tags (stable ids). UI shows the label.
- * Limited catalog so matching stays deterministic for the demo.
+ * Suggested examples (optional UI hints — users type any tag).
  */
-export const MARKET_TAG_CATALOG = [
-  { id: "cybersecurity", label: "Cybersecurity" },
-  { id: "software", label: "Software" },
-  { id: "smart-contracts", label: "Smart contracts" },
-  { id: "frontend", label: "Frontend" },
-  { id: "devops", label: "DevOps" },
-  { id: "research", label: "Research" },
+export const MARKET_TAG_SUGGESTIONS = [
+  "cybersecurity",
+  "software",
+  "smart-contracts",
+  "frontend",
+  "devops",
+  "research",
 ] as const;
 
-export type MarketTagId = (typeof MARKET_TAG_CATALOG)[number]["id"];
+/** @deprecated Prefer free-typed strings; kept for older imports. */
+export const MARKET_TAG_CATALOG = MARKET_TAG_SUGGESTIONS.map((id) => ({
+  id,
+  label: id
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" "),
+}));
 
-const TAG_ID_SET = new Set<string>(MARKET_TAG_CATALOG.map((t) => t.id));
+export type MarketTagId = string;
 
 /**
- * Returns true when `id` is in the market tag catalog.
+ * Slugifies one tag: trim, lower, spaces→hyphens, strip junk. Empty → "".
  */
-export function isMarketTagId(id: string): id is MarketTagId {
-  return TAG_ID_SET.has(id);
+export function slugifyMarketTag(raw: string): string {
+  return String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 32);
 }
 
 /**
- * Normalizes a tag list: known ids only, unique, capped at MAX_MARKET_TAGS.
- * Inputs: raw strings (ids or labels). Outputs: up to 3 catalog ids.
- * Errors: none.
+ * Normalizes a tag list: slugify, unique, capped at MAX_MARKET_TAGS.
+ * Inputs: raw strings. Outputs: up to 3 slug tags. Errors: none.
  */
-export function normalizeMarketTags(raw: unknown): MarketTagId[] {
+export function normalizeMarketTags(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
-  const out: MarketTagId[] = [];
+  const out: string[] = [];
   const seen = new Set<string>();
   for (const item of raw) {
-    const key = String(item ?? "")
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, "-");
-    if (!key || seen.has(key) || !isMarketTagId(key)) continue;
+    const key = slugifyMarketTag(String(item ?? ""));
+    if (!key || seen.has(key)) continue;
     seen.add(key);
     out.push(key);
     if (out.length >= MAX_MARKET_TAGS) break;
@@ -52,17 +61,19 @@ export function normalizeMarketTags(raw: unknown): MarketTagId[] {
 }
 
 /**
- * Display label for a tag id (falls back to the id).
+ * Display label for a tag (hyphens → spaces, title-ish).
  */
 export function marketTagLabel(id: string): string {
-  const hit = MARKET_TAG_CATALOG.find((t) => t.id === id);
-  return hit?.label ?? id;
+  if (!id) return "";
+  return id
+    .split("-")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
 }
 
 /**
- * Rules match: true when worker and task share at least one tag.
- * Empty task tags → no match (organiser must tag listings).
- * Empty worker tags → no match (human must set profile tags first).
+ * Rules match: true when worker and task share at least one normalized tag.
  */
 export function tagsMatch(
   taskTags: readonly string[] | null | undefined,
@@ -81,7 +92,7 @@ export function tagsMatch(
 export function overlappingTags(
   taskTags: readonly string[] | null | undefined,
   workerTags: readonly string[] | null | undefined,
-): MarketTagId[] {
+): string[] {
   const task = normalizeMarketTags(taskTags ?? []);
   const worker = new Set(normalizeMarketTags(workerTags ?? []));
   return task.filter((t) => worker.has(t));

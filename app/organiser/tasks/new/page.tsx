@@ -9,7 +9,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { MarketTagPicker } from "@/components/ui/market-tag-picker";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
-import type { MarketTagId } from "@/lib/market/tags";
 import {
   assignConflict,
   assignConflictForSave,
@@ -62,7 +61,7 @@ export default function CreateTaskPage() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [assignee, setAssignee] = useState<MockGithubAssignableUser | null>(null);
   const [manualEns, setManualEns] = useState("amaka-vol.volpay.eth");
-  const [tags, setTags] = useState<MarketTagId[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
   const [searchHits, setSearchHits] = useState<MockGithubAssignableUser[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -718,8 +717,8 @@ export default function CreateTaskPage() {
               <div>
                 <span className="label-caps">Market tags (max 3)</span>
                 <p className="mt-1 text-[12px] text-ink-mute">
-                  Required when listing open — worker agents claim only on tag overlap
-                  (cybersecurity, software, …).
+                  Type tags (e.g. cybersecurity) — they show as chips. Required when listing open
+                  so worker agents can match.
                 </p>
                 <div className="mt-2">
                   <MarketTagPicker value={tags} onChange={setTags} />

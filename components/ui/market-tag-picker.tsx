@@ -1,58 +1,109 @@
 "use client";
 
+import { useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import {
-  MARKET_TAG_CATALOG,
+  MARKET_TAG_SUGGESTIONS,
   MAX_MARKET_TAGS,
-  type MarketTagId,
+  marketTagLabel,
+  normalizeMarketTags,
+  slugifyMarketTag,
 } from "@/lib/market/tags";
 
 /**
- * Toggle picker for up to 3 catalog market tags (create-task / agent profile).
+ * Type-to-add market tags (max 3). Shows chips as you add; Enter or comma commits.
  */
 export function MarketTagPicker({
   value,
   onChange,
   disabled = false,
+  placeholder = "Type a tag — e.g. cybersecurity",
 }: {
   value: string[];
-  onChange: (next: MarketTagId[]) => void;
+  onChange: (next: string[]) => void;
   disabled?: boolean;
+  placeholder?: string;
 }) {
-  const selected = new Set(value);
+  const [draft, setDraft] = useState("");
+  const tags = normalizeMarketTags(value);
+  const atCap = tags.length >= MAX_MARKET_TAGS;
 
-  function toggle(id: MarketTagId) {
-    if (disabled) return;
-    if (selected.has(id)) {
-      onChange(value.filter((t) => t !== id) as MarketTagId[]);
+  function commit(raw: string) {
+    if (disabled || atCap) return;
+    const slug = slugifyMarketTag(raw);
+    if (!slug) return;
+    if (tags.includes(slug)) {
+      setDraft("");
       return;
     }
-    if (value.length >= MAX_MARKET_TAGS) return;
-    onChange([...value, id] as MarketTagId[]);
+    onChange(normalizeMarketTags([...tags, slug]));
+    setDraft("");
+  }
+
+  function remove(tag: string) {
+    if (disabled) return;
+    onChange(tags.filter((t) => t !== tag));
   }
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        {MARKET_TAG_CATALOG.map((tag) => {
-          const on = selected.has(tag.id);
-          const blocked = !on && value.length >= MAX_MARKET_TAGS;
-          return (
+      {tags.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {tags.map((tag) => (
             <button
-              key={tag.id}
+              key={tag}
               type="button"
-              disabled={disabled || blocked}
-              onClick={() => toggle(tag.id)}
+              disabled={disabled}
+              onClick={() => remove(tag)}
               className="disabled:opacity-40"
-              aria-pressed={on}
+              title="Remove tag"
             >
-              <Chip tone={on ? "info" : "neutral"}>{tag.label}</Chip>
+              <Chip tone="info">{marketTagLabel(tag)} ×</Chip>
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : null}
+
+      <input
+        value={draft}
+        disabled={disabled || atCap}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === ",") {
+            e.preventDefault();
+            commit(draft.replace(/,/g, ""));
+          } else if (e.key === "Backspace" && !draft && tags.length > 0) {
+            remove(tags[tags.length - 1]!);
+          }
+        }}
+        onBlur={() => {
+          if (draft.trim()) commit(draft);
+        }}
+        placeholder={atCap ? "Max 3 tags" : placeholder}
+        className="input-field focus-ring"
+        autoComplete="off"
+        aria-label="Add market tag"
+      />
+
+      {!atCap ? (
+        <div className="flex flex-wrap gap-1.5">
+          {MARKET_TAG_SUGGESTIONS.filter((s) => !tags.includes(s)).map((s) => (
+            <button
+              key={s}
+              type="button"
+              disabled={disabled}
+              className="disabled:opacity-40"
+              onClick={() => commit(s)}
+            >
+              <Chip tone="neutral">+ {marketTagLabel(s)}</Chip>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <p className="text-[12px] text-ink-mute">
-        {value.length}/{MAX_MARKET_TAGS} tags — rules match needs at least one overlap.
+        {tags.length}/{MAX_MARKET_TAGS} — type and press Enter. Match = same tag on task and
+        worker.
       </p>
     </div>
   );
