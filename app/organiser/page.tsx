@@ -20,6 +20,7 @@ import { IconBoard, IconPayout, IconPlus } from "@/components/ui/icons";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
 import {
+  BOARD_FILTER_OPTIONS,
   countBoardFilters,
   filterBoardTasks,
   type BoardFilterId,
@@ -259,35 +260,12 @@ export default function OrganiserTaskBoardPage() {
     () => filterBoardTasks(boardTasks, boardFilter),
     [boardTasks, boardFilter],
   );
-  const filteredPrTasks = useMemo(
-    () =>
-      boardFilter === "all" || boardFilter === "review" || boardFilter === "submitted"
-        ? prTasks.filter((t) =>
-            boardFilter === "all"
-              ? true
-              : filterBoardTasks([t], boardFilter).length > 0,
-          )
-        : [],
-    [prTasks, boardFilter],
-  );
-  const visibleColumns = useMemo(() => {
-    if (boardFilter === "all") return columns;
-    if (boardFilter === "working") {
-      return [
-        {
-          id: "working" as const,
-          label: "Working",
-          filterId: "working" as const,
-        },
-      ];
-    }
-    if (boardFilter === "claims") return [];
-    return columns.filter((c) => c.filterId === boardFilter);
-  }, [boardFilter]);
-  const showClaimsInbox =
-    boardFilter === "all" || boardFilter === "claims";
-  const showGithubPin = boardFilter === "all";
-  const showValidationIntro = boardFilter === "all" || boardFilter === "review";
+  const filterLabel =
+    BOARD_FILTER_OPTIONS.find((o) => o.id === boardFilter)?.label ?? "All";
+  const filteredCount =
+    boardFilter === "claims"
+      ? pendingClaims.length + filteredTasks.length
+      : filteredTasks.length;
 
   async function acceptClaim(claimId: string) {
     setClaimBusy(claimId);
@@ -380,189 +358,253 @@ export default function OrganiserTaskBoardPage() {
       />
 
       <Masonry>
-        {showGithubPin ? (
-        <MasonryPin>
-          <section className="surface flex flex-col gap-3 p-4">
-            <div className="flex items-start gap-3">
-              {githubConnected ? (
-                <Avatar
-                  src={githubAvatar}
-                  name={`@${githubLogin}`}
-                  size="md"
-                  alt={`@${githubLogin}`}
-                />
-              ) : null}
-              <div className="min-w-0">
-                <p className="label-caps">GitHub org</p>
-                <p className="mt-1 font-display text-title font-semibold text-ink dark:text-white">
-                  {githubConnected
-                    ? `${MOCK_CONNECTED_GITHUB.org} / ${MOCK_CONNECTED_GITHUB.repo}`
-                    : "Connect an org repo to list market bounties"}
-                </p>
-                <p className="mt-1 text-[12px] text-ink-mute">
-                  Signed in as @{githubLogin}
-                  {githubName !== githubLogin ? ` · ${githubName}` : ""} · list → claim → assign
-                  ENSv2
-                </p>
-              </div>
-            </div>
-            {githubConnected ? (
-              <Chip tone="info" className="self-start">Connected</Chip>
-            ) : (
-              <Pressable type="button" className="btn-primary" onClick={() => openConnect()}>
-                Connect
-              </Pressable>
-            )}
-          </section>
-        </MasonryPin>
-        ) : null}
-
-        {showClaimsInbox ? (
-        <MasonryPin>
-          <section className="surface p-4">
-            <p className="label-caps">Claim inbox</p>
-            <h2 className="mt-0.5 font-display text-title font-semibold text-ink dark:text-white">
-              Market claims
-            </h2>
-            <div className="mt-3">
-              <Chip tone={pendingClaims.length ? "info" : "neutral"}>
-                {pendingClaims.length} pending
-              </Chip>
-            </div>
-            <div className="mt-3 space-y-3">
-              {pendingClaims.length === 0 ? (
-                <p className="text-[12px] text-ink-mute">
-                  Workers claim listed bounties here. Accept assigns exclusive ENSv2.
-                </p>
-              ) : (
-                pendingClaims.map((claim) => (
-                  <div
-                    key={claim.id}
-                    className="rounded-card border border-mist-line p-3 dark:border-white/10"
-                  >
-                    <p className="text-[13px] font-semibold text-ink dark:text-white">
-                      @{claim.workerGithubLogin}
+        {boardFilter === "all" ? (
+          <>
+            <MasonryPin>
+              <section className="surface flex flex-col gap-3 p-4">
+                <div className="flex items-start gap-3">
+                  {githubConnected ? (
+                    <Avatar
+                      src={githubAvatar}
+                      name={`@${githubLogin}`}
+                      size="md"
+                      alt={`@${githubLogin}`}
+                    />
+                  ) : null}
+                  <div className="min-w-0">
+                    <p className="label-caps">GitHub org</p>
+                    <p className="mt-1 font-display text-title font-semibold text-ink dark:text-white">
+                      {githubConnected
+                        ? `${MOCK_CONNECTED_GITHUB.org} / ${MOCK_CONNECTED_GITHUB.repo}`
+                        : "Connect an org repo to list market bounties"}
                     </p>
-                    <p className="mt-0.5 font-mono text-[11px] text-ink-faint">
-                      pay → {claim.workerEns}
+                    <p className="mt-1 text-[12px] text-ink-mute">
+                      Signed in as @{githubLogin}
+                      {githubName !== githubLogin ? ` · ${githubName}` : ""} · list → claim → assign
+                      ENSv2
                     </p>
-                    {claim.skillsSnapshot ? (
-                      <p className="mt-1 line-clamp-2 text-[12px] text-ink-mute">
-                        {claim.skillsSnapshot}
-                      </p>
-                    ) : null}
-                    <p className="mt-1 text-[11px] text-ink-faint">task {claim.taskId}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Pressable
-                        type="button"
-                        className="btn-primary px-3 py-1.5 text-[12px]"
-                        disabled={claimBusy === claim.id}
-                        onClick={() => void acceptClaim(claim.id)}
-                      >
-                        Assign
-                      </Pressable>
-                      <Pressable
-                        type="button"
-                        className="btn-ghost px-3 py-1.5 text-[12px]"
-                        disabled={claimBusy === claim.id}
-                        onClick={() => void rejectClaim(claim.id)}
-                      >
-                        Decline
-                      </Pressable>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-            {boardFilter === "claims" && filteredTasks.length > 0 ? (
-              <div className="mt-4 space-y-3 border-t border-mist-line pt-4 dark:border-white/10">
-                <p className="label-caps">Claimed listings</p>
-                {filteredTasks.map((item) => (
-                  <TaskCard
-                    key={item.id}
-                    task={item}
-                    compact
-                    href={`/organiser/proofs/${item.id}`}
-                    actionLabel="Open"
-                  />
-                ))}
-              </div>
-            ) : null}
-          </section>
-        </MasonryPin>
-        ) : null}
-
-        {showValidationIntro ? (
-        <MasonryPin>
-          <section className="surface p-4">
-            <p className="label-caps">Validation lane</p>
-            <h2 className="mt-0.5 font-display text-title font-semibold text-ink dark:text-white">
-              Security PR review
-            </h2>
-            <div className="mt-3">
-              <Chip tone="info">{prTasks.length} PRs</Chip>
-            </div>
-            <p className="mt-3 text-[12px] text-ink-mute">
-              Signed receipt, hard facts, then AI verdict before a governed payout.
-            </p>
-          </section>
-        </MasonryPin>
-        ) : null}
-
-        {visibleColumns.map((column, index) => {
-          const items =
-            column.id === "working"
-              ? filteredTasks
-              : filteredTasks.filter((task) => task.status === column.id);
-          const reviewTask =
-            boardFilter === "all" ? prTasks[index] : filteredPrTasks[index];
-          return (
-            <Fragment key={column.id}>
-              <MasonryPin>
-                <div className="surface p-4">
-                  <div className="mb-4 flex items-center justify-between gap-2 border-b border-mist-line pb-3 dark:border-white/10">
-                    <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-                      {column.label}
-                    </h2>
-                    <Chip>
-                      {items.length} {items.length === 1 ? "task" : "tasks"}
-                    </Chip>
-                  </div>
-                  <div className="space-y-3">
-                    {items.length === 0 ? (
-                      <p className="text-[12px] text-ink-mute">No tasks in this filter.</p>
-                    ) : (
-                      items.map((item) => (
-                        <TaskCard
-                          key={item.id}
-                          task={item}
-                          compact
-                          href={`/organiser/proofs/${item.id}`}
-                          actionLabel={
-                            item.status === "submitted" || item.status === "reviewing"
-                              ? "Review"
-                              : "Open"
-                          }
-                        />
-                      ))
-                    )}
                   </div>
                 </div>
-              </MasonryPin>
-              {reviewTask ? (
-                <ReviewPin task={reviewTask} proof={proofsByTask[reviewTask.id]} />
-              ) : null}
-            </Fragment>
-          );
-        })}
-        {boardFilter === "all"
-          ? prTasks.slice(columns.length).map((task) => (
-              <ReviewPin key={task.id} task={task} proof={proofsByTask[task.id]} />
-            ))
-          : filteredPrTasks.slice(visibleColumns.length).map((task) => (
+                {githubConnected ? (
+                  <Chip tone="info" className="self-start">Connected</Chip>
+                ) : (
+                  <Pressable type="button" className="btn-primary" onClick={() => openConnect()}>
+                    Connect
+                  </Pressable>
+                )}
+              </section>
+            </MasonryPin>
+
+            <MasonryPin>
+              <section className="surface p-4">
+                <p className="label-caps">Claim inbox</p>
+                <h2 className="mt-0.5 font-display text-title font-semibold text-ink dark:text-white">
+                  Market claims
+                </h2>
+                <div className="mt-3">
+                  <Chip tone={pendingClaims.length ? "info" : "neutral"}>
+                    {pendingClaims.length} pending
+                  </Chip>
+                </div>
+                <div className="mt-3 space-y-3">
+                  {pendingClaims.length === 0 ? (
+                    <p className="text-[12px] text-ink-mute">
+                      Workers claim listed bounties here. Accept assigns exclusive ENSv2.
+                    </p>
+                  ) : (
+                    pendingClaims.map((claim) => (
+                      <div
+                        key={claim.id}
+                        className="rounded-card border border-mist-line p-3 dark:border-white/10"
+                      >
+                        <p className="text-[13px] font-semibold text-ink dark:text-white">
+                          @{claim.workerGithubLogin}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[11px] text-ink-faint">
+                          pay → {claim.workerEns}
+                        </p>
+                        {claim.skillsSnapshot ? (
+                          <p className="mt-1 line-clamp-2 text-[12px] text-ink-mute">
+                            {claim.skillsSnapshot}
+                          </p>
+                        ) : null}
+                        <p className="mt-1 text-[11px] text-ink-faint">task {claim.taskId}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Pressable
+                            type="button"
+                            className="btn-primary px-3 py-1.5 text-[12px]"
+                            disabled={claimBusy === claim.id}
+                            onClick={() => void acceptClaim(claim.id)}
+                          >
+                            Assign
+                          </Pressable>
+                          <Pressable
+                            type="button"
+                            className="btn-ghost px-3 py-1.5 text-[12px]"
+                            disabled={claimBusy === claim.id}
+                            onClick={() => void rejectClaim(claim.id)}
+                          >
+                            Decline
+                          </Pressable>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+            </MasonryPin>
+
+            <MasonryPin>
+              <section className="surface p-4">
+                <p className="label-caps">Validation lane</p>
+                <h2 className="mt-0.5 font-display text-title font-semibold text-ink dark:text-white">
+                  Security PR review
+                </h2>
+                <div className="mt-3">
+                  <Chip tone="info">{prTasks.length} PRs</Chip>
+                </div>
+                <p className="mt-3 text-[12px] text-ink-mute">
+                  Signed receipt, hard facts, then AI verdict before a governed payout.
+                </p>
+              </section>
+            </MasonryPin>
+
+            {columns.map((column, index) => {
+              const items = boardTasks.filter((task) => task.status === column.id);
+              const reviewTask = prTasks[index];
+              return (
+                <Fragment key={column.id}>
+                  <MasonryPin>
+                    <div className="surface p-4">
+                      <div className="mb-4 flex items-center justify-between gap-2 border-b border-mist-line pb-3 dark:border-white/10">
+                        <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                          {column.label}
+                        </h2>
+                        <Chip>
+                          {items.length} {items.length === 1 ? "task" : "tasks"}
+                        </Chip>
+                      </div>
+                      <div className="space-y-3">
+                        {items.map((item) => (
+                          <TaskCard
+                            key={item.id}
+                            task={item}
+                            compact
+                            href={`/organiser/proofs/${item.id}`}
+                            actionLabel={
+                              item.status === "submitted" || item.status === "reviewing"
+                                ? "Review"
+                                : "Open"
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </MasonryPin>
+                  {reviewTask ? (
+                    <ReviewPin task={reviewTask} proof={proofsByTask[reviewTask.id]} />
+                  ) : null}
+                </Fragment>
+              );
+            })}
+            {prTasks.slice(columns.length).map((task) => (
               <ReviewPin key={task.id} task={task} proof={proofsByTask[task.id]} />
             ))}
+          </>
+        ) : (
+          <>
+            <MasonryPin>
+              <section className="surface p-4">
+                <p className="label-caps">Filtered</p>
+                <h2 className="mt-0.5 font-display text-title font-semibold text-ink dark:text-white">
+                  {filterLabel}
+                </h2>
+                <div className="mt-3">
+                  <Chip tone={filteredCount ? "info" : "neutral"}>
+                    {filteredCount} {filteredCount === 1 ? "item" : "items"}
+                  </Chip>
+                </div>
+              </section>
+            </MasonryPin>
+
+            {boardFilter === "claims"
+              ? pendingClaims.map((claim) => (
+                  <MasonryPin key={claim.id}>
+                    <div className="surface p-4">
+                      <p className="label-caps">Pending claim</p>
+                      <p className="mt-1 text-[13px] font-semibold text-ink dark:text-white">
+                        @{claim.workerGithubLogin}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-ink-faint">
+                        pay → {claim.workerEns}
+                      </p>
+                      {claim.skillsSnapshot ? (
+                        <p className="mt-1 line-clamp-2 text-[12px] text-ink-mute">
+                          {claim.skillsSnapshot}
+                        </p>
+                      ) : null}
+                      <p className="mt-1 text-[11px] text-ink-faint">task {claim.taskId}</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Pressable
+                          type="button"
+                          className="btn-primary px-3 py-1.5 text-[12px]"
+                          disabled={claimBusy === claim.id}
+                          onClick={() => void acceptClaim(claim.id)}
+                        >
+                          Assign
+                        </Pressable>
+                        <Pressable
+                          type="button"
+                          className="btn-ghost px-3 py-1.5 text-[12px]"
+                          disabled={claimBusy === claim.id}
+                          onClick={() => void rejectClaim(claim.id)}
+                        >
+                          Decline
+                        </Pressable>
+                      </div>
+                    </div>
+                  </MasonryPin>
+                ))
+              : null}
+
+            {filteredTasks.map((item) =>
+              item.proofType === "github_security_pr" &&
+              (boardFilter === "review" || boardFilter === "submitted") ? (
+                <ReviewPin
+                  key={item.id}
+                  task={item}
+                  proof={proofsByTask[item.id]}
+                />
+              ) : (
+                <MasonryPin key={item.id}>
+                  <div className="border border-mist-line bg-white dark:border-white/10 dark:bg-[#111827]">
+                    <TaskCard
+                      task={item}
+                      compact
+                      href={`/organiser/proofs/${item.id}`}
+                      actionLabel={
+                        item.status === "submitted" || item.status === "reviewing"
+                          ? "Review"
+                          : "Open"
+                      }
+                      className="border-0 bg-transparent dark:bg-transparent"
+                    />
+                  </div>
+                </MasonryPin>
+              ),
+            )}
+
+            {filteredCount === 0 ? (
+              <MasonryPin>
+                <p className="surface px-4 py-5 text-[13px] text-ink-mute">
+                  No {filterLabel.toLowerCase()} items right now.
+                </p>
+              </MasonryPin>
+            ) : null}
+          </>
+        )}
       </Masonry>
+
 
         </>
       )}
