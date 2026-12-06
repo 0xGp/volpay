@@ -25,7 +25,11 @@ Uses `@bloxchain/sdk` + `@bloxchain/contracts` catalog (`createx-v1.1.0`). Write
 npx --yes tsx scripts/read-bloxchain-account.ts
 ```
 
-Then open `https://bloxchain.app/workspace/11155111/<account>` → configure AGENT_REQUESTER + payee allowlist (allowed + blocked payout demo).
+```bash
+npx --yes tsx scripts/configure-bloxchain-payout.ts
+```
+
+The owner signs `AGENT_REQUESTER` for the agent signer. The broadcaster submits. A payout token in env is allowlisted when it is set. Then open `https://bloxchain.app/workspace/11155111/<account>`.
 
 ## Links
 

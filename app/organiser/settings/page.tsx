@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
-import { useTheme } from "@/components/theme/theme-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/page-header";
-import { IdentityCardSkeleton } from "@/components/ui/skeleton";
+import { IdentityCardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
 import { clearWalletSession } from "@/lib/wallet/connect-client";
@@ -22,16 +21,60 @@ interface IdentityResponse {
   identity?: LinkedIdentity | null;
 }
 
+type AgentModesState = {
+  payoutAgentOn: boolean;
+  particleGuardOn: boolean;
+  relayReady: boolean;
+};
+
 /**
- * Organiser settings: appearance + identity status (Connect opens the shared modal).
+ * Compact on/off control for agent modes.
+ * Inputs: label, on state, busy, toggle handler. Output: row UI.
+ */
+function ModeToggle(props: {
+  label: string;
+  hint: string;
+  on: boolean;
+  busy: boolean;
+  onToggle: () => void;
+}) {
+  const { label, hint, on, busy, onToggle } = props;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-card border border-mist-line px-3 py-3 dark:border-white/10">
+      <div className="min-w-0">
+        <p className="text-[13px] font-semibold text-ink dark:text-white">{label}</p>
+        <p className="mt-0.5 text-[11px] text-ink-mute">{hint}</p>
+      </div>
+      <Pressable
+        type="button"
+        role="switch"
+        aria-checked={on}
+        disabled={busy}
+        onClick={onToggle}
+        className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition ${
+          on
+            ? "bg-black-100 text-white-100"
+            : "border border-mist-line bg-white text-ink dark:border-white/15 dark:bg-[#111827] dark:text-white"
+        }`}
+      >
+        {on ? "On" : "Off"}
+      </Pressable>
+    </div>
+  );
+}
+
+/**
+ * Organiser settings: identity and payout + Particle Guard modes. Light mode only.
  */
 export default function OrganiserSettingsPage() {
-  const { theme, setTheme } = useTheme();
   const { toasts, notify } = useToasts();
   const { openConnect } = useConnectIdentity();
   const [loading, setLoading] = useState(true);
   const [github, setGithub] = useState<IdentityResponse["github"]>(null);
   const [identity, setIdentity] = useState<LinkedIdentity | null>(null);
+  const [modes, setModes] = useState<AgentModesState | null>(null);
+  const [modesLoading, setModesLoading] = useState(true);
+  const [modesBusy, setModesBusy] = useState(false);
 
   const reload = useCallback(async () => {
     try {
@@ -50,9 +93,31 @@ export default function OrganiserSettingsPage() {
     }
   }, []);
 
+  const reloadModes = useCallback(async () => {
+    setModesLoading(true);
+    try {
+      const res = await fetch("/api/organiser/agent-modes", { cache: "no-store" });
+      const data = (await res.json()) as AgentModesState & { error?: string };
+      if (!res.ok) {
+        setModes(null);
+        return;
+      }
+      setModes({
+        payoutAgentOn: Boolean(data.payoutAgentOn),
+        particleGuardOn: Boolean(data.particleGuardOn),
+        relayReady: Boolean(data.relayReady),
+      });
+    } catch {
+      setModes(null);
+    } finally {
+      setModesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void reload();
-  }, [reload]);
+    void reloadModes();
+  }, [reload, reloadModes]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search.replace(/^\?/, ""));
@@ -65,6 +130,39 @@ export default function OrganiserSettingsPage() {
     }
   }, [notify]);
 
+  /**
+   * Patches one agent mode toggle.
+   * Inputs: partial flags. Output: none. Errors: toast.
+   */
+  async function patchMode(patch: {
+    payoutAgentOn?: boolean;
+    particleGuardOn?: boolean;
+  }): Promise<void> {
+    setModesBusy(true);
+    try {
+      const res = await fetch("/api/organiser/agent-modes", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json()) as AgentModesState & { error?: string };
+      if (!res.ok) {
+        notify("error", data.error ?? "Could not update agent mode");
+        return;
+      }
+      setModes({
+        payoutAgentOn: Boolean(data.payoutAgentOn),
+        particleGuardOn: Boolean(data.particleGuardOn),
+        relayReady: Boolean(data.relayReady),
+      });
+      notify("success", "Agent modes saved");
+    } catch {
+      notify("error", "Could not update agent mode");
+    } finally {
+      setModesBusy(false);
+    }
+  }
+
   const linked = Boolean(github?.login && identity?.ensName);
 
   return (
@@ -73,11 +171,11 @@ export default function OrganiserSettingsPage() {
       <PageHeader
         eyebrow="Organiser"
         title="Settings"
-        description="One Connect flow: GitHub → wallet → exclusive ENSv2. Log out from the avatar menu."
+        description="Identity and live payout agents."
       />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section data-enter className="surface space-y-4 p-5 lg:col-span-2">
+      <div className="grid gap-4">
+        <section data-enter className="surface space-y-4 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-title font-semibold text-ink dark:text-white">
@@ -136,41 +234,54 @@ export default function OrganiserSettingsPage() {
           ) : (
             <p className="text-[13px] text-ink-mute">Not connected yet.</p>
           )}
-        </section>
 
-        <div className="space-y-4">
-          <section data-enter className="surface space-y-4 p-5">
-            <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-              Appearance
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {(["light", "dark"] as const).map((mode) => (
-                <Pressable
-                  key={mode}
-                  type="button"
-                  onClick={() => setTheme(mode)}
-                  className={`rounded-full border px-4 py-1.5 text-[12px] font-semibold capitalize ${
-                    theme === mode
-                      ? "border-black-100 bg-black-100 text-white-100"
-                      : "border-mist-line bg-white-100 text-ink dark:border-white/15 dark:bg-[#111827] dark:text-white-100"
-                  }`}
-                >
-                  {mode}
-                </Pressable>
-              ))}
+          <div className="space-y-3 border-t border-mist-line pt-4 dark:border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                Agents
+              </h2>
+              {modes ? (
+                <Chip tone={modes.relayReady ? "success" : "neutral"}>
+                  {modes.relayReady ? "Relay keys ready" : "Relay keys missing"}
+                </Chip>
+              ) : null}
             </div>
-          </section>
-
-          <section data-enter className="surface space-y-3 p-5">
-            <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-              Live desk
-            </h2>
             <p className="text-[13px] text-ink-mute">
-              Boards read Postgres only. Mock seed tasks are off. Create a task after identity is
-              linked.
+              Both must be On for a live Sepolia payout. Keys stay in env; these toggles arm submit.
             </p>
-          </section>
-        </div>
+            {modesLoading ? (
+              <div className="space-y-2" aria-hidden>
+                <Skeleton className="h-16 w-full rounded-card" />
+                <Skeleton className="h-16 w-full rounded-card" />
+              </div>
+            ) : modes ? (
+              <div className="space-y-2">
+                <ModeToggle
+                  label="Payout agent"
+                  hint="May request after proof gates pass"
+                  on={modes.payoutAgentOn}
+                  busy={modesBusy}
+                  onToggle={() =>
+                    void patchMode({ payoutAgentOn: !modes.payoutAgentOn })
+                  }
+                />
+                <ModeToggle
+                  label="Particle Guard"
+                  hint="Bloxchain GuardController submit / allowlist"
+                  on={modes.particleGuardOn}
+                  busy={modesBusy}
+                  onToggle={() =>
+                    void patchMode({ particleGuardOn: !modes.particleGuardOn })
+                  }
+                />
+              </div>
+            ) : (
+              <p className="text-[13px] text-ink-mute">
+                Connect as organiser to load agent modes.
+              </p>
+            )}
+          </div>
+        </section>
       </div>
     </PageEnter>
   );

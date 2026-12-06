@@ -20,3 +20,4 @@ Each domain folder will later hold (no code yet): schema types, queries (Drizzle
 | [audit-log/](audit-log/README.md) | Append-only log of decisions and tx results |
 | [health/](health/README.md) | Health checks |
 | [observability/](observability/README.md) | Logging and metrics, no secrets |
+| [theme/](theme/README.md) | Light-mode lock (no dark theme) |

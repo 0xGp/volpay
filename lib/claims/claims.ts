@@ -2,10 +2,10 @@
  * Market claims: worker interest on listed tasks; organiser accepts → assign.
  */
 import { and, desc, eq } from "drizzle-orm";
-import { taskClaims, type TaskClaimRow } from "@/db/schema";
+import { taskClaims, tasks, type TaskClaimRow } from "@/db/schema";
 import { db } from "@/lib/db";
 import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
-import type { ClaimStatus, MockTaskClaim } from "@/lib/mock/data";
+import type { ClaimStatus, MockTask, MockTaskClaim } from "@/lib/mock/data";
 import {
   marketTagLabel,
   overlappingTags,
@@ -21,13 +21,20 @@ import {
 import {
   getWorkerByGithubLogin,
   upsertWorkerIdentity,
+  workerAgentOffReason,
 } from "@/lib/workers/workers";
-import type { MockTask } from "@/lib/mock/data";
 import {
   assertAgentCanPickup,
   getAgentCapacity,
   type AgentCapacityState,
 } from "@/lib/claims/capacity";
+
+/** Claim row with listing title/bounty for the worker claims table. */
+export type WorkerClaimRow = MockTaskClaim & {
+  title: string;
+  bountyUsd: number | null;
+  repo: string | null;
+};
 
 /**
  * Maps a claim row to the UI shape.
@@ -134,7 +141,8 @@ export async function createTaskClaim(input: {
 
 /**
  * Agent takeover: claim every open listing that overlaps the worker's skill tags.
- * Inputs: GitHub login. Outputs: claimed tasks + skip reasons. Errors: throws if no tags.
+ * Inputs: GitHub login. Outputs: claimed tasks + skip reasons.
+ * Errors: throws when the profile toggle is off, or when the worker has no tags.
  */
 export async function agentTakeOverClaims(githubLogin: string): Promise<{
   claimed: MockTaskClaim[];
@@ -145,6 +153,10 @@ export async function agentTakeOverClaims(githubLogin: string): Promise<{
   const login = githubLogin.trim().replace(/^@/, "");
   const worker = await getWorkerByGithubLogin(login);
   const workerTags = worker?.skillTags ?? [];
+  const agentOff = workerAgentOffReason(worker?.agentOn);
+  if (agentOff) {
+    throw new Error(agentOff);
+  }
   if (workerTags.length === 0) {
     throw new Error("Set skill tags on Profile before Take over");
   }
@@ -229,13 +241,37 @@ export async function listPendingClaims(): Promise<MockTaskClaim[]> {
 export async function listClaimsForWorker(
   githubLogin: string,
 ): Promise<MockTaskClaim[]> {
+  const detailed = await listClaimsForWorkerDetailed(githubLogin);
+  return detailed.map(
+    ({ title: _title, bountyUsd: _bounty, repo: _repo, ...claim }) => claim,
+  );
+}
+
+/**
+ * Lists worker claims joined with listing title/bounty for the claims table.
+ * Inputs: GitHub login. Output: WorkerClaimRow[] newest first. Errors: DB throws.
+ */
+export async function listClaimsForWorkerDetailed(
+  githubLogin: string,
+): Promise<WorkerClaimRow[]> {
   const login = githubLogin.trim().replace(/^@/, "");
   const rows = await db
-    .select()
+    .select({
+      claim: taskClaims,
+      title: tasks.title,
+      bountyUsd: tasks.bountyUsd,
+      repo: tasks.repo,
+    })
     .from(taskClaims)
+    .leftJoin(tasks, eq(taskClaims.taskId, tasks.id))
     .where(eq(taskClaims.workerGithubLogin, login))
     .orderBy(desc(taskClaims.createdAt));
-  return rows.map(claimRowToMock);
+  return rows.map((row) => ({
+    ...claimRowToMock(row.claim),
+    title: row.title ?? row.claim.taskId,
+    bountyUsd: row.bountyUsd ?? null,
+    repo: row.repo ?? null,
+  }));
 }
 
 /**

@@ -23,6 +23,10 @@ export interface DecideAgentPayoutInput {
   chainReady: boolean;
   alreadySettled: boolean;
   amountUsd: number;
+  /** Listing organiser. Empty means the bounty cannot be paid from anyone's fund. */
+  organiserEns: string | null;
+  /** Deposited minus already reserved for this organiser only. */
+  organiserAvailableUsd: number;
   /**
    * Live pull request life. GitHub payouts require `merged`.
    * `rejected` is cancelled, deleted, or closed with no merge. `open` has no merge yet.
@@ -122,9 +126,7 @@ export function decideAgentPayout(input: DecideAgentPayoutInput): AgentPayoutDec
   if (input.hasProof && !input.hardFactsOk) {
     return { outcome: "refuse", error: "Hard facts failed — no payout" };
   }
-  if (input.hasProof && input.aiVerdict === "fail") {
-    return { outcome: "refuse", error: "AI checklist failed — no payout" };
-  }
+  /** AI checklist is not a money gate — hard facts + ENS + Bloxchain governance only. */
   if (!input.payeeIsEns) {
     return {
       outcome: "block",
@@ -135,9 +137,23 @@ export function decideAgentPayout(input: DecideAgentPayoutInput): AgentPayoutDec
     };
   }
 
+  const organiserEns = input.organiserEns?.trim().toLowerCase() ?? "";
+  if (!organiserEns.includes(".")) {
+    return {
+      outcome: "refuse",
+      error: "This bounty is not tied to an organiser fund.",
+    };
+  }
+  if (input.organiserAvailableUsd < input.amountUsd) {
+    return {
+      outcome: "refuse",
+      error: `This organiser's fund does not cover $${input.amountUsd}. Another organiser's deposit is not used.`,
+    };
+  }
+
   const chainNote = input.chainReady
-    ? "The Bloxchain account is configured, but relay submit is not wired yet, so this is not marked paid."
-    : "The Bloxchain governed account is not configured, so this is not marked paid.";
+    ? "Payout agent and Particle Guard are on. The relay will submit; this row is not marked paid until a Sepolia hash confirms."
+    : "Live submit is off (Settings toggles or missing relay keys), so this stays waiting — not marked paid.";
   const proofNote =
     input.proofType === "github_security_pr"
       ? input.hasProof
@@ -150,6 +166,6 @@ export function decideAgentPayout(input: DecideAgentPayoutInput): AgentPayoutDec
     badge: "waiting",
     taskStatus: "reviewing",
     mergeCommitSha,
-    reason: `Payout agent requested $${input.amountUsd} for ${input.proofType === "github_security_pr" ? `merge ${mergeCommitSha}` : "the check-in"}. ${proofNote} ${chainNote}`,
+    reason: `Payout agent requested $${input.amountUsd} for ${input.proofType === "github_security_pr" ? `merge ${mergeCommitSha}` : "the check-in"} from ${organiserEns} only. ${proofNote} ${chainNote}`,
   };
 }

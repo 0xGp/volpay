@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Send } from "lucide-react";
 import { UsdcMark } from "@/components/brand/usdc-mark";
 import { Pressable } from "@/components/motion/pressable";
 
 export interface WalletSendProps {
-  /** Available MockUSDC balance in USD units. */
+  /** Available Sepolia USDC balance ($1 = 1 token). */
   balanceUsd: number;
   /** Token label shown next to the mark. */
   tokenLabel?: string;
@@ -21,7 +21,7 @@ export interface WalletSendProps {
 }
 
 /**
- * MockUSDC balance chip + Send funds control (UI-first).
+ * Live USDC balance chip + Send funds control (UI-first send).
  * Inputs: balance and optional callbacks.
  * Output: send form that validates amount/to and reports success.
  * Errors: returned via onError (empty fields, over-balance).
@@ -29,7 +29,7 @@ export interface WalletSendProps {
 export function WalletSend(props: WalletSendProps) {
   const {
     balanceUsd,
-    tokenLabel = "MockUSDC",
+    tokenLabel = "USDC",
     compact = false,
     onSent,
     onError,
@@ -39,6 +39,10 @@ export function WalletSend(props: WalletSendProps) {
   const [amount, setAmount] = useState("");
   const [to, setTo] = useState("");
   const [remaining, setRemaining] = useState(balanceUsd);
+
+  useEffect(() => {
+    setRemaining(balanceUsd);
+  }, [balanceUsd]);
 
   /**
    * Validates and applies a mock USDC send against local remaining balance.
@@ -55,7 +59,9 @@ export function WalletSend(props: WalletSendProps) {
       return;
     }
     if (value > remaining) {
-      onError?.(`Not enough ${tokenLabel}. Balance $${remaining.toFixed(2)}.`);
+      onError?.(
+        `Not enough ${tokenLabel}. Balance ${remaining.toLocaleString("en-US", { maximumFractionDigits: 2 })}.`,
+      );
       return;
     }
     setRemaining((prev) => Math.round((prev - value) * 100) / 100);
@@ -63,7 +69,9 @@ export function WalletSend(props: WalletSendProps) {
     setTo("");
     setOpen(false);
     onSent?.(value, dest);
-    onSuccess?.(`Sent $${value.toFixed(2)} ${tokenLabel} → ${dest}`);
+    onSuccess?.(
+      `Sent ${value.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${tokenLabel} → ${dest}`,
+    );
   }
 
   return (
@@ -81,7 +89,9 @@ export function WalletSend(props: WalletSendProps) {
                 compact ? "text-title" : "text-metric"
               }`}
             >
-              ${remaining.toFixed(2)}
+              {remaining.toLocaleString("en-US", {
+                maximumFractionDigits: 2,
+              })}
             </p>
             <p className="text-[12px] text-ink-mute">{tokenLabel}</p>
           </div>

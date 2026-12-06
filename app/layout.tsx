@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Root layout: fonts (Outfit display + Geist), theme provider, global surface.
+ * Root layout: fonts (Outfit display + Geist), light-only lock, global surface.
  */
 export default function RootLayout({
   children,

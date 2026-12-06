@@ -10,13 +10,14 @@ The worker desk records a **human** merged PR for an assigned bounty — not an 
 2. Worker opens `/worker/tasks/[id]`.
 3. Worker enters the **PR number** that closed the issue.
 4. Client calls `GET /api/github/pulls/:owner/:repo/:number` (debounced). Merge SHA fills read-only when the PR is merged.
-5. Worker clicks **Save · notify organiser** → `POST /api/tasks/[id]/pr`:
+5. Worker clicks **Save · notify organiser** → `POST /api/tasks/[id]/pr` **or** Dev agent `GET …/watch-prs` finds the merge:
    - Re-checks the PR live
    - Writes `agent_pr_number`, `agent_merge_sha`, `agent_phase = pr_ready`
-   - Inserts an organiser `desk_notifications` row
-6. Worker dashboard (`/worker`) polls `/api/workers/me` and shows PR # + short SHA.
-7. Organiser bell polls `/api/notifications?audience=organiser`. Unread rows are highlighted. Read rows stay plain (no tint, icon fill, or unread dot). A double-tick control marks every note read.
-8. Worker opens `/worker/submit/[id]` to sign the structured receipt (ADR 008).
+   - **Dev agent auto-signs** the structured receipt (`lib/proofs/auto-sign-on-merge.ts`) and stores it via `submitLiveProof` → both desks see the receipt; phase becomes `proof_submitted`
+   - Desk notifications fire for worker + organiser
+6. Worker dashboard (`/worker`) polls `/api/workers/me` and shows PR # + short SHA + receipt phase.
+7. Organiser bell polls `/api/notifications?audience=organiser`. Proof review (`/organiser/proofs/[id]`) loads the same receipt. Unread rows are highlighted.
+8. Manual `/worker/submit/[id]` sign remains as a fallback re-submit path (ADR 008 receipt still required — URL alone is never proof).
 
 ## Out of scope
 
@@ -29,7 +30,8 @@ The worker desk records a **human** merged PR for an assigned bounty — not an 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/github/pulls/:owner/:repo/:number` | Live / fixture PR snapshot |
-| POST | `/api/tasks/[id]/pr` | Save PR + SHA + notify organiser |
+| POST | `/api/tasks/[id]/pr` | Save PR + SHA + auto-sign receipt + notify both desks |
+| GET | `/api/tasks/[id]/watch-prs` | Agent PR watch → merge → auto-sign receipt |
 | GET | `/api/notifications?audience=` | Live desk inbox |
 
 ## Verification

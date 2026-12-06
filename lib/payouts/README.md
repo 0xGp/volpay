@@ -4,7 +4,9 @@ Payout agent request: recorded PR or signed receipt → decision → Postgres `p
 
 | File | What |
 |---|---|
-| [decide.ts](decide.ts) | Pure decision. Queue, block, or refuse. Never marks paid. |
+| [decide.ts](decide.ts) | Pure decision. Queue, block, or refuse. Never marks paid. Spends only the listing organiser's available dollars. |
+| [funds.ts](funds.ts) | Deposit and reserved totals for one organiser. |
+| [verify-deposit.ts](verify-deposit.ts) | A transfer counts only when it comes from that organiser's linked wallet. |
 | [payouts.ts](payouts.ts) | Load and request against Postgres. No invented tx hash. Closed or deleted PRs are not paid. |
 | [payouts.selftest.ts](payouts.selftest.ts) | Decision checks, no database. |
 

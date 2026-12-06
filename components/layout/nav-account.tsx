@@ -11,12 +11,16 @@ import {
   GitBranch,
   LogOut,
   ShieldCheck,
+  SquareTerminal,
   UserPlus,
   UserRound,
   Wallet,
 } from "lucide-react";
 import gsap from "gsap";
+import { UsdcMark } from "@/components/brand/usdc-mark";
 import { Avatar } from "@/components/ui/avatar";
+import { AgentCliPanel } from "@/components/layout/agent-cli-panel";
+import { TxHashText } from "@/components/ui/tx-hash-text";
 import { useConnectIdentityOptional } from "@/components/identity/connect-identity-context";
 import {
   getEnsProfile,
@@ -28,8 +32,10 @@ import {
   markAllSessionNotificationsRead,
   useMockSession,
 } from "@/lib/mock/session-store";
+import { useAgentStatus } from "@/lib/live/use-agent-status";
 import { useLiveNotifications } from "@/lib/live/use-live-notifications";
 import { useLiveWalletBalance } from "@/lib/live/use-live-wallet-balance";
+import { clearLandingRole } from "@/lib/landing/role-preference";
 import { clearWalletSession, readWalletSession } from "@/lib/wallet/connect-client";
 import { truncateAddress } from "@/lib/wallet/format-address";
 
@@ -47,7 +53,7 @@ function formatBalanceDisplay(value: string, maxFrac = 4): string {
   });
 }
 
-type Panel = "none" | "wallet" | "notifications";
+type Panel = "none" | "wallet" | "notifications" | "agentCli";
 
 const panelShell =
   "w-[min(100vw-2rem,380px)] overflow-hidden rounded-modal bg-white-100 text-ink shadow-[0_22px_48px_-16px_rgba(15,23,42,0.42)] dark:bg-white-100 dark:text-ink";
@@ -101,8 +107,8 @@ function KindIcon({ kind }: { kind: NotificationKind }) {
 }
 
 /**
- * Top-right navbar: notification bell + avatar icon.
- * Opening either dialog blurs the page and pops the panel out.
+ * Top-right navbar: agent CLI + notification bell + avatar icon.
+ * Opening a dialog blurs the page and pops the panel out.
  * Moving onto the blur, or clicking it, closes the dialog and restores a clear page.
  */
 export function NavAccount({
@@ -124,6 +130,7 @@ export function NavAccount({
   const openedAt = useRef(0);
   const walletId = useId();
   const bellId = useId();
+  const agentCliId = useId();
 
   const session = useMockSession();
   const connectIdentity = useConnectIdentityOptional();
@@ -134,6 +141,13 @@ export function NavAccount({
     source: liveNoteSource,
     reload: reloadNotes,
   } = useLiveNotifications(liveAudience, 5000);
+  const {
+    agentOn,
+    modeHints,
+    loading: agentStatusLoading,
+    busy: agentBusy,
+    setAgentOn,
+  } = useAgentStatus(liveAudience, 5000);
 
   const sessionNotes: MockNotification[] =
     role === "Worker"
@@ -191,23 +205,56 @@ export function NavAccount({
     setSessionWallet(readWalletSession()?.address ?? null);
   }, [panel]);
 
+  const [balanceWallet, setBalanceWallet] = useState<string | null>(null);
+  const [payeeMismatch, setPayeeMismatch] = useState(false);
+
   useEffect(() => {
     if (role !== "Worker" && role !== "Organiser") return;
     let cancelled = false;
     /**
      * Loads linked payout / wallet address for profile chrome.
+     * Worker balance follows ENS payee (where USDC lands), not only the linked wallet.
      */
     void (async () => {
       try {
         const remembered = readWalletSession()?.address ?? null;
-        if (remembered && !cancelled) setSessionWallet(remembered);
+        if (remembered && !cancelled) {
+          setSessionWallet(remembered);
+          setBalanceWallet(remembered);
+        }
         const res = await fetch("/api/identity/link", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
           identity?: { payoutAddress?: string | null } | null;
         };
         const payout = data.identity?.payoutAddress?.trim().toLowerCase() ?? null;
-        if (payout && !cancelled) setSessionWallet(payout);
+        if (payout && !cancelled) {
+          setSessionWallet(payout);
+          if (role !== "Worker") setBalanceWallet(payout);
+        }
+
+        if (role === "Worker") {
+          const meRes = await fetch("/api/workers/me", { cache: "no-store" });
+          if (!meRes.ok || cancelled) return;
+          const me = (await meRes.json()) as {
+            worker?: {
+              balanceAddress?: string | null;
+              ensResolvedAddress?: string | null;
+              payoutAddress?: string | null;
+              payeeMismatch?: boolean;
+            } | null;
+          };
+          const next =
+            me.worker?.balanceAddress?.trim().toLowerCase() ??
+            me.worker?.ensResolvedAddress?.trim().toLowerCase() ??
+            me.worker?.payoutAddress?.trim().toLowerCase() ??
+            payout ??
+            remembered;
+          if (!cancelled) {
+            setBalanceWallet(next);
+            setPayeeMismatch(Boolean(me.worker?.payeeMismatch));
+          }
+        }
       } catch {
         // keep prior
       }
@@ -222,7 +269,7 @@ export function NavAccount({
     loading: balanceLoading,
     reload: reloadBalance,
   } = useLiveWalletBalance(
-    role === "Worker" && panel === "wallet" ? sessionWallet : null,
+    role === "Worker" && panel === "wallet" ? balanceWallet : null,
     12_000,
   );
 
@@ -245,11 +292,12 @@ export function NavAccount({
         disconnectGithub("organiser");
       }
       clearWalletSession();
+      clearLandingRole();
       setSessionWallet(null);
       setPanel("none");
-      window.location.assign(
-        role === "Worker" ? "/worker/settings?loggedOut=1" : "/organiser?loggedOut=1",
-      );
+      /** Organiser and worker both return to the marketing landing. */
+      window.location.assign("/?loggedOut=1");
+
     } catch {
       setWalletNote("Logout failed — try again");
       setLoggingOut(false);
@@ -374,20 +422,6 @@ export function NavAccount({
     };
   }, [panel]);
 
-  useLayoutEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el,
-        { autoAlpha: 0, x: 8 },
-        { autoAlpha: 1, x: 0, duration: 0.4, ease: "power2.out" },
-      );
-    }, el);
-    return () => ctx.revert();
-  }, []);
-
   const primaryName = isConnected && githubLabel ? `@${githubLabel}` : "Not connected";
   const truncatedWallet = truncateAddress(sessionWallet);
   const secondaryLine = isConnected
@@ -410,9 +444,23 @@ export function NavAccount({
     );
   }
 
+  const showAgentCli = role === "Worker" || role === "Organiser";
+  const agentSettingsHref =
+    role === "Worker" ? "/worker/profile" : "/organiser/settings";
+
   if (!isConnected && connectIdentity) {
     return (
       <div ref={rootRef} className="relative z-[100] flex items-center gap-2">
+        {showAgentCli ? (
+          <button
+            type="button"
+            aria-label="Agent CLI"
+            disabled
+            className="relative grid h-10 w-10 place-items-center rounded-card border border-mist-line bg-white text-ink-faint opacity-60 dark:border-white/10 dark:bg-[#111827]"
+          >
+            <SquareTerminal className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        ) : null}
         <button
           type="button"
           aria-label="Notifications"
@@ -450,6 +498,32 @@ export function NavAccount({
           if (panel !== "none") closeSoon();
         }}
       >
+        {showAgentCli ? (
+          <button
+            type="button"
+            aria-expanded={panel === "agentCli"}
+            aria-controls={agentCliId}
+            aria-label={
+              agentOn
+                ? "Agent CLI — agent on"
+                : agentStatusLoading
+                  ? "Agent CLI"
+                  : "Agent CLI — agent off"
+            }
+            onClick={() =>
+              setPanel((p) => (p === "agentCli" ? "none" : "agentCli"))
+            }
+            className={`relative grid h-10 w-10 place-items-center rounded-card border border-mist-line bg-white text-ink-mute transition duration-200 hover:bg-mist-inset hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky/40 dark:border-white/10 dark:bg-[#111827] dark:hover:bg-white/5 dark:hover:text-white ${
+              panel === "agentCli" ? openRing : ""
+            }`}
+          >
+            <SquareTerminal className="h-4 w-4" strokeWidth={1.75} />
+            {agentOn ? (
+              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0f172a]" />
+            ) : null}
+          </button>
+        ) : null}
+
         <button
           type="button"
           aria-expanded={panel === "notifications"}
@@ -539,13 +613,21 @@ export function NavAccount({
                     Live Sepolia wallet — address and on-chain balances for the payout wallet that
                     was paid.
                   </p>
-                  {sessionWallet ? (
+                  {balanceWallet ?? sessionWallet ? (
                     <div className="space-y-3 rounded-card border border-mist-line bg-mist-inset/50 p-3">
                       <div>
-                        <p className="label-caps">Address</p>
-                        <p className="mt-1 break-all font-mono text-[12px] text-ink">
-                          {sessionWallet}
+                        <p className="label-caps">
+                          {payeeMismatch ? "ENS payee address" : "Address"}
                         </p>
+                        <p className="mt-1 break-all font-mono text-[12px] text-ink">
+                          {balanceWallet ?? sessionWallet}
+                        </p>
+                        {payeeMismatch && sessionWallet ? (
+                          <p className="mt-1 text-[11px] text-[#C5221F]">
+                            Linked wallet differs ({sessionWallet.slice(0, 10)}…) —
+                            USDC was sent to the ENS payee above.
+                          </p>
+                        ) : null}
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
@@ -557,8 +639,12 @@ export function NavAccount({
                           </p>
                         </div>
                         <div>
-                          <p className="label-caps">
-                            {liveBalance?.token?.symbol ?? "Payout token"}
+                          <p className="label-caps inline-flex items-center gap-1">
+                            <UsdcMark
+                              size={12}
+                              title={liveBalance?.token?.symbol ?? "USDC"}
+                            />
+                            {liveBalance?.token?.symbol ?? "USDC"}
                           </p>
                           <p className="mt-1 font-display text-[15px] font-semibold tabular-nums text-ink">
                             {balanceLoading && !liveBalance
@@ -691,6 +777,21 @@ export function NavAccount({
           </div>
         ) : null}
 
+        {panel === "agentCli" && showAgentCli && liveAudience ? (
+          <div ref={panelRef} className="absolute right-0 top-full z-[200] pt-2">
+            <AgentCliPanel
+              role={liveAudience}
+              agentOn={agentOn}
+              modeHints={modeHints}
+              notifications={notes}
+              panelId={agentCliId}
+              settingsHref={agentSettingsHref}
+              busy={agentBusy}
+              onToggleAgent={setAgentOn}
+            />
+          </div>
+        ) : null}
+
         {panel === "notifications" ? (
           <div ref={panelRef} className="absolute right-0 top-full z-[200] pt-2">
             <div id={bellId} role="dialog" aria-label="Notifications" className={panelShell}>
@@ -736,34 +837,36 @@ export function NavAccount({
                           ? `/organiser/proofs/${note.taskId}`
                           : "/organiser";
                     return (
-                      <li key={note.id} className="border-b border-mist-line bg-white-100 last:border-b-0">
-                        <Link
-                          href={href}
-                          onClick={() => setPanel("none")}
-                          className={`flex gap-3 px-4 py-3.5 transition ${
-                            note.read
-                              ? "bg-white-100"
-                              : "bg-[#E5F1FF] hover:bg-[#d7e8ff]"
-                          }`}
-                        >
-                          <span
+                      <li
+                        key={note.id}
+                        className={`border-b border-mist-line last:border-b-0 ${
+                          note.read ? "bg-white-100" : "bg-[#E5F1FF]"
+                        }`}
+                      >
+                        <div className="flex gap-3 px-4 py-3.5">
+                          <Link
+                            href={href}
+                            onClick={() => setPanel("none")}
                             className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-card ${
                               note.read
                                 ? "text-ink-faint"
                                 : "bg-white-100 text-sky-deep shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
                             }`}
+                            aria-label={note.title}
                           >
                             <KindIcon kind={note.kind} />
-                          </span>
+                          </Link>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-baseline justify-between gap-3">
-                              <span
-                                className={`truncate text-[13px] text-ink ${
+                              <Link
+                                href={href}
+                                onClick={() => setPanel("none")}
+                                className={`truncate text-[13px] text-ink hover:underline ${
                                   note.read ? "font-medium" : "font-semibold"
                                 }`}
                               >
                                 {note.title}
-                              </span>
+                              </Link>
                               <time
                                 dateTime={note.at}
                                 className="shrink-0 text-[11px] text-ink-faint"
@@ -772,13 +875,13 @@ export function NavAccount({
                               </time>
                             </span>
                             <span className="mt-0.5 block text-[12px] leading-5 text-ink-mute">
-                              {note.body}
+                              <TxHashText text={note.body} />
                             </span>
                           </span>
                           {!note.read ? (
                             <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky" />
                           ) : null}
-                        </Link>
+                        </div>
                       </li>
                     );
                   })

@@ -5,15 +5,12 @@
 :root {
   --bg: #f8fafc;
   --ink: #1c1c1c;
-}
-
-.dark {
-  --bg: #0f172a;
-  --ink: #e5eefb;
+  color-scheme: light;
 }
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
 }
 
 body {
@@ -22,6 +19,46 @@ body {
   min-height: 100vh;
   font-size: 14px;
   line-height: 1.55;
+}
+
+/* Hand pointer on clickable controls, links, and sidebar rows */
+a[href],
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="switch"]:not([aria-disabled="true"]),
+[role="link"],
+summary,
+label[for],
+.btn-primary:not(:disabled),
+.btn-ghost:not(:disabled),
+.nav-row,
+aside nav a,
+aside a[href],
+aside button:not(:disabled) {
+  cursor: pointer;
+}
+
+a[aria-disabled="true"],
+button:disabled,
+[aria-disabled="true"],
+.btn-primary:disabled,
+.btn-ghost:disabled {
+  cursor: not-allowed;
+}
+
+/* Organiser desk: no hand pointer (default arrow) */
+.organiser-desk a[href],
+.organiser-desk button:not(:disabled),
+.organiser-desk [role="button"]:not([aria-disabled="true"]),
+.organiser-desk [role="switch"]:not([aria-disabled="true"]),
+.organiser-desk [role="link"],
+.organiser-desk [role="tab"],
+.organiser-desk .btn-primary:not(:disabled),
+.organiser-desk .btn-ghost:not(:disabled),
+.organiser-desk .nav-row,
+.organiser-desk aside a[href],
+.organiser-desk aside button:not(:disabled) {
+  cursor: default;
 }
 
 @layer components {
@@ -38,30 +75,14 @@ body {
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-standard border border-black-100 bg-black-100 px-md py-sm text-body font-semibold transition hover:bg-ink;
+    @apply inline-flex cursor-pointer items-center justify-center rounded-standard border border-black-100 bg-black-100 px-md py-sm text-body font-semibold transition hover:bg-ink disabled:cursor-not-allowed;
     color: #ffffff;
     background-color: #1c1c1c;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center rounded-standard border border-black-20 bg-white-100 px-sm py-sm text-body font-medium text-ink-soft transition hover:bg-mist-inset dark:bg-[#111827];
+    @apply inline-flex cursor-pointer items-center justify-center rounded-standard border border-black-20 bg-white-100 px-sm py-sm text-body font-medium text-ink-soft transition hover:bg-mist-inset disabled:cursor-not-allowed dark:bg-[#111827];
   }
-}
-
-.dark .surface,
-.dark .input-field,
-.dark .btn-ghost {
-  border-color: rgb(255 255 255 / 0.1);
-}
-
-.dark .btn-primary {
-  color: #ffffff;
-  background-color: #1c1c1c;
-  border-color: #1c1c1c;
-}
-
-.dark .btn-ghost {
-  color: #ffffff;
 }
 
 @layer utilities {

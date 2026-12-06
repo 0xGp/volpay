@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
 import { getAgentCapacity } from "@/lib/claims/capacity";
-import { listClaimsForWorker } from "@/lib/claims/claims";
+import { listClaimsForWorkerDetailed } from "@/lib/claims/claims";
+import { resolveEnsName } from "@/lib/ens";
 import { getGithubConnectSession } from "@/lib/github/session";
 import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
 import {
@@ -37,15 +38,26 @@ export async function GET() {
     const worker = await getWorkerByGithubLogin(session.login);
     const ens =
       worker?.ensName || payeeEnsFromGithubLogin(session.login);
-    const [tasks, market, claims, capacity] = await Promise.all([
+    const [tasks, market, claims, capacity, ensResolve] = await Promise.all([
       listLiveGithubTasksForWorker({
         workerEns: ens,
         githubLogin: session.login,
       }),
       listLiveMarketListings(),
-      listClaimsForWorker(session.login),
+      listClaimsForWorkerDetailed(session.login),
       getAgentCapacity(session.login),
+      resolveEnsName(ens),
     ]);
+
+    const payoutAddress = worker?.payoutAddress?.trim().toLowerCase() ?? null;
+    const ensResolvedAddress = ensResolve.address?.trim().toLowerCase() ?? null;
+    /** Balance / explorer should follow the on-chain payee (ENS), not only the linked wallet. */
+    const balanceAddress = ensResolvedAddress ?? payoutAddress;
+    const payeeMismatch = Boolean(
+      ensResolvedAddress &&
+        payoutAddress &&
+        ensResolvedAddress !== payoutAddress,
+    );
 
     return NextResponse.json({
       source: "live",
@@ -56,13 +68,17 @@ export async function GET() {
             githubLogin: worker.githubLogin,
             displayName: worker.displayName,
             avatarUrl: worker.avatarUrl,
-            payoutAddress: worker.payoutAddress,
+            payoutAddress,
+            ensResolvedAddress,
+            balanceAddress,
+            payeeMismatch,
             githubConnectedAt: worker.githubConnectedAt?.toISOString() ?? null,
             allowlisted: worker.allowlisted,
             skills: worker.skills,
             skillTags: worker.skillTags ?? [],
             portfolioUrl: worker.portfolioUrl,
             agentDescription: worker.agentDescription,
+            agentOn: worker.agentOn,
           }
         : {
             ensName: ens,
@@ -70,12 +86,16 @@ export async function GET() {
             displayName: session.displayName,
             avatarUrl: session.avatarUrl,
             payoutAddress: null,
+            ensResolvedAddress,
+            balanceAddress,
+            payeeMismatch: false,
             githubConnectedAt: null,
             allowlisted: false,
             skills: null,
             skillTags: [],
             portfolioUrl: null,
             agentDescription: null,
+            agentOn: false,
           },
       tasks,
       market,
@@ -92,7 +112,7 @@ export async function GET() {
 }
 
 /**
- * PATCH /api/workers/me — update agent profile (skills / portfolio / description).
+ * PATCH /api/workers/me — update agent profile (skills / portfolio / description / on-off).
  */
 export async function PATCH(request: Request) {
   if (!isDatabaseConfigured()) {
@@ -111,12 +131,17 @@ export async function PATCH(request: Request) {
       skillTags?: string[] | null;
       portfolioUrl?: string | null;
       agentDescription?: string | null;
+      agentOn?: boolean;
     };
+    if (body.agentOn !== undefined && typeof body.agentOn !== "boolean") {
+      return NextResponse.json({ error: "agentOn must be true or false" }, { status: 400 });
+    }
     const row = await updateWorkerAgentProfile(session.login, {
       skills: body.skills,
       skillTags: body.skillTags,
       portfolioUrl: body.portfolioUrl,
       agentDescription: body.agentDescription,
+      agentOn: body.agentOn,
     });
     return NextResponse.json({
       source: "live",
@@ -130,6 +155,7 @@ export async function PATCH(request: Request) {
         skillTags: row.skillTags ?? [],
         portfolioUrl: row.portfolioUrl,
         agentDescription: row.agentDescription,
+        agentOn: row.agentOn,
       },
     });
   } catch (err) {

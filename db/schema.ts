@@ -31,6 +31,8 @@ export const workers = pgTable(
     portfolioUrl: text("portfolio_url"),
     /** Short agent description for organiser vet. */
     agentDescription: text("agent_description"),
+    /** When true, the dev agent may Take over matching GitHub issues. */
+    agentOn: boolean("agent_on").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -65,7 +67,8 @@ export const tasks = pgTable("tasks", {
   agentPrNumber: integer("agent_pr_number"),
   /** 40-char merge commit SHA recorded for live proof. */
   agentMergeSha: text("agent_merge_sha"),
-  organiserEns: text("organiser_ens"),
+    /** Listing organiser. Payouts may spend only this organiser's deposits. */
+    organiserEns: text("organiser_ens"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -137,6 +140,29 @@ export const payouts = pgTable(
   (t) => [uniqueIndex("payouts_task_id_uidx").on(t.taskId)],
 );
 
+/**
+ * A verified token transfer from one organiser's linked wallet into the shared Particle account.
+ * The credit belongs to that organiser only. The same transaction cannot be credited twice.
+ */
+export const organiserDeposits = pgTable("organiser_deposits", {
+  txHash: text("tx_hash").primaryKey(),
+  organiserEns: text("organiser_ens").notNull(),
+  fromAddress: text("from_address").notNull(),
+  amountUsd: integer("amount_usd").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Global toggles for live payout request + ParticleCS Guard submit.
+ * Singleton row id = "default". CLI / Settings / proof submit write these.
+ */
+export const agentModes = pgTable("agent_modes", {
+  id: text("id").primaryKey(),
+  payoutAgentOn: boolean("payout_agent_on").notNull().default(false),
+  particleGuardOn: boolean("particle_guard_on").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** Live desk inbox (organiser / worker). */
 export const deskNotifications = pgTable("desk_notifications", {
   id: text("id").primaryKey(),
@@ -155,3 +181,4 @@ export type TaskClaimRow = typeof taskClaims.$inferSelect;
 export type ProofRow = typeof proofs.$inferSelect;
 export type PayoutRow = typeof payouts.$inferSelect;
 export type DeskNotificationRow = typeof deskNotifications.$inferSelect;
+export type AgentModesRow = typeof agentModes.$inferSelect;

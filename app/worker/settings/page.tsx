@@ -9,7 +9,6 @@ import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/page-header";
 import { IdentityCardSkeleton } from "@/components/ui/skeleton";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
-import { useTheme } from "@/components/theme/theme-provider";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
 import { clearWalletSession } from "@/lib/wallet/connect-client";
 import { truncateAddress } from "@/lib/wallet/format-address";
@@ -28,7 +27,6 @@ interface IdentityResponse {
  * Worker settings: Connect GitHub + payout wallet. Agent profile lives on /worker/profile.
  */
 export default function WorkerSettingsPage() {
-  const { theme, setTheme } = useTheme();
   const { toasts, notify } = useToasts();
   const { openConnect } = useConnectIdentity();
   const [loading, setLoading] = useState(true);
@@ -76,11 +74,11 @@ export default function WorkerSettingsPage() {
       <PageHeader
         eyebrow="Dev desk"
         title="Settings"
-        description="Connect GitHub and payout wallet. Agent tags and Start agent are on Profile."
+        description="Connect GitHub and payout wallet. Agent tags and the Dev agent switch are on Profile."
       />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section data-enter className="surface space-y-4 p-5 lg:col-span-2">
+      <div className="grid gap-4">
+        <section data-enter className="surface space-y-4 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-title font-semibold text-ink dark:text-white">
@@ -146,34 +144,12 @@ export default function WorkerSettingsPage() {
           )}
 
           <p className="text-[12px] text-ink-mute">
-            Manage agent tags and Start agent on{" "}
+            Manage agent tags and the Dev agent switch on{" "}
             <Link href="/worker/profile" className="font-semibold text-ink underline dark:text-white">
               Profile
             </Link>
             .
           </p>
-        </section>
-
-        <section data-enter className="surface space-y-4 p-5">
-          <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-            Appearance
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {(["light", "dark"] as const).map((mode) => (
-              <Pressable
-                key={mode}
-                type="button"
-                onClick={() => setTheme(mode)}
-                className={`rounded-full border px-4 py-1.5 text-[12px] font-semibold capitalize ${
-                  theme === mode
-                    ? "border-black-100 bg-black-100 text-white-100"
-                    : "border-mist-line bg-white-100 text-ink dark:border-white/15 dark:bg-[#111827] dark:text-white-100"
-                }`}
-              >
-                {mode}
-              </Pressable>
-            ))}
-          </div>
         </section>
       </div>
     </PageEnter>

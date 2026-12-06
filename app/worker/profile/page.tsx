@@ -24,6 +24,7 @@ interface WorkerProfile {
   skillTags?: string[];
   portfolioUrl?: string | null;
   agentDescription?: string | null;
+  agentOn?: boolean;
 }
 
 interface AgentCapacity {
@@ -37,7 +38,7 @@ interface AgentCapacity {
 }
 
 /**
- * Worker Profile tab: view / edit agent setup and Start agent (Take over).
+ * Worker Profile tab: view / edit agent setup, on/off toggle, and Start agent (Take over).
  */
 export default function WorkerProfilePage() {
   const { openConnect } = useConnectIdentity();
@@ -51,6 +52,8 @@ export default function WorkerProfilePage() {
   const [agentDescription, setAgentDescription] = useState("");
   const [saving, setSaving] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [agentOn, setAgentOn] = useState(false);
+  const [agentBusy, setAgentBusy] = useState(false);
   const [capacity, setCapacity] = useState<AgentCapacity | null>(null);
 
   const reload = useCallback(async () => {
@@ -70,6 +73,7 @@ export default function WorkerProfilePage() {
       setSkillTags(data.worker?.skillTags ?? []);
       setPortfolioUrl(data.worker?.portfolioUrl ?? "");
       setAgentDescription(data.worker?.agentDescription ?? "");
+      setAgentOn(Boolean(data.worker?.agentOn));
       setCapacity(data.capacity ?? null);
     } catch {
       // keep prior
@@ -124,7 +128,57 @@ export default function WorkerProfilePage() {
     }
   }
 
+  async function toggleAgent() {
+    const next = !agentOn;
+    if (next && (worker?.skillTags?.length ?? 0) === 0 && skillTags.length === 0) {
+      notify("error", "Add at least one skill tag");
+      return;
+    }
+    setAgentBusy(true);
+    try {
+      const res = await fetch("/api/workers/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agentOn: next }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        notify("error", data.error ?? "Could not update the agent");
+        return;
+      }
+      setAgentOn(next);
+      if (!next) {
+        notify("success", "Dev agent off");
+        return;
+      }
+      const take = await fetch("/api/workers/me/takeover", { method: "POST" });
+      const takeData = (await take.json()) as {
+        claimed?: { id: string }[];
+        error?: string;
+      };
+      if (!take.ok) {
+        notify("error", takeData.error ?? "Agent is on, but Take over failed");
+        return;
+      }
+      const n = takeData.claimed?.length ?? 0;
+      notify(
+        "success",
+        n === 0
+          ? "Dev agent on — no tag matches yet"
+          : `Dev agent on — claimed ${n} listing${n === 1 ? "" : "s"}`,
+      );
+    } catch {
+      notify("error", "Could not update the agent");
+    } finally {
+      setAgentBusy(false);
+    }
+  }
+
   async function startAgent() {
+    if (!agentOn) {
+      notify("error", "Turn the dev agent on first");
+      return;
+    }
     if ((worker?.skillTags?.length ?? 0) === 0 && skillTags.length === 0) {
       openConnect({ step: "agent" });
       return;
@@ -148,7 +202,7 @@ export default function WorkerProfilePage() {
         "success",
         n === 0
           ? "Agent running — no tag matches yet"
-          : `Agent claimed ${n} listing${n === 1 ? "" : "s"}`,
+          : `Agent claimed ${n} listing${n === 1 ? "" : "s"} — Pending on Claims`,
       );
     } catch {
       notify("error", "Could not start agent");
@@ -170,21 +224,25 @@ export default function WorkerProfilePage() {
       <PageHeader
         eyebrow="Dev desk"
         title="Profile"
-        description="Your agent identity: tags, portfolio, and Start agent for market Take over."
+        description="Your agent identity: tags, portfolio, and the dev agent on/off switch."
         actions={
           connected ? (
             <Pressable
               type="button"
               className="btn-primary gap-2"
-              disabled={starting || (capacity?.remaining ?? 1) <= 0}
+              disabled={
+                starting || !agentOn || (capacity?.remaining ?? 1) <= 0
+              }
               onClick={() => void startAgent()}
             >
               <Bot className="h-4 w-4" strokeWidth={1.75} />
               {starting
                 ? "Starting…"
-                : (capacity?.remaining ?? 1) <= 0
-                  ? "At capacity"
-                  : "Start agent"}
+                : !agentOn
+                  ? "Agent off"
+                  : (capacity?.remaining ?? 1) <= 0
+                    ? "At capacity"
+                    : "Start agent"}
             </Pressable>
           ) : undefined
         }
@@ -220,6 +278,31 @@ export default function WorkerProfilePage() {
                   {truncated || "No payout wallet"}
                 </p>
               </div>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-card border border-mist-line px-3 py-3 dark:border-white/10">
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-ink dark:text-white">
+                  Dev agent
+                </p>
+                <p className="mt-0.5 text-[11px] text-ink-mute">
+                  On claims GitHub issues that match your tags. Off makes no new claims.
+                </p>
+              </div>
+              <Pressable
+                type="button"
+                role="switch"
+                aria-checked={agentOn}
+                aria-label={agentOn ? "Turn dev agent off" : "Turn dev agent on"}
+                disabled={agentBusy}
+                onClick={() => void toggleAgent()}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition ${
+                  agentOn
+                    ? "bg-black-100 text-white-100"
+                    : "border border-mist-line bg-white text-ink dark:border-white/15 dark:bg-[#111827] dark:text-white"
+                }`}
+              >
+                {agentBusy ? "…" : agentOn ? "On" : "Off"}
+              </Pressable>
             </div>
             <div className="flex flex-wrap gap-2">
               {tags.length === 0 ? (
@@ -285,7 +368,7 @@ export default function WorkerProfilePage() {
             {!editing ? (
               <p className="text-[13px] text-ink-mute">
                 {tags.length
-                  ? "Your agent matches listings that share these tags. Start agent runs Take over now."
+                  ? "Your agent matches listings that share these tags while the switch is On."
                   : "No tags yet — edit to set them, or reopen the setup modal."}
               </p>
             ) : null}

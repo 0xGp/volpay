@@ -47,9 +47,11 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`drizzle.config.ts`](../../drizzle.config.ts) | Drizzle Kit config |
 | [`lib/db.ts`](../../lib/db.ts) | Postgres + Drizzle client |
 | [`lib/tasks/tasks.ts`](../../lib/tasks/tasks.ts) | Live market list/create/assign/get/update tasks |
+| [`lib/tasks/checklist-format.ts`](../../lib/tasks/checklist-format.ts) | Paste `A / B / C` → one checklist item per line |
+| [`lib/tasks/checklist-format.selftest.ts`](../../lib/tasks/checklist-format.selftest.ts) | Checklist paste formatter self-test |
 | [`lib/tasks/tasks.selftest.ts`](../../lib/tasks/tasks.selftest.ts) | Live DB self-test (incl. market listing) |
 | [`lib/claims/README.md`](../../lib/claims/README.md) | lib/claims |
-| [`lib/claims/claims.ts`](../../lib/claims/claims.ts) | Market claims create/list/accept/reject + agent takeover |
+| [`lib/claims/claims.ts`](../../lib/claims/claims.ts) | Market claims create/list/accept/reject + agent takeover + worker claims join |
 | [`lib/claims/capacity.ts`](../../lib/claims/capacity.ts) | Agent max 2/day + max 2 unresolved |
 | [`lib/claims/capacity.selftest.ts`](../../lib/claims/capacity.selftest.ts) | Capacity rule unit self-test |
 | [`lib/claims/claims.selftest.ts`](../../lib/claims/claims.selftest.ts) | Market list → claim → assign self-test |
@@ -69,7 +71,9 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/claims/[id]/accept/route.ts`](../../app/api/claims/[id]/accept/route.ts) | POST accept claim → assign |
 | [`app/api/claims/[id]/reject/route.ts`](../../app/api/claims/[id]/reject/route.ts) | POST reject claim |
 | [`app/api/tasks/[id]/claims/route.ts`](../../app/api/tasks/[id]/claims/route.ts) | GET/POST claims on a task |
-| [`app/api/tasks/[id]/watch-prs/route.ts`](../../app/api/tasks/[id]/watch-prs/route.ts) | GET agent PR watch poll |
+| [`app/api/tasks/[id]/watch-prs/route.ts`](../../app/api/tasks/[id]/watch-prs/route.ts) | GET agent PR watch: save merge SHA + auto-sign receipt for both desks |
+| [`lib/proofs/auto-sign-on-merge.ts`](../../lib/proofs/auto-sign-on-merge.ts) | Dev agent builds + stores signed GitHub receipt on merge |
+| [`lib/proofs/auto-sign-on-merge.selftest.ts`](../../lib/proofs/auto-sign-on-merge.selftest.ts) | Receipt signature binding self-test |
 | [`lib/proofs/proofs.ts`](../../lib/proofs/proofs.ts) | Live proof submit/get |
 | [`lib/workers/workers.ts`](../../lib/workers/workers.ts) | Live GitHub↔ENS worker identity |
 | [`lib/notifications/notifications.ts`](../../lib/notifications/notifications.ts) | Live desk notifications create/list/mark-all-read |
@@ -79,6 +83,16 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/ui/skeleton.tsx`](../../components/ui/skeleton.tsx) | Shared pulse: CardSkeleton, ProfileSkeleton, IdentityCardSkeleton, StatRowSkeleton |
 | [`components/ui/task-board-skeleton.tsx`](../../components/ui/task-board-skeleton.tsx) | Organiser board pulse skeleton (uses CardSkeleton) |
 | [`lib/live/use-live-notifications.ts`](../../lib/live/use-live-notifications.ts) | Client hook for `/api/notifications` |
+| [`lib/live/use-agent-status.ts`](../../lib/live/use-agent-status.ts) | Poll worker/organiser agent on + mode hints for CLI |
+| [`lib/agents/modes.ts`](../../lib/agents/modes.ts) | Organiser payout / Particle Guard toggles (wake on proof) |
+| [`lib/agents/modes.selftest.ts`](../../lib/agents/modes.selftest.ts) | Agent mode env parse self-test |
+| [`app/api/organiser/agent-modes/route.ts`](../../app/api/organiser/agent-modes/route.ts) | GET/PATCH organiser agent modes |
+| [`lib/wallet/tx-link.ts`](../../lib/wallet/tx-link.ts) | Sepolia tx URL / short hash / linkify helpers |
+| [`lib/wallet/tx-link.selftest.ts`](../../lib/wallet/tx-link.selftest.ts) | Tx link helper self-test |
+| [`components/ui/tx-hash-text.tsx`](../../components/ui/tx-hash-text.tsx) | Clickable Sepolia tx hash + linkified body text |
+| [`lib/agents/cli-lines.ts`](../../lib/agents/cli-lines.ts) | Build agent CLI stream lines from desk notifications |
+| [`lib/agents/cli-lines.selftest.ts`](../../lib/agents/cli-lines.selftest.ts) | Agent CLI line builder self-test |
+| [`components/layout/agent-cli-panel.tsx`](../../components/layout/agent-cli-panel.tsx) | Top-right agent CLI dropdown (terminal stream) |
 | [`docs/features/worker-human-pr-pipeline.md`](../features/worker-human-pr-pipeline.md) | Human PR # → auto merge SHA → organiser notify |
 | [`test/features/worker-human-pr-pipeline.spec.md`](../../test/features/worker-human-pr-pipeline.spec.md) | Spec: human PR pipeline |
 | [`app/api/tasks/route.ts`](../../app/api/tasks/route.ts) | GET/POST live tasks |
@@ -89,11 +103,20 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/payouts/route.ts`](../../app/api/payouts/route.ts) | GET payout agent requests |
 | [`app/api/tasks/[id]/payout/route.ts`](../../app/api/tasks/[id]/payout/route.ts) | GET/POST payout request for a merged pull request |
 | [`app/api/workers/me/route.ts`](../../app/api/workers/me/route.ts) | Connected worker + their tasks |
-| [`deploy/README.md`](../../deploy/README.md) | Vercel deploy notes |
+| [`deploy/README.md`](../../deploy/README.md) | Vercel and VPS deploy notes |
+| [`.vercelignore`](../../.vercelignore) | Files left out of the Vercel upload |
 | [`docs/architecture.md`](../../docs/architecture.md) | System architecture: Next.js app, lib domains, chain |
 | [`docs/phases/README.md`](../../docs/phases/README.md) | Build phases after UI-first |
 | [`docs/phases/02-functionality-github-ens-assign.md`](../../docs/phases/02-functionality-github-ens-assign.md) | Phase 02: GitHub search → exclusive ENSv2 assign → notify |
 | [`docs/phases/03-deadline-build-order.md`](../../docs/phases/03-deadline-build-order.md) | Deadline order: GH → ENS → chain → Uniswap → live/debug → ship → landing last |
+| [`docs/ui/landing-spade-frames.md`](../../docs/ui/landing-spade-frames.md) | Spade video frame map → Volpay landing sections |
+| [`components/landing/landing-page.tsx`](../../components/landing/landing-page.tsx) | Marketing landing (frames + scroll reveal) |
+| [`components/landing/hero-graph.tsx`](../../components/landing/hero-graph.tsx) | Soft node-graph SVG for header / hero backdrop |
+| [`components/landing/product-shots.tsx`](../../components/landing/product-shots.tsx) | Framed dashboard screenshots (board, ENS, Bloxchain) |
+| [`components/landing/role-join-modal.tsx`](../../components/landing/role-join-modal.tsx) | Open app: developer / organiser modal |
+| [`components/landing/scroll-reveal.tsx`](../../components/landing/scroll-reveal.tsx) | GSAP ScrollTrigger reveal |
+| [`lib/landing/role-preference.ts`](../../lib/landing/role-preference.ts) | Persist landing role in localStorage |
+| [`public/landing/shots/`](../../public/landing/shots/) | Captured organiser desk PNGs for landing product section |
 | [`docs/decisions/000-product-name.md`](../../docs/decisions/000-product-name.md) | ADR 000: product name Volpay (Accepted) |
 | [`docs/decisions/001-stack.md`](../../docs/decisions/001-stack.md) | ADR 001: Next.js App Router + Drizzle + Vercel (Accepted) |
 | [`docs/decisions/002-ensv2-sepolia.md`](../../docs/decisions/002-ensv2-sepolia.md) | ADR 002: ENSv2 on Sepolia for identity |
@@ -197,6 +220,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/identity/link/route.ts`](../../app/api/identity/link/route.ts) | GET/POST/DELETE identity; organiser ENS / worker wallet → GitHub |
 | [`app/api/workers/by-github/route.ts`](../../app/api/workers/by-github/route.ts) | Organiser lookup of worker payout address by GitHub login |
 | [`scripts/clear-organiser-identity.ts`](../../scripts/clear-organiser-identity.ts) | CLI clear organiser identity rows for re-link |
+| [`scripts/clear-worker-capacity.ts`](../../scripts/clear-worker-capacity.ts) | CLI reset Take over capacity (unresolved + daily pickups → 0) |
+| [`scripts/clear-seed-data.ts`](../../scripts/clear-seed-data.ts) | CLI wipe demo tasks/claims/payouts/notes + fixture workers |
 | [`scripts/list-workers.ts`](../../scripts/list-workers.ts) | CLI list worker identity rows |
 | [`scripts/set-ens-subname-addr.ts`](../../scripts/set-ens-subname-addr.ts) | Write ENSv2 Permissioned Resolver addr for a subname (Sepolia) |
 | [`lib/payouts/decide.ts`](../../lib/payouts/decide.ts) | Pure payout-agent decision from merge SHA |
@@ -248,17 +273,18 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/ui/avatar.tsx`](../../components/ui/avatar.tsx) | ENS/worker avatar with initials fallback |
 | [`app/organiser/proofs/[id]/page.tsx`](../../app/organiser/proofs/[id]/page.tsx) | Proof review: merge commit when the PR is merged; rejected only when the PR is closed or deleted |
 | [`app/organiser/tasks/new/page.tsx`](../../app/organiser/tasks/new/page.tsx) | Create task; Save loader → stash optimistic → `/organiser` |
-| [`app/organiser/settings/page.tsx`](../../app/organiser/settings/page.tsx) | Organiser settings: left-aligned 3-column board, pill links |
-| [`app/worker/settings/page.tsx`](../../app/worker/settings/page.tsx) | Worker settings: left-aligned 3-column board, USDC Send wallet, payments pill |
+| [`app/organiser/settings/page.tsx`](../../app/organiser/settings/page.tsx) | Organiser settings: identity and payout agents, light only |
+| [`app/worker/settings/page.tsx`](../../app/worker/settings/page.tsx) | Worker settings: GitHub and payout wallet, light only |
 | [`components/brand/usdc-mark.tsx`](../../components/brand/usdc-mark.tsx) | MockUSDC / USDC-style mark for wallet UI |
 | [`components/ui/wallet-send.tsx`](../../components/ui/wallet-send.tsx) | Wallet balance + Send funds (mock) |
 | [`components/ui/swap-modal.tsx`](../../components/ui/swap-modal.tsx) | Blurred Uniswap swap modal (ETH↔USDC GSAP) |
-| [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker human PR pipeline (PR # → auto SHA → save); links to Submit |
+| [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker human PR pipeline (PR # → auto SHA → auto-save + organiser notify); links to Submit |
 | [`app/worker/submit/page.tsx`](../../app/worker/submit/page.tsx) | Worker Submit hub (sidebar) |
 | [`app/worker/submit/[id]/page.tsx`](../../app/worker/submit/[id]/page.tsx) | Checklist + multi-step sign proof receipt (2-col) |
+| [`app/worker/claims/page.tsx`](../../app/worker/claims/page.tsx) | Worker claims table (Pending / Assigned / Declined) |
 | [`app/worker/payouts/page.tsx`](../../app/worker/payouts/page.tsx) | Worker payments-received table (ENSv2 payee) |
-| [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar |
-| [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: worker secondary = truncated wallet (not payee ENS) |
+| [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar, no theme toggle |
+| [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Top-right: agent CLI + bell + avatar; worker secondary = truncated wallet |
 | [`lib/wallet/format-address.ts`](../../lib/wallet/format-address.ts) | `truncateAddress` for worker/organiser profile chrome |
 | [`lib/wallet/format-address.selftest.ts`](../../lib/wallet/format-address.selftest.ts) | Self-test for `truncateAddress` |
 | [`lib/bloxchain/mint-account.ts`](../../lib/bloxchain/mint-account.ts) | Mint Sepolia BasicAccount via official BasicFactory |
@@ -274,14 +300,17 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/brand/SKILL.md`](../brand/SKILL.md) | brand-identity skill (source for logo brief) |
 | [`components/ui/chip.tsx`](../../components/ui/chip.tsx) | Shared flat chip + bordered data-row primitives |
 | [`components/ui/data-table.tsx`](../../components/ui/data-table.tsx) | Clean bordered table shell + Th/Td/Tr |
-| [`components/ui/status-badge.tsx`](../../components/ui/status-badge.tsx) | Status / payout / verdict / kind pills, plus submission status pills |
+| [`components/ui/status-badge.tsx`](../../components/ui/status-badge.tsx) | Status / payout / verdict / claim / kind pills, plus submission status pills |
 | [`components/ui/toast.tsx`](../../components/ui/toast.tsx) | Top-left slide-in success and error toasts |
 | [`.cursor/rules/ship-through-dev.mdc`](../../.cursor/rules/ship-through-dev.mdc) | Always-on rule: docs, work branch, merge to `dev` before `main` |
 | [`components/motion/page-enter.tsx`](../../components/motion/page-enter.tsx) | GSAP page enter |
 | [`components/motion/pressable.tsx`](../../components/motion/pressable.tsx) | GSAP press/hover control |
 | [`components/ui/task-card.tsx`](../../components/ui/task-card.tsx) | Shared organiser/worker task summary card |
 | [`components/ui/masonry.tsx`](../../components/ui/masonry.tsx) | Pinterest masonry: three columns of uneven pins on dashboards |
-| [`components/theme/theme-provider.tsx`](../../components/theme/theme-provider.tsx) | Light/dark theme |
+| [`components/theme/theme-provider.tsx`](../../components/theme/theme-provider.tsx) | Locks the document to light mode |
+| [`lib/theme/README.md`](../../lib/theme/README.md) | Light-mode lock notes |
+| [`lib/theme/lock-light.ts`](../../lib/theme/lock-light.ts) | Removes the dark class and saved theme |
+| [`lib/theme/lock-light.selftest.ts`](../../lib/theme/lock-light.selftest.ts) | Self-test for the light-mode lock |
 | [`package.json`](../../package.json) | Next.js 15, GSAP, Geist, Tailwind |
 | [`lib/proofs/README.md`](../../lib/proofs/README.md) | lib/proofs |
 | [`lib/README.md`](../../lib/README.md) | Domain logic folders |

@@ -29,10 +29,7 @@ export function MasonryPin({
   className?: string;
 }) {
   return (
-    <div
-      data-enter
-      className={`mb-4 inline-block w-full break-inside-avoid ${className}`.trim()}
-    >
+    <div className={`mb-4 inline-block w-full break-inside-avoid ${className}`.trim()}>
       {children}
     </div>
   );

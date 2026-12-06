@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
 import { isGithubLive, watchPullsByAuthor } from "@/lib/github";
 import { createDeskNotification } from "@/lib/notifications/notifications";
+import { autoSignGithubProofOnMerge } from "@/lib/proofs/auto-sign-on-merge";
 import { getLiveTask, updateLiveTask } from "@/lib/tasks/tasks";
 
 /**
  * GET /api/tasks/[id]/watch-prs — poll GitHub for PRs by the assigned worker.
- * When a merged PR is found, records agentPrNumber / agentMergeSha on the task.
+ * When a merged PR is found, records agentPrNumber / agentMergeSha and the
+ * Dev agent auto-signs the structured receipt for both desks.
  */
 export async function GET(
   _request: Request,
@@ -49,38 +51,62 @@ export async function GET(
     });
 
     let updated = task;
+    let autoSign: Awaited<ReturnType<typeof autoSignGithubProofOnMerge>> | null =
+      null;
     const merged = pulls.find((p) => p.merged && p.mergeCommitSha);
     const openBest = pulls.find((p) => p.state === "open");
     const pick = merged ?? openBest;
 
     if (pick) {
-      const nextPhase = merged ? "pr_ready" : "agent_working";
+      const mergeSha = merged?.mergeCommitSha?.toLowerCase() ?? null;
+      const nextPhase = mergeSha ? "pr_ready" : "agent_working";
       const next = await updateLiveTask(id, {
         agentPrNumber: pick.prNumber,
-        agentMergeSha: merged?.mergeCommitSha ?? null,
+        agentMergeSha: mergeSha,
         agentPhase: nextPhase,
         marketStatus: "in_progress",
       });
       if (next) updated = next;
 
-      if (
-        pick.prNumber !== task.agentPrNumber ||
-        (merged?.mergeCommitSha && merged.mergeCommitSha !== task.agentMergeSha)
-      ) {
-        await createDeskNotification({
-          audience: "organiser",
-          kind: "agent",
-          title: merged ? "Agent detected merged PR" : "Agent detected PR",
-          body: `@${task.githubLogin} · PR #${pick.prNumber} on ${task.repo}`,
-          taskId: id,
-        });
-        await createDeskNotification({
-          audience: "worker",
-          kind: "agent",
-          title: merged ? "PR merged — submit proof" : "PR watched",
-          body: `PR #${pick.prNumber} on ${task.repo}`,
-          taskId: id,
-        });
+      const prChanged = pick.prNumber !== task.agentPrNumber;
+      const mergeShaAppeared =
+        Boolean(mergeSha) && mergeSha !== (task.agentMergeSha ?? "").toLowerCase();
+
+      if (prChanged || mergeShaAppeared) {
+        if (!mergeSha) {
+          await createDeskNotification({
+            audience: "organiser",
+            kind: "agent",
+            title: "Agent detected PR",
+            body: `@${task.githubLogin} · PR #${pick.prNumber} on ${task.repo} (awaiting merge)`,
+            taskId: id,
+          });
+          await createDeskNotification({
+            audience: "worker",
+            kind: "agent",
+            title: "PR watched",
+            body: `PR #${pick.prNumber} on ${task.repo}`,
+            taskId: id,
+          });
+        }
+      }
+
+      /** Always try auto-sign when merge SHA is known (covers already-saved SHA). */
+      if (mergeSha) {
+        try {
+          autoSign = await autoSignGithubProofOnMerge({
+            taskId: id,
+            prNumber: pick.prNumber,
+            mergeCommitSha: mergeSha,
+            source: "watch",
+          });
+          if (autoSign.task) updated = autoSign.task;
+        } catch (err) {
+          console.error(
+            "[api/tasks/id/watch-prs] auto-sign failed",
+            err instanceof Error ? err.message : "unknown",
+          );
+        }
       }
     }
 
@@ -93,6 +119,15 @@ export async function GET(
             prNumber: pick.prNumber,
             merged: Boolean(merged),
             mergeCommitSha: merged?.mergeCommitSha ?? null,
+          }
+        : null,
+      autoSign: autoSign
+        ? {
+            status: autoSign.status,
+            reason: autoSign.status === "skipped" ? autoSign.reason : undefined,
+            allHardFactsPass:
+              autoSign.status === "signed" ? autoSign.allHardFactsPass : undefined,
+            proof: autoSign.proof,
           }
         : null,
     });

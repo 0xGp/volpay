@@ -8,17 +8,14 @@ import {
   ClipboardList,
   Coins,
   FilePenLine,
+  Handshake,
   LayoutGrid,
-  Moon,
   Plus,
   Search,
   Settings,
-  Sun,
   Users,
   Wallet,
 } from "lucide-react";
-import { useTheme } from "@/components/theme/theme-provider";
-import { Pressable } from "@/components/motion/pressable";
 import { GithubSessionHydrate } from "@/components/layout/github-session-hydrate";
 import { NavAccount } from "@/components/layout/nav-account";
 import { LogoMark } from "@/components/brand/logo-mark";
@@ -38,6 +35,7 @@ const iconByHref: Record<string, ComponentType<{ className?: string }>> = {
   "/organiser/audit": ClipboardList,
   "/organiser/settings": Settings,
   "/worker": Users,
+  "/worker/claims": Handshake,
   "/worker/profile": Users,
   "/worker/submit": FilePenLine,
   "/worker/payouts": Coins,
@@ -83,7 +81,6 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useTheme();
   const settingsHref =
     role === "Organiser"
       ? "/organiser/settings"
@@ -95,8 +92,12 @@ export function AppShell({
   const SwitchIcon = roleSwitch.Icon;
   const switchAria = `Go to ${roleSwitch.label} desk`;
 
+  const deskCursorClass = role === "Organiser" ? "organiser-desk" : "";
+
   return (
-    <div className="relative z-10 h-screen overflow-hidden bg-mist px-3 py-3 md:px-5 md:py-5">
+    <div
+      className={`relative z-10 h-screen overflow-hidden bg-mist px-3 py-3 md:px-5 md:py-5 ${deskCursorClass}`.trim()}
+    >
       <GithubSessionHydrate />
       <div className="mx-auto flex h-full max-w-[1480px] overflow-hidden border border-mist-line bg-white dark:border-white/10 dark:bg-[#0f172a]">
         {/* Sidebar stays put while the main column scrolls under the white bar */}
@@ -131,7 +132,7 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2.5 px-3 py-2 text-body transition duration-200 ${active
+                    className={`nav-row flex cursor-pointer items-center gap-2.5 px-3 py-2 text-body transition duration-200 ${active
                       ? "bg-black-100 text-white-100 dark:bg-white dark:text-ink"
                       : "text-ink-mute hover:bg-mist-inset hover:text-ink dark:hover:bg-white/5 dark:hover:text-white"
                       }`}
@@ -150,7 +151,7 @@ export function AppShell({
               {settingsHref ? (
                 <Link
                   href={settingsHref}
-                  className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-mist-inset dark:hover:bg-white/5"
+                  className="nav-row flex cursor-pointer items-center gap-2.5 px-3 py-2 transition hover:bg-mist-inset dark:hover:bg-white/5"
                 >
                   <Settings className="h-[17px] w-[17px]" strokeWidth={1.75} />
                   Settings
@@ -158,7 +159,7 @@ export function AppShell({
               ) : (
                 <Link
                   href="/"
-                  className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-mist-inset dark:hover:bg-white/5"
+                  className="nav-row flex cursor-pointer items-center gap-2.5 px-3 py-2 transition hover:bg-mist-inset dark:hover:bg-white/5"
                 >
                   <LayoutGrid className="h-[17px] w-[17px]" strokeWidth={1.75} />
                   Choose role
@@ -169,7 +170,7 @@ export function AppShell({
                 href={roleSwitch.href}
                 aria-label={switchAria}
                 title={switchAria}
-                className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-mist-inset hover:text-ink dark:hover:bg-white/5 dark:hover:text-white"
+                className="nav-row flex cursor-pointer items-center gap-2.5 px-3 py-2 transition hover:bg-mist-inset hover:text-ink dark:hover:bg-white/5 dark:hover:text-white"
               >
                 <SwitchIcon className="h-[17px] w-[17px]" strokeWidth={1.75} />
                 <span className="text-[12px] font-semibold">{roleSwitch.label}</span>
@@ -178,26 +179,12 @@ export function AppShell({
               {role !== "Guest" ? (
                 <Link
                   href="/board"
-                  className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-mist-inset dark:hover:bg-white/5"
+                  className="nav-row flex cursor-pointer items-center gap-2.5 px-3 py-2 transition hover:bg-mist-inset dark:hover:bg-white/5"
                 >
                   <Users className="h-[17px] w-[17px]" strokeWidth={1.75} />
                   Public board
                 </Link>
               ) : null}
-
-              <Pressable
-                type="button"
-                onClick={toggleTheme}
-                aria-label="Toggle color theme"
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-mist-inset dark:hover:bg-white/5"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-[17px] w-[17px]" strokeWidth={1.75} />
-                ) : (
-                  <Moon className="h-[17px] w-[17px]" strokeWidth={1.75} />
-                )}
-                {theme === "dark" ? "Light mode" : "Dark mode"}
-              </Pressable>
 
               <p className="mt-2 truncate px-3 font-mono text-[10px] text-ink-faint">{ens}</p>
             </div>
@@ -215,23 +202,11 @@ export function AppShell({
                   href={roleSwitch.href}
                   aria-label={switchAria}
                   title={switchAria}
-                  className="flex items-center gap-1.5 border border-black-20 bg-white px-2 py-2 text-ink dark:border-white/10 dark:bg-[#111827] dark:text-white"
+                  className="flex cursor-pointer items-center gap-1.5 border border-black-20 bg-white px-2 py-2 text-ink dark:border-white/10 dark:bg-[#111827] dark:text-white"
                 >
                   <SwitchIcon className="h-4 w-4" strokeWidth={1.75} />
                   <span className="text-[11px] font-semibold">{roleSwitch.label}</span>
                 </Link>
-                <Pressable
-                  type="button"
-                  onClick={toggleTheme}
-                  className="btn-ghost px-2.5"
-                  aria-label="Toggle color theme"
-                >
-                  {theme === "dark" ? (
-                    <Sun className="h-4 w-4" strokeWidth={1.75} />
-                  ) : (
-                    <Moon className="h-4 w-4" strokeWidth={1.75} />
-                  )}
-                </Pressable>
               </div>
             </div>
             <NavAccount ens={ens} role={role} />
@@ -244,7 +219,7 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`whitespace-nowrap px-3 py-1.5 text-[12px] font-semibold transition ${active
+                  className={`cursor-pointer whitespace-nowrap px-3 py-1.5 text-[12px] font-semibold transition ${active
                     ? "bg-black-100 text-white-100 dark:bg-white dark:text-ink"
                     : "border border-mist-line text-ink-mute"
                     }`}

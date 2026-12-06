@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import gsap from "gsap";
 
 /**
- * Soft dashboard entrance: fade + slight lift + tiny scale so KPIs/sections notice.
- * Honors prefers-reduced-motion.
+ * Soft desk entrance: opacity + small lift only.
+ * No scale — scaling text/header caused ghosted/blurry titles on the organiser board.
  */
 export function PageEnter({
   children,
@@ -34,15 +34,14 @@ export function PageEnter({
     const ctx = gsap.context(() => {
       gsap.fromTo(
         targets,
-        { opacity: 0, y: 14, scale: 0.985 },
+        { opacity: 0, y: 10 },
         {
           opacity: 1,
           y: 0,
-          scale: 1,
-          duration: 0.5,
-          stagger: 0.06,
+          duration: 0.4,
+          stagger: 0.05,
           ease: "power2.out",
-          clearProps: "transform",
+          clearProps: "transform,opacity",
         },
       );
     }, el);

@@ -1,16 +1,26 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
-import { listPayouts } from "@/lib/payouts/payouts";
+import {
+  listPayouts,
+  listPayoutsForOrganiser,
+} from "@/lib/payouts/payouts";
 
 /**
  * GET /api/payouts — payout agent requests, newest first.
+ * Query: `organiserEns` — when set, only that organiser's funded payouts.
  */
-export async function GET() {
+export async function GET(request: Request) {
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "DATABASE_URL not configured" }, { status: 503 });
   }
   try {
-    const payouts = await listPayouts();
+    const organiserEns = new URL(request.url).searchParams
+      .get("organiserEns")
+      ?.trim()
+      .toLowerCase();
+    const payouts = organiserEns
+      ? await listPayoutsForOrganiser(organiserEns)
+      : await listPayouts();
     return NextResponse.json({ source: "live", payouts });
   } catch (err) {
     console.error(
