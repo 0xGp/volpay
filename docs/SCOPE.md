@@ -27,7 +27,7 @@ A live demo on Sepolia where:
 |---|---|---|
 | 1 | ENSv2 parent name on Sepolia (e.g. `volpay.eth`) with subnames for the payout agent (`payout.volpay.eth`) and 2 workers (`amaka.`, `tunde.`) | blockchain/ens |
 | 2 | One Bloxchain BasicAccount on Sepolia: Owner = organiser, Broadcaster = relay, custom role AGENT_REQUESTER = payout agent, allowlist of worker addresses | blockchain/particlecs-bloxchain |
-| 3 | Market board: list task (title, checklist, bounty, proof type, repo/issue); workers claim; organiser assigns worker ENS. Proof types: **signed_check_in** \| **github_security_pr**. Matching only — pay still ENS + Bloxchain ([ADR 010](decisions/010-marketplace-matching.md)) | app/(organiser), app/(worker), lib/tasks, lib/claims |
+| 3 | Market board: list task (title, checklist, bounty, proof type, repo/issue, ≤3 free-typed tags); worker Take over / claim on tag overlap; organiser assigns worker ENS. Proof types: **signed_check_in** \| **github_security_pr**. Matching rules-only — pay still ENS + Bloxchain ([ADR 010](decisions/010-marketplace-matching.md)) | app/(organiser), app/(worker), lib/tasks, lib/claims, lib/market |
 | 4a | Proof submit for **signed check-in code** (desk lead signs an EIP-712 message) — thin event-volunteer path (demo criterion) | app/(worker), lib/proofs |
 | 4b | Proof submit for **GitHub security / bug-bounty**: worker submits **signed structured proof receipt** (`repo`, `prNumber`, `mergeCommitSha`, `issue`, `workerEns`, `taskId` + EIP-712-style signature). URL alone is **not** proof. Hard checks: signature, merged PR, SHA match, repo/issue bind, ENS resolve, not paid before | app/(worker), lib/proofs |
 | 5 | Hard fact checks per proof type; task not paid before | lib/verification |

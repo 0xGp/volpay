@@ -33,7 +33,7 @@
 
 - **ENS avatars on task cards** + mock `avatar` / `displayName` profiles (UI-first; live ENSIP-12 later).
 - **Public guest board** at `/board` — read-only “public eye”; still assigned-worker only (no guest claim).
-- **Worker GitHub UX** — connect GitHub, assignment notifications, human PR # → auto merge SHA → signed proof, top-left avatar wallet popover, `/worker/payouts` table. Still **assigned** ENS only (not agent bidding / hire marketplace). Coding-agent automation to implement the fix remains out of money path.
+- **Worker GitHub UX** — connect GitHub, skill tags + Take over / claim, PR watch + human PR # fallback → signed proof, bell+avatar, `/worker/payouts`. Pay still needs assigned ENS ([ADR 010](../decisions/010-marketplace-matching.md)). Coding-agent that writes the fix remains out of money path.
 - **Organiser parity** — GitHub org connect banner, 3 KPI cards, notification bell, validation debate on proof review.
 - **Identity split** — GitHub = profile; optional personal/legacy ENS = display; **ENSv2 under `volpay.eth` = only payout**. Task titles vary; payee is the assigned ENSv2.
 

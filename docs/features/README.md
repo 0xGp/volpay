@@ -4,7 +4,7 @@ One doc per feature.
 
 | Feature | File |
 |---|---|
-| Tasks | [tasks.md](tasks.md) |
+| Tasks / market board | [tasks.md](tasks.md), [market-board.md](market-board.md) |
 | Proof submission | [proofs.md](proofs.md) |
 | Verification | [verification.md](verification.md) |
 | Payouts | [payouts.md](payouts.md) |

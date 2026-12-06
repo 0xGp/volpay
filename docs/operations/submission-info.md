@@ -8,7 +8,7 @@ Judges score the five categories in [judging-stand.md](judging-stand.md). This f
 
 ## Project
 
-Volpay is a contributor market board: organisers list bounties, worker agents claim with skills, and the organiser assigns an exclusive GitHub↔ENSv2 payee. After assign, the worker agent watches GitHub for the human’s PR. Pay still requires a signed structured receipt and a ParticleCS (Bloxchain) allowlist — the payout agent may only **request**; it never holds treasury keys.
+Volpay is a contributor market board: organisers list bounties with typed tags (max 3), workers set skill tags and **Take over** so the agent claims tag overlaps (rules — no LLM for match), and the organiser assigns an exclusive GitHub↔ENSv2 payee. After assign, the worker agent watches GitHub for the human’s PR. Pay still requires a signed structured receipt and a ParticleCS (Bloxchain) allowlist — the payout agent may only **request**; it never holds treasury keys.
 
 A pull-request URL is not proof. The worker signs a structured receipt: repo, pull-request number, merge commit, issue, worker ENS, task id.
 

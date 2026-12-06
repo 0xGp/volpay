@@ -1,13 +1,13 @@
 # Volpay
 
-> An AI payout agent that pays event volunteers, DAO contributors, and developers on assigned security/bug-bounty tasks — only after checking proof, and only through a ParticleCS (Bloxchain) governed account that can only pay listed workers.
+> A contributor **market board** for event volunteers, DAO contributors, and security/bug-bounty work: list → tag-match claim → assign ENSv2 → verify proof → payout **request** through a ParticleCS (Bloxchain) governed account that can only pay listed workers.
 
 **Repo:** [https://github.com/0xGp/volpay](https://github.com/0xGp/volpay)  
 **Partner prizes:** ENS + ParticleCS. Uniswap is not in this submission ([ADR 009](docs/decisions/009-uniswap-treasury-fund.md) superseded).
 
-**Status:** organiser and worker desks, signed receipts, GitHub hard facts, and a payout **request** are in the app. The checklist is not a live model call yet. On-chain allow and block still need the Bloxchain account. ETHGlobal Agentic Markets, due **Sun 6 Dec 2026, 18:00 WAT**.
+**Status:** live Postgres market board (free-typed tags, max 3; worker **Take over** on tag overlap), signed receipts, GitHub hard facts / PR watch, and a payout **request** are in the app. Matching is **rules-based** (no LLM). The checklist is not a live model call yet. On-chain allow and block still need the Bloxchain account. ETHGlobal Agentic Markets, due **Sun 6 Dec 2026, 18:00 WAT**.
 
-How AI is used, and the five judging categories: [submission info](docs/operations/submission-info.md), [judging stand](docs/operations/judging-stand.md).
+How AI is used, and the five judging categories: [submission info](docs/operations/submission-info.md), [judging stand](docs/operations/judging-stand.md). Market feature: [docs/features/market-board.md](docs/features/market-board.md) ([ADR 010](docs/decisions/010-marketplace-matching.md)).
 
 **Stack (accepted):** one Next.js (App Router) full-stack app — route groups, API route handlers and server actions — PostgreSQL with Drizzle, deploy on Vercel. See [docs/decisions/001-stack.md](docs/decisions/001-stack.md).
 
@@ -47,8 +47,9 @@ How AI is used, and the five judging categories: [submission info](docs/operatio
 
 ## Core loop (short)
 
-1. Organiser mock-connects a GitHub repo, posts a task with checklist + fixed bounty, assigned to a worker's ENS name (e.g. `amaka.volpay.eth` or `tunde.volpay.eth`).
-2. Worker submits proof: a signed check-in code **or** a **signed structured GitHub proof receipt** (repo, PR #, merge SHA, issue, worker ENS, task id) — a PR URL alone is not proof (photos/links → organiser review only).
-3. Code checks hard facts, then the AI proof-verifier checks the checklist (GitHub: on the merge commit).
-4. Small + hard-proof + listed worker: the payout agent signs a payout request.
-5. The Bloxchain account pays the listed worker, reverts for an unknown payee, or holds big payouts for the organiser.
+1. Organiser connects GitHub, **lists** a bounty on the market board (checklist, bounty, repo/issue, up to **3 typed tags**). Assignee optional at create.
+2. Worker sets skill tags → **Take over** (agent claims tag overlaps) or manual claim → organiser **Assign** → exclusive GitHub↔ENSv2 payee.
+3. After assign, worker agent **watches GitHub** for the human’s PR (or human enters PR #). Worker submits proof: signed check-in **or** a **signed structured GitHub proof receipt** — a PR URL alone is not proof.
+4. Code checks hard facts, then the AI proof-verifier checks the checklist (GitHub: on the merge commit).
+5. Small + hard-proof + listed worker: the payout agent signs a payout request.
+6. The Bloxchain account pays the listed worker, reverts for an unknown payee, or holds big payouts for the organiser.

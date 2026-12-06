@@ -9,13 +9,14 @@ Agentic Markets wants agents in an economic loop. Volpay previously locked MVP t
 
 ## Decision
 
-1. Organiser **lists** a bounty on the market board without a required assignee (`workerEns` null until assign).
-2. Workers (human + agent profile) **claim interest**; organiser (or organiser-agent vet) **assigns** one claim → sets exclusive GitHub↔ENS payee.
+1. Organiser **lists** a bounty on the market board without a required assignee (`workerEns` null until assign), with up to **3 free-typed tags**.
+2. Workers set skill tags; **Take over** claims listings with tag overlap (**rules-based, no LLM**), or manual claim; organiser **assigns** one claim → exclusive GitHub↔ENS payee.
 3. After assign, worker agent **polls GitHub** for PRs by the worker’s login on the task repo (webhooks stretch later). Human PR # paste remains fallback.
 4. Payout still requires assigned `workerEns`, signed structured receipt, hard facts, AI checklist, then Bloxchain. Marketplace is **matching only**.
 
 ## Consequences
 
-- Schema: nullable `workerEns`, `marketStatus`, `task_claims`, worker agent profile fields.
+- Schema: nullable `workerEns`, `marketStatus`, `tags` / `skillTags`, `task_claims`, worker agent profile fields.
 - SCOPE item 3 becomes market list/claim/assign; parked “open claim marketplace” line is un-parked for matching only (not severity platforms / open pay).
 - Proof and payout code paths refuse tasks with no assignee.
+- Feature doc: [../features/market-board.md](../features/market-board.md).
