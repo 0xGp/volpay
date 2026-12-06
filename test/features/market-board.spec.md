@@ -8,3 +8,4 @@
 4. Assigned task watch-prs returns PRs by worker login when `GITHUB_TOKEN` live.
 5. Payout still refused until assigned ENS + signed receipt (money KEEP).
 6. More than 3 tags are capped; unknown tags dropped.
+7. Agent cannot claim when 2 unresolved open or 2 pickups today — 409 + capacity state on `/api/workers/me`.

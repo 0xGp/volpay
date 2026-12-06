@@ -60,12 +60,26 @@ export async function POST(
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to claim";
     const status =
-      message.includes("already") || message.includes("not open")
+      message.includes("already") ||
+      message.includes("not open") ||
+      message.includes("unresolved") ||
+      message.includes("today") ||
+      message.includes("max")
         ? 409
         : message.includes("not found")
           ? 404
           : 500;
     console.error("[api/tasks/id/claims] create failed", message);
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json(
+      {
+        error: message,
+        code: message.includes("unresolved")
+          ? "AGENT_UNRESOLVED_FULL"
+          : message.includes("today")
+            ? "AGENT_DAILY_LIMIT"
+            : undefined,
+      },
+      { status },
+    );
   }
 }
