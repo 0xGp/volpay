@@ -38,6 +38,7 @@ const iconByHref: Record<string, ComponentType<{ className?: string }>> = {
   "/organiser/audit": ClipboardList,
   "/organiser/settings": Settings,
   "/worker": Users,
+  "/worker/profile": Users,
   "/worker/submit": FilePenLine,
   "/worker/payouts": Coins,
   "/worker/settings": Settings,

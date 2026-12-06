@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Github, Link2, Loader2, Wallet, X } from "lucide-react";
+import { Bot, Check, Github, Link2, Loader2, Wallet, X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Pressable } from "@/components/motion/pressable";
+import { AgentSetupFields } from "@/components/identity/agent-setup-fields";
 import {
   useConnectIdentity,
   type ConnectModalStep,
@@ -38,7 +39,19 @@ interface IdentityResponse {
   resolve?: { address: string | null; source: string; error?: string | null };
 }
 
-const STEP_ORDER: ConnectModalStep[] = ["github", "wallet", "link", "done"];
+const STEP_ORDER_WORKER: ConnectModalStep[] = [
+  "github",
+  "wallet",
+  "link",
+  "agent",
+  "done",
+];
+const STEP_ORDER_ORGANISER: ConnectModalStep[] = [
+  "github",
+  "wallet",
+  "link",
+  "done",
+];
 
 type SyncPhase =
   | null
@@ -69,6 +82,8 @@ function stepTitle(
       return "Connect wallet";
     case "link":
       return role === "organiser" ? "Link ENS" : "Link wallet";
+    case "agent":
+      return "Set up your agent";
     case "done":
       return "Connected";
     default: {
@@ -108,8 +123,9 @@ function syncLabel(phase: SyncPhase): string | null {
 }
 
 /**
- * Multi-step Connect identity modal: GitHub → viem wallet → link ENS → done.
+ * Multi-step Connect identity modal: GitHub → wallet → link → (worker) agent setup → done.
  * Auto-switches the wallet to Sepolia; link step shows a short syncing effect.
+ * Worker blurs the desk while setting up tags before Start agent.
  */
 export function ConnectIdentityModal() {
   const { open, step, role, closeConnect, setStep } = useConnectIdentity();
@@ -124,6 +140,10 @@ export function ConnectIdentityModal() {
   const [walletAvailable, setWalletAvailable] = useState(false);
   /** Primary ENS already on the connected wallet (organiser prefers this). */
   const [walletEns, setWalletEns] = useState<string | null>(null);
+  const [skillTags, setSkillTags] = useState<string[]>([]);
+  const [portfolioUrl, setPortfolioUrl] = useState("");
+  const [agentDescription, setAgentDescription] = useState("");
+  const [agentSaved, setAgentSaved] = useState(false);
   const autoLinkStarted = useRef(false);
 
   const generatedEns = github
@@ -180,7 +200,32 @@ export function ConnectIdentityModal() {
           return;
         }
 
-        // Returning user: GitHub + stored payout wallet → done (no re-connect).
+        // Returning worker: linked but no agent tags → set up agent first.
+        if (
+          role === "worker" &&
+          data.github &&
+          data.identity?.payoutAddress
+        ) {
+          try {
+            const meRes = await fetch("/api/workers/me", { cache: "no-store" });
+            if (meRes.ok) {
+              const me = (await meRes.json()) as {
+                worker?: { skillTags?: string[] | null } | null;
+              };
+              const tags = me.worker?.skillTags ?? [];
+              setSkillTags(tags);
+              if (tags.length === 0) {
+                setStep("agent");
+                return;
+              }
+            }
+          } catch {
+            // fall through to done
+          }
+          setStep("done");
+          return;
+        }
+        // Returning organiser: GitHub + stored payout wallet → done.
         if (data.github && data.identity?.payoutAddress) {
           setStep("done");
           return;
@@ -202,7 +247,7 @@ export function ConnectIdentityModal() {
         setSyncPhase(null);
       }
     },
-    [setStep],
+    [setStep, role],
   );
 
   useEffect(() => {
@@ -357,7 +402,8 @@ export function ConnectIdentityModal() {
           chainId: chainId ?? SEPOLIA_CHAIN_ID,
         });
       }
-      setStep("done");
+      // Worker sets up agent before "done"; organiser finishes here.
+      setStep(role === "worker" ? "agent" : "done");
       window.dispatchEvent(new Event("volpay:identity-updated"));
     } catch {
       setError("Link failed");
@@ -366,6 +412,67 @@ export function ConnectIdentityModal() {
       setSyncPhase(null);
     }
   }, [walletAddress, walletEns, chainId, role, setStep]);
+
+  /**
+   * Saves agent skill tags / profile from the connect modal.
+   * Inputs: none (uses local field state). Output: true on success.
+   */
+  async function saveAgentFromModal(): Promise<boolean> {
+    if (skillTags.length === 0) {
+      setError("Add at least one skill tag so your agent can match work");
+      return false;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/workers/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          skillTags,
+          portfolioUrl: portfolioUrl.trim() || null,
+          agentDescription: agentDescription.trim() || null,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Could not save agent profile");
+        return false;
+      }
+      setAgentSaved(true);
+      window.dispatchEvent(new Event("volpay:identity-updated"));
+      return true;
+    } catch {
+      setError("Could not save agent profile");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * Saves agent profile then runs Take over (start agent).
+   */
+  async function saveAndStartAgent(): Promise<void> {
+    const ok = await saveAgentFromModal();
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/workers/me/takeover", { method: "POST" });
+      const data = (await res.json()) as { error?: string; claimed?: unknown[] };
+      if (!res.ok) {
+        setError(data.error ?? "Agent start failed");
+        setStep("done");
+        return;
+      }
+      setStep("done");
+    } catch {
+      setError("Agent start failed");
+      setStep("done");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   /**
    * On the link step: brief syncing pulse, then auto-run the exclusive ENS link.
@@ -397,7 +504,9 @@ export function ConnectIdentityModal() {
 
   if (!open) return null;
 
-  const stepIndex = STEP_ORDER.indexOf(step);
+  const stepOrder =
+    role === "worker" ? STEP_ORDER_WORKER : STEP_ORDER_ORGANISER;
+  const stepIndex = stepOrder.indexOf(step);
   const displayGithub = github?.login ?? identity?.githubLogin ?? null;
   const displayEns =
     identity?.ensName ??
@@ -445,11 +554,13 @@ export function ConnectIdentityModal() {
         </div>
 
         <div className="flex gap-1.5 px-5 pt-4">
-          {STEP_ORDER.map((s, i) => (
+          {stepOrder.map((s, i) => (
             <span
               key={s}
               className={`h-1 flex-1 rounded-full transition ${
-                i <= stepIndex ? "bg-sky" : "bg-mist-line dark:bg-white/10"
+                i <= Math.max(0, stepIndex)
+                  ? "bg-sky"
+                  : "bg-mist-line dark:bg-white/10"
               }`}
             />
           ))}
@@ -626,13 +737,69 @@ export function ConnectIdentityModal() {
             </div>
           ) : null}
 
+          {step === "agent" ? (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 rounded-card border border-mist-line bg-mist-inset/40 px-4 py-3 dark:border-white/10">
+                <Bot className="mt-0.5 h-5 w-5 shrink-0 text-sky" strokeWidth={1.75} />
+                <div>
+                  <p className="text-[13px] font-semibold text-ink dark:text-white">
+                    Set up your agent to start work
+                  </p>
+                  <p className="mt-1 text-[12px] text-ink-mute">
+                    Add skill tags now. You can edit them anytime on Profile, then Start agent
+                    to claim matching market listings.
+                  </p>
+                </div>
+              </div>
+              <AgentSetupFields
+                skillTags={skillTags}
+                onSkillTagsChange={setSkillTags}
+                portfolioUrl={portfolioUrl}
+                onPortfolioUrlChange={setPortfolioUrl}
+                agentDescription={agentDescription}
+                onAgentDescriptionChange={setAgentDescription}
+                disabled={busy}
+              />
+              <div className="flex flex-col gap-2">
+                <Pressable
+                  type="button"
+                  className="btn-primary w-full gap-2"
+                  disabled={busy}
+                  onClick={() => void saveAndStartAgent()}
+                >
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                  ) : (
+                    <Bot className="h-4 w-4" strokeWidth={1.75} />
+                  )}
+                  Save &amp; start agent
+                </Pressable>
+                <Pressable
+                  type="button"
+                  className="btn-ghost w-full"
+                  disabled={busy}
+                  onClick={() => {
+                    void (async () => {
+                      const ok = await saveAgentFromModal();
+                      if (ok) setStep("done");
+                    })();
+                  }}
+                >
+                  Save profile only
+                </Pressable>
+              </div>
+            </div>
+          ) : null}
+
           {step === "done" ? (
             <div className="space-y-4">
               <div className="flex items-center gap-3 rounded-card bg-[#E8F8EE] px-4 py-3 text-[#15803D]">
                 <Check className="h-5 w-5 shrink-0" strokeWidth={1.75} />
                 <p className="text-[13px] font-semibold">
                   {role === "worker"
-                    ? "Payout wallet saved"
+                    ? agentSaved
+                      ? "Agent ready"
+                      : "Payout wallet saved"
                     : "Identity ready"}
                 </p>
               </div>
@@ -650,6 +817,11 @@ export function ConnectIdentityModal() {
                   <p className="truncate font-mono text-[12px] text-ink-mute">
                     {displayEns ?? "ENS pending"}
                   </p>
+                  {skillTags.length > 0 ? (
+                    <p className="mt-1 text-[11px] text-ink-faint">
+                      Tags: {skillTags.join(" · ")}
+                    </p>
+                  ) : null}
                   {walletAddress || identity?.payoutAddress ? (
                     <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">
                       {(walletAddress ?? identity?.payoutAddress)?.slice(0, 10)}…
@@ -657,9 +829,24 @@ export function ConnectIdentityModal() {
                   ) : null}
                 </div>
               </div>
-              <Pressable type="button" className="btn-primary w-full" onClick={closeConnect}>
-                Done
-              </Pressable>
+              {role === "worker" ? (
+                <div className="flex flex-col gap-2">
+                  <a href="/worker/profile" className="btn-primary w-full text-center">
+                    Open Profile
+                  </a>
+                  <Pressable
+                    type="button"
+                    className="btn-ghost w-full"
+                    onClick={closeConnect}
+                  >
+                    Done
+                  </Pressable>
+                </div>
+              ) : (
+                <Pressable type="button" className="btn-primary w-full" onClick={closeConnect}>
+                  Done
+                </Pressable>
+              )}
             </div>
           ) : null}
         </div>
