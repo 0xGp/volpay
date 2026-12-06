@@ -13,8 +13,8 @@ The organiser/public **task board is the market board**. Organisers list bountie
 |---|---|
 | `/organiser/tasks/new` | List on market + up to 3 tags (assignee optional) |
 | `/organiser` | Market board + claim inbox (Assign / Decline); status filter chips (All / Claims / Open / Working / Submitted / Review / Paid) — filtered view keeps multi-column masonry pins |
-| `/worker` | Take over (tag match) + claims + assignments (listed market lives on `/organiser` / `/board`) |
-| `/worker/profile` | Profile tab: view/edit agent + **Start agent**; post-connect blurred modal sets tags |
+| `/worker` | **Open market listings** (claim) + Take over (tag match) + pending claims + assigned tasks |
+| `/worker/profile` | Profile tab: view/edit agent, **Dev agent** On/Off toggle, and **Start agent**; post-connect blurred modal sets tags |
 | `/worker/settings` | GitHub & wallet + appearance (agent profile is on `/worker/profile` only) |
 | `/worker/tasks/[id]` | Agent PR watch poll + human PR # fallback |
 | `/board` | Read-only live market + same status filter chips |
@@ -35,7 +35,7 @@ Worker agent may pick up at most **2 issues per UTC day**, and may hold at most 
 - `POST /api/workers/me/takeover` — agent claims tag matches
 - `GET /api/claims` · `POST /api/claims/[id]/accept` · `reject`
 - `GET /api/tasks/[id]/watch-prs`
-- `PATCH /api/workers/me` — skill tags + profile
+- `PATCH /api/workers/me` — skill tags + profile + `agentOn`
 
 ## Verification
 
