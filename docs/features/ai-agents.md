@@ -1,13 +1,14 @@
 # Feature: AI agents (hackathon theme)
 
-Volpay’s demo story is **agents that verify and request pay** — not a DEX, not an open marketplace, and not an AI that writes the worker’s PR.
+Volpay’s demo story is **agents that match, verify, and request pay** — not a DEX, not open pay-anyone, and not an AI that writes the worker’s PR.
 
-Submission copy for judges: [submission info](../operations/submission-info.md) and [judging stand](../operations/judging-stand.md). The checklist is **not** a live model call yet. Failed hard facts force FAIL. When facts pass and the client sends no verdict, `POST /api/proofs` stores a scripted UNSURE. The payout agent in `lib/payouts/decide.ts` is deterministic code: it requests, it does not call a model, and it refuses a FAIL checklist.
+Submission copy for judges: [submission info](../operations/submission-info.md) and [judging stand](../operations/judging-stand.md). **Market matching** uses **rules-based tags** (no LLM) — [market-board.md](market-board.md). The checklist is **not** a live model call yet. Failed hard facts force FAIL. When facts pass and the client sends no verdict, `POST /api/proofs` stores a scripted UNSURE. The payout agent in `lib/payouts/decide.ts` is deterministic code: it requests, it does not call a model, and it refuses a FAIL checklist.
 
-## Agents in the money path
+## Agents in the product path
 
 | Agent | Runs when | Does | Must never |
 |---|---|---|---|
+| **Worker agent (match)** | Human sets tags + **Take over** | Claim open listings with tag overlap; later poll GitHub for PRs | Pay; invent ENS; skip organiser assign |
 | **Proof-verifier** | After hard facts on a submitted proof | AI checklist → pass / fail / unsure + reasons | Move money; skip hard facts |
 | **Payout agent** | Auto-pay rules pass, or organiser **Pay bounty** | Resolve worker ENS; sign AGENT_REQUESTER payout **request** | Hold Owner/Broadcaster; pay unlisted; call Uniswap |
 
@@ -15,8 +16,9 @@ Relay (Broadcaster) submits the signed request. **Bloxchain** allowlist is the f
 
 ## What is *not* an agent in MVP
 
-- Organiser create-task / assign — **human**
-- Worker fix + merge PR — **human** (enter PR # → auto merge SHA)
+- Organiser list task / accept claim — **human** (organiser-agent vet is optional UI later)
+- Worker fix + merge PR — **human** (agent watches / PR # fallback)
+- Skills matching via OpenAI — **out**; rules tags only
 - Treasury funding — **human deposit** into Bloxchain (no Uniswap required)
 
 ## Partner prizes (current)
@@ -29,13 +31,15 @@ Uniswap is out of the demo target ([ADR 009](../decisions/009-uniswap-treasury-f
 ## Flow
 
 ```text
-Human organiser assigns bounty
+Human organiser lists bounty + tags
         ↓
-Human worker merges PR + signs receipt
+Worker agent Take over (tag match) → organiser Assign ENS
+        ↓
+Worker agent watches PR / human merges + signs receipt
         ↓
 Hard facts (code)
         ↓
-Proof-verifier agent (AI)
+Proof-verifier agent (AI checklist — model not wired yet)
         ↓
 Payout agent signs request
         ↓

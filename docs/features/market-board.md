@@ -5,7 +5,7 @@
 
 ## What it does
 
-The organiser/public **task board is the market board**. Organisers list bounties with **1–3 catalog tags** (e.g. cybersecurity, software). Workers set matching skill tags, then **Take over** — the agent claims listings with tag overlap (**rules-based, no LLM**). Manual claim still works. Organiser accepts a claim → exclusive GitHub↔ENSv2 assign. After assign, the worker agent polls GitHub for PRs. Money rules unchanged: signed receipt → hard facts → AI checklist → Bloxchain.
+The organiser/public **task board is the market board**. Organisers list bounties with up to **3 free-typed tags** (type → chip). Workers set matching skill tags, then **Take over** — the agent claims listings with tag overlap (**rules-based, no LLM**). Manual claim still works. Organiser accepts a claim → exclusive GitHub↔ENSv2 assign. After assign, the worker agent polls GitHub for PRs. Money rules unchanged: signed receipt → hard facts → AI checklist → Bloxchain.
 
 ## Surfaces
 

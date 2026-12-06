@@ -1,6 +1,6 @@
 # Feature: proofs
 
-Worker submits proof for an **assigned** task (worker ENS set at create — not an open marketplace). MVP proof types:
+Worker submits proof for an **assigned** task (worker ENS set after market assign — [ADR 010](../decisions/010-marketplace-matching.md); not open pay-anyone). Unassigned listings cannot submit proof. MVP proof types:
 
 1. **signed_check_in** — thin second path for the SCOPE demo criterion. Desk lead signs an EIP-712 check-in message (event volunteer).
 2. **github_security_pr** — **core narrative**: GitHub org bounties + ENS. Worker submits a **structured digital proof receipt** + EIP-712-style worker signature. A PR **URL alone is not proof**.
