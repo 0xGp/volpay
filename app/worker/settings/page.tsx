@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
-import type { MarketTagId } from "@/lib/market/tags";
 import { clearWalletSession } from "@/lib/wallet/connect-client";
 import { truncateAddress } from "@/lib/wallet/format-address";
 import type { LinkedIdentity } from "@/lib/workers/workers";
@@ -35,7 +34,7 @@ export default function WorkerSettingsPage() {
   const [github, setGithub] = useState<IdentityResponse["github"]>(null);
   const [identity, setIdentity] = useState<LinkedIdentity | null>(null);
   const [skills, setSkills] = useState("");
-  const [skillTags, setSkillTags] = useState<MarketTagId[]>([]);
+  const [skillTags, setSkillTags] = useState<string[]>([]);
   const [portfolioUrl, setPortfolioUrl] = useState("");
   const [agentDescription, setAgentDescription] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -61,7 +60,7 @@ export default function WorkerSettingsPage() {
           } | null;
         };
         setSkills(me.worker?.skills ?? "");
-        setSkillTags((me.worker?.skillTags ?? []) as MarketTagId[]);
+        setSkillTags(me.worker?.skillTags ?? []);
         setPortfolioUrl(me.worker?.portfolioUrl ?? "");
         setAgentDescription(me.worker?.agentDescription ?? "");
       }
@@ -224,8 +223,8 @@ export default function WorkerSettingsPage() {
               Agent profile
             </h2>
             <p className="mt-1 text-[13px] text-ink-mute">
-              Pick up to 3 skill tags. After you say Take over, the agent claims listings with
-              overlapping tags (rules — no AI).
+              Type up to 3 skill tags (they show as chips). Take over claims listings with the
+              same tags (rules — no AI).
             </p>
           </div>
           <div>
