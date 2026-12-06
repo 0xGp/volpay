@@ -5,6 +5,7 @@ Mock UI routes (Next.js App Router). Data: `lib/mock/data.ts`.
 | Screen | Who | Route | Shows |
 |---|---|---|---|
 | Landing | Anyone | `/` | Role chooser Organiser / Worker |
+| Agent CLI | Organiser / Worker | top-right chrome | Terminal dropdown (SquareTerminal): streams agent activity when Dev agent / payout agent is On |
 | Task board | Organiser | `/organiser` | Live board (tasks, bounty, ENS, status); BoardStatusFilter keeps multi-column masonry pins per card (not a single lane); CardSkeleton while loading; merges optimistic new task |
 | Worker desk | Worker | `/worker` | Stat + CardGridSkeleton until `/api/workers/me` resolves; open market + Take over + claims preview + assignments |
 | Worker claims | Worker | `/worker/claims` | Table of agent/manual claims with Pending / Assigned / Declined pills |

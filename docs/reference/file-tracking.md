@@ -79,6 +79,10 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/ui/skeleton.tsx`](../../components/ui/skeleton.tsx) | Shared pulse: CardSkeleton, ProfileSkeleton, IdentityCardSkeleton, StatRowSkeleton |
 | [`components/ui/task-board-skeleton.tsx`](../../components/ui/task-board-skeleton.tsx) | Organiser board pulse skeleton (uses CardSkeleton) |
 | [`lib/live/use-live-notifications.ts`](../../lib/live/use-live-notifications.ts) | Client hook for `/api/notifications` |
+| [`lib/live/use-agent-status.ts`](../../lib/live/use-agent-status.ts) | Poll worker/organiser agent on + mode hints for CLI |
+| [`lib/agents/cli-lines.ts`](../../lib/agents/cli-lines.ts) | Build agent CLI stream lines from desk notifications |
+| [`lib/agents/cli-lines.selftest.ts`](../../lib/agents/cli-lines.selftest.ts) | Agent CLI line builder self-test |
+| [`components/layout/agent-cli-panel.tsx`](../../components/layout/agent-cli-panel.tsx) | Top-right agent CLI dropdown (terminal stream) |
 | [`docs/features/worker-human-pr-pipeline.md`](../features/worker-human-pr-pipeline.md) | Human PR # → auto merge SHA → organiser notify |
 | [`test/features/worker-human-pr-pipeline.spec.md`](../../test/features/worker-human-pr-pipeline.spec.md) | Spec: human PR pipeline |
 | [`app/api/tasks/route.ts`](../../app/api/tasks/route.ts) | GET/POST live tasks |
@@ -259,7 +263,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/worker/claims/page.tsx`](../../app/worker/claims/page.tsx) | Worker claims table (Pending / Assigned / Declined) |
 | [`app/worker/payouts/page.tsx`](../../app/worker/payouts/page.tsx) | Worker payments-received table (ENSv2 payee) |
 | [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar |
-| [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: worker secondary = truncated wallet (not payee ENS) |
+| [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Top-right: agent CLI + bell + avatar; worker secondary = truncated wallet |
 | [`lib/wallet/format-address.ts`](../../lib/wallet/format-address.ts) | `truncateAddress` for worker/organiser profile chrome |
 | [`lib/wallet/format-address.selftest.ts`](../../lib/wallet/format-address.selftest.ts) | Self-test for `truncateAddress` |
 | [`lib/bloxchain/mint-account.ts`](../../lib/bloxchain/mint-account.ts) | Mint Sepolia BasicAccount via official BasicFactory |
