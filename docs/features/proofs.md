@@ -38,7 +38,7 @@ Photo/link proofs stay organiser-review only (out of MVP AI checks).
 |---|---|
 | Mock types + fixtures (`MockGithubProofReceipt`, PR fixtures) | Present in `lib/mock/data.ts` |
 | Mock hard-fact + signature verify | Present in `lib/mock/verify-proof.ts` (+ `verify-proof.selftest.ts`) |
-| Worker submit UI | Dedicated **Submit** desk: sidebar → `/worker/submit` + `/worker/submit/[id]`. Two columns: **checklist** \| **multi-step sign proof receipt** (bound fields → PR+SHA → review & sign). Task detail is a **human** PR pipeline (enter PR # → auto merge SHA → save + organiser notify). No URL paste. Submissions table + toasts on the submit page |
+| Worker submit UI | Dedicated **Submit** desk: sidebar → `/worker/submit` + `/worker/submit/[id]`. Two columns: **checklist** \| **multi-step sign proof receipt** (bound fields → PR+SHA → review & sign). Task detail is a **human** PR pipeline (enter PR # → auto merge SHA → **auto-save + organiser notify** when the merge commit SHA exists; agent watch-prs does the same). No URL paste. Submissions table + toasts on the submit page |
 | Organiser create-task / proof review | Repo/issue + mock GitHub connect; review shows receipt JSON + live hard facts |
 | `lib/github` hard facts + PR/user REST | Wired — fixture by default; live when `GITHUB_TOKEN` set |
 | OAuth Connect + `/api/github/verify` + assign search API | Wired — OAuth when env set; mock Connect fallback; create-task search + submit verify call APIs |

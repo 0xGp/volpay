@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Chip } from "@/components/ui/chip";
@@ -145,6 +145,10 @@ function GithubHumanTaskView(props: {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const { toasts, notify } = useToasts();
+  /** Last merge SHA we already auto-saved / notified for (avoids duplicate POSTs). */
+  const autoSavedShaRef = useRef<string | null>(
+    task.agentMergeSha?.toLowerCase() ?? null,
+  );
 
   const issueUrl = githubIssueUrl(task.repo, task.issue);
   const pullUrl = githubPullUrl(task.repo, prNumber || task.agentPrNumber);
@@ -153,12 +157,15 @@ function GithubHumanTaskView(props: {
   useEffect(() => {
     setPhase(task.agentPhase ?? "awaiting_start");
     if (task.agentPrNumber) setPrNumber(String(task.agentPrNumber));
-    if (task.agentMergeSha) setMergeSha(task.agentMergeSha);
+    if (task.agentMergeSha) {
+      setMergeSha(task.agentMergeSha);
+      autoSavedShaRef.current = task.agentMergeSha.toLowerCase();
+    }
   }, [task.agentPhase, task.agentPrNumber, task.agentMergeSha]);
 
   /**
    * Agent watch: poll GitHub for PRs by the assigned worker login.
-   * Prefills PR # / merge SHA when detected; human paste remains fallback.
+   * When a merge commit SHA exists, the API saves it and notifies the organiser.
    */
   useEffect(() => {
     if (!task.workerEns || !task.githubLogin || !task.repo) return;
@@ -177,15 +184,23 @@ function GithubHumanTaskView(props: {
           detected?: { prNumber: number; merged: boolean; mergeCommitSha: string | null } | null;
         };
         if (cancelled) return;
+        const prevSha = (task.agentMergeSha ?? "").toLowerCase();
+        const nextSha = (data.task?.agentMergeSha ?? data.detected?.mergeCommitSha ?? "")
+          .toLowerCase();
         if (data.task) onTaskUpdated?.(data.task);
         if (data.detected?.prNumber) {
-          const firstSighting = !task.agentPrNumber;
           setPrNumber(String(data.detected.prNumber));
           if (data.detected.mergeCommitSha) {
             setMergeSha(data.detected.mergeCommitSha);
             setLookupState("ok");
           }
-          if (firstSighting) {
+          if (data.detected.merged && nextSha && nextSha !== prevSha) {
+            autoSavedShaRef.current = nextSha;
+            notify(
+              "success",
+              `PR #${data.detected.prNumber} saved · organiser notified`,
+            );
+          } else if (!task.agentPrNumber) {
             notify(
               "success",
               data.detected.merged
@@ -280,16 +295,22 @@ function GithubHumanTaskView(props: {
 
   /**
    * Saves PR + merge SHA live and notifies the organiser desk.
+   * Inputs: quiet skips error toasts (used by auto-save). Output: whether save succeeded.
    */
-  async function savePr() {
+  async function savePr(opts?: { quiet?: boolean }): Promise<boolean> {
+    const quiet = opts?.quiet === true;
     const n = Number(prNumber);
     if (!Number.isInteger(n) || n < 1) {
-      notify("error", "Enter a valid PR number.");
-      return;
+      if (!quiet) notify("error", "Enter a valid PR number.");
+      return false;
     }
     if (lookupState !== "ok" || !/^[0-9a-f]{40}$/i.test(mergeSha)) {
-      notify("error", lookupError ?? "Wait for a merged PR lookup first.");
-      return;
+      if (!quiet) notify("error", lookupError ?? "Wait for a merged PR lookup first.");
+      return false;
+    }
+    const sha = mergeSha.toLowerCase();
+    if (autoSavedShaRef.current === sha && task.agentMergeSha?.toLowerCase() === sha) {
+      return true;
     }
     setSaving(true);
     try {
@@ -304,9 +325,10 @@ function GithubHumanTaskView(props: {
         error?: string;
       };
       if (!res.ok) {
-        notify("error", data.error ?? "Failed to save PR");
-        return;
+        if (!quiet) notify("error", data.error ?? "Failed to save PR");
+        return false;
       }
+      autoSavedShaRef.current = sha;
       if (data.task) {
         onTaskUpdated?.(data.task);
         setPhase(data.task.agentPhase ?? "pr_ready");
@@ -316,10 +338,30 @@ function GithubHumanTaskView(props: {
       }
       if (data.pull) setPull(data.pull);
       notify("success", `PR #${n} saved · organiser notified`);
+      return true;
     } finally {
       setSaving(false);
     }
   }
+
+  /**
+   * When a merge commit SHA exists (lookup or agent watch fill-in), save and notify organiser.
+   */
+  useEffect(() => {
+    if (lookupState !== "ok") return;
+    if (!/^[0-9a-f]{40}$/i.test(mergeSha)) return;
+    const sha = mergeSha.toLowerCase();
+    if (autoSavedShaRef.current === sha) return;
+    if (task.agentMergeSha?.toLowerCase() === sha) {
+      autoSavedShaRef.current = sha;
+      return;
+    }
+    const n = Number(prNumber);
+    if (!Number.isInteger(n) || n < 1) return;
+    void savePr({ quiet: true });
+    // savePr closes over latest prNumber / mergeSha / lookupState
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional auto-save on SHA appearance
+  }, [lookupState, mergeSha, prNumber, task.agentMergeSha]);
 
   const showSubmitCta =
     phase === "pr_ready" || phase === "proof_submitted" || phase === "paid";
@@ -336,8 +378,9 @@ function GithubHumanTaskView(props: {
             Agent watches your PR — or enter PR #
           </h2>
           <p className="mt-1 text-[13px] text-ink-mute">
-            After assign, the worker agent polls GitHub for PRs by your login on this repo. When it
-            finds one, PR # and merge SHA fill in. You can still type a PR number as fallback.
+            After assign, the worker agent polls GitHub for PRs by your login. When a merge commit
+            SHA exists, it saves the PR and notifies the organiser. You can still type a PR # as
+            fallback — save runs automatically once the merge SHA is found.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
