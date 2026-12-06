@@ -18,7 +18,12 @@ import {
   connectWorkerGithub,
 } from "@/lib/mock/session-store";
 
-export type ConnectModalStep = "github" | "wallet" | "link" | "done";
+export type ConnectModalStep =
+  | "github"
+  | "wallet"
+  | "link"
+  | "agent"
+  | "done";
 
 interface ConnectIdentityContextValue {
   open: boolean;

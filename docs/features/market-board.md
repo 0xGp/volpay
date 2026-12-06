@@ -14,7 +14,8 @@ The organiser/public **task board is the market board**. Organisers list bountie
 | `/organiser/tasks/new` | List on market + up to 3 tags (assignee optional) |
 | `/organiser` | Market board + claim inbox (Assign / Decline) |
 | `/worker` | Take over (tag match) + open market + assignments |
-| `/worker/settings` | Skill tags (max 3) + agent notes |
+| `/worker/profile` | Profile tab: view/edit agent + **Start agent**; post-connect blurred modal sets tags |
+| `/worker/settings` | GitHub & wallet + appearance |
 | `/worker/tasks/[id]` | Agent PR watch poll + human PR # fallback |
 | `/board` | Read-only live market |
 
