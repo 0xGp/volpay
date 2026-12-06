@@ -13,3 +13,15 @@
 - Registration fee on Sepolia paid in MockUSDC (anyone can mint).
 - Docs: https://docs.ens.domains/ensv2/overview
 
+## Write a subname addr on Sepolia
+
+Parent `volpay.eth` must already resolve. Set `ENS_OWNER_PRIVATE_KEY` to the Sepolia key that owns that name (roles on its Permissioned Resolver). Never commit the key.
+
+```bash
+# Single name (product assign path also writes via organiser wallet)
+npx --yes tsx scripts/set-ens-subname-addr.ts 0xgp.volpay.eth
+npx --yes tsx scripts/set-ens-subname-addr.ts 0xgp.volpay.eth 0xYourWorkerAddress
+```
+
+Verify: `npx --yes tsx lib/ens/ens.selftest.ts` or resolve via `/organiser/ens` / `/api/ens/resolve?name=0xgp.volpay.eth`.
+

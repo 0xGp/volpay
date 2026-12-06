@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Volpay">
+  <!--
+    Block–node–block mark.
+    Brand colors: ink #0F172A · sky #0EA5E9
+    No background tile — nodes only.
+  -->
+  <!-- Connectors -->
+  <path d="M22 20 L32 32 L22 44" stroke="#0F172A" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M42 20 L32 32 L42 44" stroke="#0EA5E9" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- Block nodes -->
+  <rect x="10" y="10" width="16" height="16" rx="2" fill="#0F172A"/>
+  <rect x="38" y="10" width="16" height="16" rx="2" fill="#0EA5E9"/>
+  <rect x="24" y="24" width="16" height="16" rx="2" fill="#0F172A"/>
+  <rect x="10" y="38" width="16" height="16" rx="2" fill="#0EA5E9"/>
+  <rect x="38" y="38" width="16" height="16" rx="2" fill="#0F172A"/>
+</svg>

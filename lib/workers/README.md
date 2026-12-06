@@ -1,4 +1,12 @@
 # lib/workers
-Worker records: ENS name, resolved payout address, allowlisted flag.
 
-Planned (no code yet): `workers.ts` for functions and Drizzle queries. Doc comments on every function.
+Worker identity: exclusive **GitHub login ↔ org ENSv2** (`{login}.{ENS_PARENT_NAME}`).
+
+## Live
+
+| File | Role |
+|---|---|
+| [`workers.ts`](workers.ts) | upsert / connect / exclusive conflict |
+
+OAuth callback (`/api/github/callback`) marks the worker connected in DB.  
+`GET /api/workers/me` returns connected profile + their live GitHub tasks.

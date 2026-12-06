@@ -1,4 +1,13 @@
 # lib/proofs
-Receive proof submissions (signed check-in code, photo/link, PR link). Store payload hash to detect reuse.
 
-Planned (no code yet): `proofs.ts` for functions and Drizzle queries. Doc comments on every function.
+Receive proof submissions (signed check-in code, **signed GitHub proof receipt**). Store in Postgres.
+
+## Live
+
+| File | Role |
+|---|---|
+| [`proofs.ts`](proofs.ts) | submit/get/list proofs; marks task reviewing |
+
+API: `GET/POST /api/proofs` — POST runs `verifyGithubHardFacts` (live GitHub when `GITHUB_TOKEN` / `GITHUB_MODE=live`).
+
+Worker Submit desk posts here after signing the structured receipt.
