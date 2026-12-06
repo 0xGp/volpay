@@ -208,6 +208,8 @@ export default function WorkerTasksPage() {
   }, [githubConnected]);
 
   const tasks = liveTasks;
+  /** Session mock or live cookie — either means the desk can show market listings. */
+  const deskConnected = githubConnected || liveConnected;
   const claimedTaskIds = new Set(myClaims.map((c) => c.taskId));
   const openMarket = marketListings.filter((t) => !claimedTaskIds.has(t.id));
   const awaiting = tasks.filter((t) => t.agentPhase === "awaiting_start").length;
@@ -532,7 +534,7 @@ export default function WorkerTasksPage() {
           </MasonryPin>
         ) : null}
 
-        {!githubConnected ? (
+        {!deskConnected ? (
           <MasonryPin>
             <p className="surface px-4 py-5 text-[13px] text-ink-mute">
               Connect GitHub to claim market listings and receive assignments (bell, top-right).
