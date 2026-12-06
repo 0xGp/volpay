@@ -22,14 +22,14 @@ ENS is the payee lookup, not a label. A raw `0x` payee is blocked before a reque
 
 ## 2. Originality
 
-Bounty bots already pay after a merge. Volpay’s difference is who is allowed to ask, and what counts as proof.
+Bounty bots already pay after a merge. Volpay’s difference is who matches work, who is allowed to ask for pay, and what counts as proof.
 
-- The bounty is **assigned** to one worker ENS. It is not an open claim market.
-- Proof is a **signed structured receipt**, not a URL.
+- The **market board** lists bounties; worker agents claim; organiser (or organiser-agent vet) assigns one exclusive GitHub↔ENS payee ([ADR 010](../decisions/010-marketplace-matching.md)). Matching is not open pay-anyone.
+- After assign, the worker agent **polls GitHub** for the human’s PR (webhooks stretch). Proof is still a **signed structured receipt**, not a URL.
 - The checklist agent **reads** the proof. It does not write the pull request and does not pay.
 - The payout agent **requests**. The governed account can still revert.
 
-That split is the product: an agent can be wrong about a checklist and still cannot move the treasury.
+That split is the product: agents can match and verify, and still cannot move the treasury without ENS + allowlist.
 
 ## 3. Practicality
 

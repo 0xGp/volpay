@@ -1,5 +1,5 @@
 /**
- * Drizzle schema for live Volpay tasks, workers, proofs (hackathon MVP).
+ * Drizzle schema for live Volpay tasks, workers, proofs, market claims (hackathon MVP).
  */
 import {
   boolean,
@@ -11,7 +11,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-/** Worker identity: exclusive GitHub login ↔ org ENSv2 payee. */
+/** Worker identity: exclusive GitHub login ↔ org ENSv2 payee + agent profile. */
 export const workers = pgTable(
   "workers",
   {
@@ -23,6 +23,12 @@ export const workers = pgTable(
     githubConnectedAt: timestamp("github_connected_at", { withTimezone: true }),
     payoutAddress: text("payout_address"),
     allowlisted: boolean("allowlisted").notNull().default(false),
+    /** Agent skills for market matching (free text / comma tags). */
+    skills: text("skills"),
+    /** Portfolio or profile URL shown on claims. */
+    portfolioUrl: text("portfolio_url"),
+    /** Short agent description for organiser vet. */
+    agentDescription: text("agent_description"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -32,18 +38,24 @@ export const workers = pgTable(
   ],
 );
 
-/** Assigned bounty / check-in task (shared by organiser, worker, public board). */
+/**
+ * Market / bounty task. Listed tasks have null workerEns until assign.
+ * marketStatus: listed | claimed | assigned | in_progress | reviewing | paid | rejected
+ */
 export const tasks = pgTable("tasks", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
   checklist: jsonb("checklist").$type<string[]>().notNull().default([]),
   bountyUsd: integer("bounty_usd").notNull(),
   proofType: text("proof_type").notNull(),
-  workerEns: text("worker_ens").notNull(),
+  /** Null while listed on the market; set on assign. */
+  workerEns: text("worker_ens"),
   githubLogin: text("github_login"),
   repo: text("repo"),
   issue: text("issue"),
   status: text("status").notNull().default("open"),
+  /** Market lifecycle: listed → claimed → assigned → … */
+  marketStatus: text("market_status").notNull().default("listed"),
   agentPhase: text("agent_phase"),
   /** Merged PR number the worker recorded for live proof. */
   agentPrNumber: integer("agent_pr_number"),
@@ -53,6 +65,29 @@ export const tasks = pgTable("tasks", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Worker interest claims on a listed market task.
+ * Organiser accepts one → assign sets task.workerEns.
+ */
+export const taskClaims = pgTable(
+  "task_claims",
+  {
+    id: text("id").primaryKey(),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    workerGithubLogin: text("worker_github_login").notNull(),
+    workerEns: text("worker_ens").notNull(),
+    skillsSnapshot: text("skills_snapshot"),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("task_claims_task_login_uidx").on(t.taskId, t.workerGithubLogin),
+  ],
+);
 
 /** Submitted proof (one active receipt per task for MVP). */
 export const proofs = pgTable(
@@ -112,6 +147,7 @@ export const deskNotifications = pgTable("desk_notifications", {
 
 export type WorkerRow = typeof workers.$inferSelect;
 export type TaskRow = typeof tasks.$inferSelect;
+export type TaskClaimRow = typeof taskClaims.$inferSelect;
 export type ProofRow = typeof proofs.$inferSelect;
 export type PayoutRow = typeof payouts.$inferSelect;
 export type DeskNotificationRow = typeof deskNotifications.$inferSelect;

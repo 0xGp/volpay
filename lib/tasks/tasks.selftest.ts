@@ -41,6 +41,18 @@ void (async () => {
   check("createLiveTask returns id", task.id.startsWith("tsk_live_"));
   check("createLiveTask workerEns auto", task.workerEns === "tunde-dev.volpay.eth");
   check("createLiveTask status open", task.status === "open");
+  check("createLiveTask market assigned", task.marketStatus === "assigned");
+
+  const market = await createLiveTask({
+    title: "Selftest market-only listing",
+    checklist: ["Reproduce", "Patch"],
+    bountyUsd: 50,
+    proofType: "github_security_pr",
+    repo: "0xGp/volpay",
+    issue: "#13",
+  });
+  check("market listing no ens", !market.workerEns);
+  check("market listing status listed", market.marketStatus === "listed");
 
   const worker = await getWorkerByGithubLogin("tunde-dev");
   check("worker identity upserted", Boolean(worker));
@@ -57,7 +69,7 @@ void (async () => {
     proofType: "github_security_pr",
     receipt: {
       taskId: task.id,
-      workerEns: task.workerEns,
+      workerEns: task.workerEns!,
       repo: "0xGp/volpay",
       prNumber: 42,
       mergeCommitSha: "a1b2c3d4e5f6789012345678901234567890abcd",

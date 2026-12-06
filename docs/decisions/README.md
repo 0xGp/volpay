@@ -14,5 +14,6 @@ One file per decision: `NNN-short-title.md`. Format: Status, Context, Decision, 
 | [007](007-scope-lock.md) | Scope lock and supervisor gate | Proposed |
 | [008](008-github-security-bounty-proof.md) | GitHub security / bug-bounty proof in MVP (signed receipt, not URL) | Accepted (+ receipt amendment) |
 | [009](009-uniswap-treasury-fund.md) | Uniswap treasury fund rail — **superseded** (not a demo prize; ENS + ParticleCS only) | Superseded |
+| [010](010-marketplace-matching.md) | Market board: list → claim → assign; money rules still ENS + Bloxchain | Accepted |
 
-000, 001, 008 and 009 are **Accepted**. The others are still Proposed until the owner confirms.
+000, 001, 008, 009 (superseded), and 010 are **Accepted**. The others are still Proposed until the owner confirms.

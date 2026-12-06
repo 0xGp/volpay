@@ -194,6 +194,9 @@ export function buildSignedGithubReceipt(
   if (!task.repo || !task.issue) {
     throw new Error("Task missing repo/issue binding");
   }
+  if (!task.workerEns?.trim()) {
+    throw new Error("Task is not assigned — missing workerEns");
+  }
 
   const base = {
     taskId: task.id,

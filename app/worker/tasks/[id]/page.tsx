@@ -155,6 +155,67 @@ function GithubHumanTaskView(props: {
   }, [task.agentPhase, task.agentPrNumber, task.agentMergeSha]);
 
   /**
+   * Agent watch: poll GitHub for PRs by the assigned worker login.
+   * Prefills PR # / merge SHA when detected; human paste remains fallback.
+   */
+  useEffect(() => {
+    if (!task.workerEns || !task.githubLogin || !task.repo) return;
+    if (task.agentMergeSha && task.agentPrNumber) return;
+
+    let cancelled = false;
+    async function watch() {
+      try {
+        const res = await fetch(
+          `/api/tasks/${encodeURIComponent(task.id)}/watch-prs`,
+          { cache: "no-store" },
+        );
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          task?: MockTask;
+          detected?: { prNumber: number; merged: boolean; mergeCommitSha: string | null } | null;
+        };
+        if (cancelled) return;
+        if (data.task) onTaskUpdated?.(data.task);
+        if (data.detected?.prNumber) {
+          const firstSighting = !task.agentPrNumber;
+          setPrNumber(String(data.detected.prNumber));
+          if (data.detected.mergeCommitSha) {
+            setMergeSha(data.detected.mergeCommitSha);
+            setLookupState("ok");
+          }
+          if (firstSighting) {
+            notify(
+              "success",
+              data.detected.merged
+                ? `Agent watched merged PR #${data.detected.prNumber}`
+                : `Agent watched PR #${data.detected.prNumber}`,
+            );
+          }
+        }
+      } catch {
+        // next poll
+      }
+    }
+    void watch();
+    const id = window.setInterval(() => {
+      void watch();
+    }, 12_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [
+    task.id,
+    task.workerEns,
+    task.githubLogin,
+    task.repo,
+    task.agentMergeSha,
+    task.agentPrNumber,
+    onTaskUpdated,
+    notify,
+  ]);
+
+  /**
    * Looks up the PR on GitHub and fills merge SHA automatically.
    */
   useEffect(() => {
@@ -268,13 +329,13 @@ function GithubHumanTaskView(props: {
 
       <section data-enter className="surface space-y-4 p-5">
         <div>
-          <p className="label-caps">Human work</p>
+          <p className="label-caps">Agent watch + human fallback</p>
           <h2 className="mt-1 font-display text-title font-semibold text-ink dark:text-white">
-            Enter PR # → we fetch the merge commit
+            Agent watches your PR — or enter PR #
           </h2>
           <p className="mt-1 text-[13px] text-ink-mute">
-            Fix the assigned issue on GitHub, merge your PR, then type the PR number here. Volpay
-            looks up the merge commit SHA live — you do not paste it.
+            After assign, the worker agent polls GitHub for PRs by your login on this repo. When it
+            finds one, PR # and merge SHA fill in. You can still type a PR number as fallback.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

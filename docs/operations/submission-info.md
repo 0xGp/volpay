@@ -8,7 +8,7 @@ Judges score the five categories in [judging-stand.md](judging-stand.md). This f
 
 ## Project
 
-Volpay pays an assigned worker for a merged security fix or a signed event check-in. The worker is named with ENSv2. A payout agent may only **request** the bounty. A ParticleCS (Bloxchain) governed account pays the resolved address, or reverts when the payee is not allowed.
+Volpay is a contributor market board: organisers list bounties, worker agents claim with skills, and the organiser assigns an exclusive GitHub↔ENSv2 payee. After assign, the worker agent watches GitHub for the human’s PR. Pay still requires a signed structured receipt and a ParticleCS (Bloxchain) allowlist — the payout agent may only **request**; it never holds treasury keys.
 
 A pull-request URL is not proof. The worker signs a structured receipt: repo, pull-request number, merge commit, issue, worker ENS, task id.
 
@@ -18,6 +18,7 @@ Two runtime agents sit on the money path. A language model is only the checklist
 
 | Step | Who | What it does | What it must not do |
 |---|---|---|---|
+| 0. Match | Market board ([ADR 010](../decisions/010-marketplace-matching.md)) | List → claim → assign exclusive GitHub↔ENS; agent polls PRs after assign | Pay before assign; treat URL as proof |
 | 1. Hard facts | Code (`lib/github/hard-facts.ts`, `app/api/proofs/route.ts`) | Signature, merged PR, merge SHA, repo and issue binding, worker ENS, not already paid | Ask a model whether the PR merged |
 | 2. Proof-verifier | Checklist agent ([ROLE](../../agents/proof-verifier-agent/ROLE.md)) | PASS / FAIL / UNSURE plus a reason per checklist item | Override a failed hard fact, pay anyone, write the worker’s PR |
 | 3. Payout agent | Deterministic requester (`lib/payouts/decide.ts`) | After facts pass and the checklist is not FAIL, resolve the worker ENS and sign an AGENT_REQUESTER payout **request** | Hold Owner, Broadcaster, or Recovery; pay a raw address; call a DEX |

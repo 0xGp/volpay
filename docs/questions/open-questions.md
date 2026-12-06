@@ -14,13 +14,13 @@
 
 - **Digital GitHub proof receipt** (not URL paste): worker submits structured fields + EIP-712-style signature; hard facts then AI then Bloxchain. See [ADR 008](../decisions/008-github-security-bounty-proof.md) amendment, [features/proofs.md](../features/proofs.md), [SCOPE](../SCOPE.md) item 4b.
 - Core narrative: **GitHub org bounties + ENS**; `signed_check_in` remains a thin second path for demo criterion.
-- MVP = **assigned** worker ENS only (choice A).
+- MVP money path = **assigned** worker ENS before pay (choice A for settlement). Matching market list/claim/assign is **Accepted** ([ADR 010](../decisions/010-marketplace-matching.md)).
 
 ## Out-of-scope suggestions (parking lot)
 
-- Reputation records, per-worker agents, daily cap contract.
-- **Open claim / hire marketplace** (open apply, self-claim bounties, triage queue, severity scoring platforms, agent browses profiles and hires). Owner chose **A** — assigned worker ENS at task create (2026-03-04). **Parked — do not expand into SCOPE.**
-- Agents browsing GitHub issues/PRs and **bidding** on cards (same marketplace shape). ENS avatars on cards are MVP UI; bidding is not.
+- Reputation records, daily cap contract.
+- ~~**Open claim / hire marketplace**~~ → **Accepted matching slice** (list → claim → assign) 6 Dec 2026. Still **not** severity scoring / open pay-anyone / DEX. See [ADR 010](../decisions/010-marketplace-matching.md).
+- Agents browsing GitHub issues/PRs and **bidding** without a listed task. ENS avatars on cards are MVP UI; free-form bidding is not.
 - Per-organisation ENS trees (e.g. `amaka.acme.eth`) — MVP uses one parent `volpay.eth` subnames; multi-tenant org ENS is out of scope with multi-tenant organisers.
 - Hire notification email when a worker is selected.
 - Worker stake → verify → refund escrow mechanics (MVP money rules stay allowlist + governed account).
