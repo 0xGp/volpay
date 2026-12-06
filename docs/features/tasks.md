@@ -31,7 +31,7 @@ Under that row, cards pack in a Pinterest layout (`components/ui/masonry.tsx`).
 | View | Arrangement |
 |---|---|
 | Organiser | GitHub connect, **claim inbox**, validation intro, status lanes, security-PR review cards |
-| Worker | Profile, **Take over**, open market pins, wallet, assignment pins |
+| Worker | Profile, **Take over**, wallet, pending claims, assignment pins (no duplicate listed-bounties column) |
 | Public board | Guest note plus status lanes |
 
 ### Identity on cards
