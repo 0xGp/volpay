@@ -5,27 +5,32 @@
 
 ## What it does
 
-The organiser/public **task board is the market board**. Organisers list bounties without a required assignee. Workers (with an agent profile: skills, portfolio, description) claim interest. Organiser accepts a claim → exclusive GitHub↔ENSv2 assign. After assign, the worker agent polls GitHub for PRs by the worker login. Money rules unchanged: signed receipt → hard facts → AI checklist → Bloxchain.
+The organiser/public **task board is the market board**. Organisers list bounties with **1–3 catalog tags** (e.g. cybersecurity, software). Workers set matching skill tags, then **Take over** — the agent claims listings with tag overlap (**rules-based, no LLM**). Manual claim still works. Organiser accepts a claim → exclusive GitHub↔ENSv2 assign. After assign, the worker agent polls GitHub for PRs. Money rules unchanged: signed receipt → hard facts → AI checklist → Bloxchain.
 
 ## Surfaces
 
 | Surface | Behaviour |
 |---|---|
-| `/organiser/tasks/new` | List on market (assignee optional) |
+| `/organiser/tasks/new` | List on market + up to 3 tags (assignee optional) |
 | `/organiser` | Market board + claim inbox (Assign / Decline) |
-| `/worker` | Open market + claim interest + assignments |
-| `/worker/settings` | Agent profile fields |
+| `/worker` | Take over (tag match) + open market + assignments |
+| `/worker/settings` | Skill tags (max 3) + agent notes |
 | `/worker/tasks/[id]` | Agent PR watch poll + human PR # fallback |
 | `/board` | Read-only live market |
 
+## Tag catalog
+
+`cybersecurity` · `software` · `smart-contracts` · `frontend` · `devops` · `research` — max **3** per task or worker (`lib/market/tags.ts`).
+
 ## APIs
 
-- `POST /api/tasks` — list (no assignee) or direct assign
+- `POST /api/tasks` — list (tags required if open) or direct assign
 - `GET /api/tasks?market=listed`
 - `POST /api/tasks/[id]/claims`
+- `POST /api/workers/me/takeover` — agent claims tag matches
 - `GET /api/claims` · `POST /api/claims/[id]/accept` · `reject`
 - `GET /api/tasks/[id]/watch-prs`
-- `PATCH /api/workers/me` — agent profile
+- `PATCH /api/workers/me` — skill tags + profile
 
 ## Verification
 

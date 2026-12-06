@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { workers, type WorkerRow } from "@/db/schema";
 import { db } from "@/lib/db";
 import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
+import { normalizeMarketTags } from "@/lib/market/tags";
 
 export interface UpsertWorkerInput {
   githubLogin: string;
@@ -14,6 +15,7 @@ export interface UpsertWorkerInput {
   markConnected?: boolean;
   payoutAddress?: string | null;
   skills?: string | null;
+  skillTags?: string[] | null;
   portfolioUrl?: string | null;
   agentDescription?: string | null;
 }
@@ -56,6 +58,9 @@ export async function upsertWorkerIdentity(
           ? { payoutAddress: input.payoutAddress }
           : {}),
         ...(input.skills !== undefined ? { skills: input.skills } : {}),
+        ...(input.skillTags !== undefined
+          ? { skillTags: normalizeMarketTags(input.skillTags ?? []) }
+          : {}),
         ...(input.portfolioUrl !== undefined
           ? { portfolioUrl: input.portfolioUrl }
           : {}),
@@ -82,6 +87,7 @@ export async function upsertWorkerIdentity(
       payoutAddress: input.payoutAddress ?? null,
       allowlisted: false,
       skills: input.skills ?? null,
+      skillTags: normalizeMarketTags(input.skillTags ?? []),
       portfolioUrl: input.portfolioUrl ?? null,
       agentDescription: input.agentDescription ?? null,
       createdAt: now,
@@ -181,7 +187,7 @@ export async function listWorkers(): Promise<WorkerRow[]> {
 }
 
 /**
- * Updates agent profile fields for market claims (skills / portfolio / description).
+ * Updates agent profile fields for market claims (tags / portfolio / description).
  * Inputs: GitHub login + profile fields. Outputs: worker row.
  * Errors: throws if worker missing or DB failure.
  */
@@ -189,6 +195,7 @@ export async function updateWorkerAgentProfile(
   githubLogin: string,
   patch: {
     skills?: string | null;
+    skillTags?: string[] | null;
     portfolioUrl?: string | null;
     agentDescription?: string | null;
   },
@@ -199,6 +206,7 @@ export async function updateWorkerAgentProfile(
     return upsertWorkerIdentity({
       githubLogin: login,
       skills: patch.skills,
+      skillTags: patch.skillTags,
       portfolioUrl: patch.portfolioUrl,
       agentDescription: patch.agentDescription,
       markConnected: true,
@@ -210,6 +218,10 @@ export async function updateWorkerAgentProfile(
     displayName: existing.displayName ?? login,
     avatarUrl: existing.avatarUrl ?? undefined,
     skills: patch.skills !== undefined ? patch.skills : existing.skills,
+    skillTags:
+      patch.skillTags !== undefined
+        ? patch.skillTags
+        : existing.skillTags,
     portfolioUrl:
       patch.portfolioUrl !== undefined
         ? patch.portfolioUrl

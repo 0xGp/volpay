@@ -5,10 +5,12 @@ import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
+import { MarketTagPicker } from "@/components/ui/market-tag-picker";
 import { PageHeader } from "@/components/ui/page-header";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
+import type { MarketTagId } from "@/lib/market/tags";
 import { clearWalletSession } from "@/lib/wallet/connect-client";
 import { truncateAddress } from "@/lib/wallet/format-address";
 import type { LinkedIdentity } from "@/lib/workers/workers";
@@ -33,6 +35,7 @@ export default function WorkerSettingsPage() {
   const [github, setGithub] = useState<IdentityResponse["github"]>(null);
   const [identity, setIdentity] = useState<LinkedIdentity | null>(null);
   const [skills, setSkills] = useState("");
+  const [skillTags, setSkillTags] = useState<MarketTagId[]>([]);
   const [portfolioUrl, setPortfolioUrl] = useState("");
   const [agentDescription, setAgentDescription] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -52,11 +55,13 @@ export default function WorkerSettingsPage() {
         const me = (await meRes.json()) as {
           worker?: {
             skills?: string | null;
+            skillTags?: string[] | null;
             portfolioUrl?: string | null;
             agentDescription?: string | null;
           } | null;
         };
         setSkills(me.worker?.skills ?? "");
+        setSkillTags((me.worker?.skillTags ?? []) as MarketTagId[]);
         setPortfolioUrl(me.worker?.portfolioUrl ?? "");
         setAgentDescription(me.worker?.agentDescription ?? "");
       }
@@ -88,11 +93,16 @@ export default function WorkerSettingsPage() {
   async function saveAgentProfile() {
     setSavingProfile(true);
     try {
+      if (skillTags.length === 0) {
+        notify("error", "Pick 1–3 skill tags for rules matching");
+        return;
+      }
       const res = await fetch("/api/workers/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           skills: skills.trim() || null,
+          skillTags,
           portfolioUrl: portfolioUrl.trim() || null,
           agentDescription: agentDescription.trim() || null,
         }),
@@ -102,7 +112,7 @@ export default function WorkerSettingsPage() {
         notify("error", data.error ?? "Could not save agent profile");
         return;
       }
-      notify("success", "Agent profile saved — used on market claims");
+      notify("success", "Agent profile saved — Take over matches these tags");
     } catch {
       notify("error", "Could not save agent profile");
     } finally {
@@ -214,15 +224,26 @@ export default function WorkerSettingsPage() {
               Agent profile
             </h2>
             <p className="mt-1 text-[13px] text-ink-mute">
-              Skills and portfolio travel with your market claims so the organiser can vet you.
+              Pick up to 3 skill tags. After you say Take over, the agent claims listings with
+              overlapping tags (rules — no AI).
             </p>
           </div>
+          <div>
+            <span className="label-caps">Skill tags (max 3)</span>
+            <div className="mt-2">
+              <MarketTagPicker
+                value={skillTags}
+                onChange={setSkillTags}
+                disabled={!github}
+              />
+            </div>
+          </div>
           <label className="block space-y-1.5">
-            <span className="label-caps">Skills</span>
+            <span className="label-caps">Notes (optional)</span>
             <input
               value={skills}
               onChange={(e) => setSkills(e.target.value)}
-              placeholder="XSS, Solidity review, React…"
+              placeholder="Extra notes for the organiser…"
               className="input-field focus-ring"
               disabled={!github}
             />

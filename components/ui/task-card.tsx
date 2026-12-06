@@ -3,6 +3,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
 import { githubIssueUrl, githubRepoUrl } from "@/lib/github/urls";
+import { marketTagLabel } from "@/lib/market/tags";
 import {
   getEnsProfile,
   profileAvatarForEns,
@@ -76,6 +77,11 @@ export function TaskCard({
 
       <div className="mt-2 flex flex-wrap gap-2">
         {listed ? <Chip tone="info">Listed</Chip> : null}
+        {task.tags?.map((tag) => (
+          <Chip key={tag} tone="neutral">
+            {marketTagLabel(tag)}
+          </Chip>
+        ))}
         <Chip tone={task.proofType === "github_security_pr" ? "info" : "neutral"}>{proofLabel}</Chip>
         {profile?.personalEns && !compact ? (
           <Chip tone="neutral">personal {profile.personalEns}</Chip>

@@ -12,6 +12,7 @@ import type {
   ProofType,
   TaskStatus,
 } from "@/lib/mock/data";
+import { normalizeMarketTags } from "@/lib/market/tags";
 import { upsertWorkerIdentity } from "@/lib/workers/workers";
 
 export interface CreateLiveTaskInput {
@@ -25,6 +26,8 @@ export interface CreateLiveTaskInput {
   repo?: string;
   issue?: string;
   organiserEns?: string;
+  /** Up to 3 catalog tag ids for rules match. */
+  tags?: string[];
 }
 
 /**
@@ -41,6 +44,7 @@ export function taskRowToMock(row: TaskRow): MockTask {
     githubLogin: row.githubLogin ?? undefined,
     status: row.status as TaskStatus,
     marketStatus: (row.marketStatus as MarketStatus | null) ?? "listed",
+    tags: normalizeMarketTags(row.tags ?? []),
     createdAt: row.createdAt.toISOString(),
     repo: row.repo ?? undefined,
     issue: row.issue ?? undefined,
@@ -69,6 +73,7 @@ export async function createLiveTask(input: CreateLiveTaskInput): Promise<MockTa
   }
 
   const assigned = Boolean(workerEns);
+  const tags = normalizeMarketTags(input.tags ?? []);
   const id = `tsk_live_${Date.now().toString(36)}`;
   const now = new Date();
   const [row] = await db
@@ -83,6 +88,7 @@ export async function createLiveTask(input: CreateLiveTaskInput): Promise<MockTa
       githubLogin: githubLogin ?? null,
       repo: input.repo?.trim() || null,
       issue: input.issue?.trim() || null,
+      tags,
       status: "open",
       marketStatus: assigned ? "assigned" : "listed",
       agentPhase:
