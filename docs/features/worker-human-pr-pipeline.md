@@ -15,7 +15,7 @@ The worker desk records a **human** merged PR for an assigned bounty — not an 
    - Writes `agent_pr_number`, `agent_merge_sha`, `agent_phase = pr_ready`
    - Inserts an organiser `desk_notifications` row
 6. Worker dashboard (`/worker`) polls `/api/workers/me` and shows PR # + short SHA.
-7. Organiser bell polls `/api/notifications?audience=organiser`.
+7. Organiser bell polls `/api/notifications?audience=organiser`. Unread rows are highlighted. Read rows stay plain (no tint, icon fill, or unread dot).
 8. Worker opens `/worker/submit/[id]` to sign the structured receipt (ADR 008).
 
 ## Out of scope
