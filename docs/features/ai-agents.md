@@ -2,6 +2,8 @@
 
 Volpay’s demo story is **agents that verify and request pay** — not a DEX, not an open marketplace, and not an AI that writes the worker’s PR.
 
+Submission copy for judges: [submission info](../operations/submission-info.md) and [judging stand](../operations/judging-stand.md). The checklist is **not** a live model call yet. Failed hard facts force FAIL. When facts pass and the client sends no verdict, `POST /api/proofs` stores a scripted UNSURE. The payout agent in `lib/payouts/decide.ts` is deterministic code: it requests, it does not call a model, and it refuses a FAIL checklist.
+
 ## Agents in the money path
 
 | Agent | Runs when | Does | Must never |
