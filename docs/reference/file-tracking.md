@@ -103,7 +103,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/payouts/route.ts`](../../app/api/payouts/route.ts) | GET payout agent requests |
 | [`app/api/tasks/[id]/payout/route.ts`](../../app/api/tasks/[id]/payout/route.ts) | GET/POST payout request for a merged pull request |
 | [`app/api/workers/me/route.ts`](../../app/api/workers/me/route.ts) | Connected worker + their tasks |
-| [`deploy/README.md`](../../deploy/README.md) | Vercel deploy notes |
+| [`deploy/README.md`](../../deploy/README.md) | Vercel and VPS deploy notes |
+| [`.vercelignore`](../../.vercelignore) | Files left out of the Vercel upload |
 | [`docs/architecture.md`](../../docs/architecture.md) | System architecture: Next.js app, lib domains, chain |
 | [`docs/phases/README.md`](../../docs/phases/README.md) | Build phases after UI-first |
 | [`docs/phases/02-functionality-github-ens-assign.md`](../../docs/phases/02-functionality-github-ens-assign.md) | Phase 02: GitHub search → exclusive ENSv2 assign → notify |
@@ -272,8 +273,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/ui/avatar.tsx`](../../components/ui/avatar.tsx) | ENS/worker avatar with initials fallback |
 | [`app/organiser/proofs/[id]/page.tsx`](../../app/organiser/proofs/[id]/page.tsx) | Proof review: merge commit when the PR is merged; rejected only when the PR is closed or deleted |
 | [`app/organiser/tasks/new/page.tsx`](../../app/organiser/tasks/new/page.tsx) | Create task; Save loader → stash optimistic → `/organiser` |
-| [`app/organiser/settings/page.tsx`](../../app/organiser/settings/page.tsx) | Organiser settings: left-aligned 3-column board, pill links |
-| [`app/worker/settings/page.tsx`](../../app/worker/settings/page.tsx) | Worker settings: left-aligned 3-column board, USDC Send wallet, payments pill |
+| [`app/organiser/settings/page.tsx`](../../app/organiser/settings/page.tsx) | Organiser settings: identity and payout agents, light only |
+| [`app/worker/settings/page.tsx`](../../app/worker/settings/page.tsx) | Worker settings: GitHub and payout wallet, light only |
 | [`components/brand/usdc-mark.tsx`](../../components/brand/usdc-mark.tsx) | MockUSDC / USDC-style mark for wallet UI |
 | [`components/ui/wallet-send.tsx`](../../components/ui/wallet-send.tsx) | Wallet balance + Send funds (mock) |
 | [`components/ui/swap-modal.tsx`](../../components/ui/swap-modal.tsx) | Blurred Uniswap swap modal (ETH↔USDC GSAP) |
@@ -282,7 +283,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/worker/submit/[id]/page.tsx`](../../app/worker/submit/[id]/page.tsx) | Checklist + multi-step sign proof receipt (2-col) |
 | [`app/worker/claims/page.tsx`](../../app/worker/claims/page.tsx) | Worker claims table (Pending / Assigned / Declined) |
 | [`app/worker/payouts/page.tsx`](../../app/worker/payouts/page.tsx) | Worker payments-received table (ENSv2 payee) |
-| [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar |
+| [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar, no theme toggle |
 | [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Top-right: agent CLI + bell + avatar; worker secondary = truncated wallet |
 | [`lib/wallet/format-address.ts`](../../lib/wallet/format-address.ts) | `truncateAddress` for worker/organiser profile chrome |
 | [`lib/wallet/format-address.selftest.ts`](../../lib/wallet/format-address.selftest.ts) | Self-test for `truncateAddress` |
@@ -306,7 +307,10 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/motion/pressable.tsx`](../../components/motion/pressable.tsx) | GSAP press/hover control |
 | [`components/ui/task-card.tsx`](../../components/ui/task-card.tsx) | Shared organiser/worker task summary card |
 | [`components/ui/masonry.tsx`](../../components/ui/masonry.tsx) | Pinterest masonry: three columns of uneven pins on dashboards |
-| [`components/theme/theme-provider.tsx`](../../components/theme/theme-provider.tsx) | Light/dark theme |
+| [`components/theme/theme-provider.tsx`](../../components/theme/theme-provider.tsx) | Locks the document to light mode |
+| [`lib/theme/README.md`](../../lib/theme/README.md) | Light-mode lock notes |
+| [`lib/theme/lock-light.ts`](../../lib/theme/lock-light.ts) | Removes the dark class and saved theme |
+| [`lib/theme/lock-light.selftest.ts`](../../lib/theme/lock-light.selftest.ts) | Self-test for the light-mode lock |
 | [`package.json`](../../package.json) | Next.js 15, GSAP, Geist, Tailwind |
 | [`lib/proofs/README.md`](../../lib/proofs/README.md) | lib/proofs |
 | [`lib/README.md`](../../lib/README.md) | Domain logic folders |

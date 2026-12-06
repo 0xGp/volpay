@@ -16,7 +16,7 @@ The organiser/public **task board is the market board**. Organisers list bountie
 | `/worker` | Open market cards + Take over (tag match) + claims preview + assignments. When **Dev agent** is On, cards stay visible; tags and **Claim listing** are hidden (agent claims via Take over) |
 | `/worker/claims` | Claims table with **Pending** / **Assigned** / **Declined** pills (agent + manual claims) |
 | `/worker/profile` | Profile tab: view/edit agent, **Dev agent** On/Off, **Start agent**; post-connect blurred modal sets tags |
-| `/worker/settings` | GitHub & wallet + appearance (agent profile is on `/worker/profile` only) |
+| `/worker/settings` | GitHub and payout wallet (agent profile is on `/worker/profile` only). Light mode only |
 | `/worker/tasks/[id]` | Agent PR watch poll + human PR # fallback |
 | `/board` | Read-only live market + same status filter chips |
 
