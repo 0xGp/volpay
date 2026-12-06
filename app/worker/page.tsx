@@ -20,6 +20,7 @@ import {
   MOCK_WORKER_WALLET,
   type AgentWorkPhase,
   type MockTask,
+  type MockTaskClaim,
 } from "@/lib/mock/data";
 import { useMockSession } from "@/lib/mock/session-store";
 import { useLiveWalletBalance } from "@/lib/live/use-live-wallet-balance";
@@ -55,6 +56,9 @@ export default function WorkerTasksPage() {
     gh?.avatarUrl ||
     (githubLogin ? `https://github.com/${githubLogin}.png` : undefined);
   const [liveTasks, setLiveTasks] = useState<MockTask[]>([]);
+  const [marketTasks, setMarketTasks] = useState<MockTask[]>([]);
+  const [myClaims, setMyClaims] = useState<MockTaskClaim[]>([]);
+  const [claimBusy, setClaimBusy] = useState<string | null>(null);
   const [liveConnected, setLiveConnected] = useState(false);
   const [linkedWallet, setLinkedWallet] = useState<string | null>(null);
   const truncatedWallet = truncateAddress(linkedWallet);
@@ -78,15 +82,21 @@ export default function WorkerTasksPage() {
         const data = (await res.json()) as {
           connected?: boolean;
           tasks?: MockTask[];
+          market?: MockTask[];
+          claims?: MockTaskClaim[];
           worker?: { ensName?: string };
         };
         if (cancelled || !res.ok) return;
         setLiveConnected(Boolean(data.connected));
         setLiveTasks(data.tasks ?? []);
+        setMarketTasks(data.market ?? []);
+        setMyClaims(data.claims ?? []);
       } catch {
         if (!cancelled) {
           setLiveConnected(false);
           setLiveTasks([]);
+          setMarketTasks([]);
+          setMyClaims([]);
         }
       }
     }
@@ -149,19 +159,48 @@ export default function WorkerTasksPage() {
   ).length;
   const received = getPayoutsForWorker(MOCK_WORKER.ens).filter((p) => p.badge === "allowed")
     .length;
+  const claimedIds = new Set(myClaims.map((c) => c.taskId));
+  const openMarket = marketTasks.filter((t) => !claimedIds.has(t.id));
+
+  async function claimListing(taskId: string) {
+    if (!githubConnected) {
+      openConnect();
+      return;
+    }
+    setClaimBusy(taskId);
+    try {
+      const res = await fetch(`/api/tasks/${encodeURIComponent(taskId)}/claims`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json()) as { claim?: MockTaskClaim; error?: string };
+      if (!res.ok) {
+        notify("error", data.error ?? "Claim failed");
+        return;
+      }
+      if (data.claim) setMyClaims((prev) => [data.claim!, ...prev]);
+      setMarketTasks((prev) => prev.filter((t) => t.id !== taskId));
+      notify("success", "Claimed — waiting for organiser assign");
+    } catch {
+      notify("error", "Claim failed");
+    } finally {
+      setClaimBusy(null);
+    }
+  }
 
   return (
     <PageEnter className="space-y-6">
       <ToastViewport toasts={toasts} />
       <PageHeader
         eyebrow="Dev desk"
-        title="GitHub bounty flow"
+        title="Market + assignments"
         description={
           linkedWallet
-            ? `@${githubLogin}${githubName !== githubLogin ? ` · ${githubName}` : ""} — payout wallet saved · assignment notify → PR + proof.`
+            ? `@${githubLogin}${githubName !== githubLogin ? ` · ${githubName}` : ""} — browse market, claim, then PR watch → proof.`
             : githubConnected
-              ? `@${githubLogin} — next: link a Sepolia wallet once for payouts (stored for next time).`
-              : "Connect GitHub → link payout wallet once → assignment notify → PR + proof."
+              ? `@${githubLogin} — claim market listings, then link a Sepolia wallet for payouts.`
+              : "Connect GitHub → claim market listings → link wallet → PR + proof."
         }
         actions={
           githubConnected ? (
@@ -245,9 +284,8 @@ export default function WorkerTasksPage() {
                   : "—"}
             </p>
             <p className="text-[12px] text-ink-mute">
-              Assignments notify the bell. Payout wallet is stored after Connect — next visit you
-              skip wallet.
-              {liveConnected ? " · Live DB: GitHub connected." : ""}
+              Market claims + assignments notify the bell. Add agent skills in Settings.
+              {liveConnected ? " · Live DB connected." : ""}
             </p>
             {linkedWallet ? (
               <Chip tone="success" className="self-start">
@@ -326,11 +364,59 @@ export default function WorkerTasksPage() {
           </section>
         </MasonryPin>
 
+        {openMarket.length > 0 ? (
+          <MasonryPin>
+            <section className="surface space-y-3 p-4">
+              <p className="label-caps">Open market</p>
+              <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                Listed bounties
+              </h2>
+              <div className="space-y-3">
+                {openMarket.map((task) => (
+                  <div
+                    key={task.id}
+                    className="rounded-card border border-mist-line p-3 dark:border-white/10"
+                  >
+                    <p className="font-medium text-ink dark:text-white">{task.title}</p>
+                    <p className="mt-1 font-mono text-[11px] text-ink-faint">
+                      ${task.bountyUsd}
+                      {task.repo ? ` · ${task.repo}` : ""}
+                      {task.issue ? ` · ${task.issue}` : ""}
+                    </p>
+                    <Pressable
+                      type="button"
+                      className="btn-primary mt-2 px-3 py-1.5 text-[12px]"
+                      disabled={claimBusy === task.id}
+                      onClick={() => void claimListing(task.id)}
+                    >
+                      {claimBusy === task.id ? "Claiming…" : "Claim interest"}
+                    </Pressable>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </MasonryPin>
+        ) : null}
+
+        {myClaims.some((c) => c.status === "pending") ? (
+          <MasonryPin>
+            <section className="surface space-y-2 p-4">
+              <p className="label-caps">My claims</p>
+              {myClaims
+                .filter((c) => c.status === "pending")
+                .map((c) => (
+                  <p key={c.id} className="text-[13px] text-ink-mute">
+                    Pending on {c.taskId} → {c.workerEns}
+                  </p>
+                ))}
+            </section>
+          </MasonryPin>
+        ) : null}
+
         {!githubConnected ? (
           <MasonryPin>
             <p className="surface px-4 py-5 text-[13px] text-ink-mute">
-              Connect GitHub, then link a payout wallet once. Assignments notify the bell
-              (top-left).
+              Connect GitHub to claim market listings and receive assignments (bell, top-right).
             </p>
           </MasonryPin>
         ) : needsPayoutWallet ? (

@@ -24,6 +24,7 @@ import {
   profileLabelForEns,
   type MockProof,
   type MockTask,
+  type MockTaskClaim,
 } from "@/lib/mock/data";
 import { takeOptimisticTask } from "@/lib/live/optimistic-task";
 import { useLiveTasks } from "@/lib/live/use-live-tasks";
@@ -50,8 +51,13 @@ function ReviewPin({
   task: MockTask;
   proof?: MockProof | null;
 }) {
+  const listed = !task.workerEns;
   const profile = getEnsProfile(task.workerEns);
-  const githubLabel = profileLabelForEns(task.workerEns);
+  const githubLabel = listed
+    ? task.githubLogin
+      ? `@${task.githubLogin}`
+      : "Open market"
+    : profileLabelForEns(task.workerEns);
   const factsPass = proof?.hardFacts.every((f) => f.ok) ?? false;
   const ai = proof?.aiVerdict;
 
@@ -64,7 +70,11 @@ function ReviewPin({
         </div>
         <div className="mt-3 flex items-center gap-2">
           <Avatar
-            src={profile?.avatar}
+            src={
+              listed && task.githubLogin
+                ? `https://github.com/${task.githubLogin}.png`
+                : profile?.avatar
+            }
             name={githubLabel}
             size="sm"
             alt={`${githubLabel} avatar`}
@@ -73,7 +83,11 @@ function ReviewPin({
             <p className="truncate text-[12px] font-semibold text-ink dark:text-white">
               {githubLabel}
             </p>
-            <p className="truncate font-mono text-[11px] text-ink-faint">pay → {task.workerEns}</p>
+            <p className="truncate font-mono text-[11px] text-ink-faint">
+              {listed
+                ? `market · ${task.marketStatus ?? "listed"}`
+                : `pay → ${task.workerEns}`}
+            </p>
           </div>
           <span className="ml-auto text-[12px] font-semibold tabular-nums text-ink-mute">
             ${task.bountyUsd}
@@ -138,6 +152,8 @@ export default function OrganiserTaskBoardPage() {
   const [proofsByTask, setProofsByTask] = useState<Record<string, MockProof>>(
     {},
   );
+  const [claims, setClaims] = useState<MockTaskClaim[]>([]);
+  const [claimBusy, setClaimBusy] = useState<string | null>(null);
   const githubConnected = session.organiserGithubConnected;
   const gh = session.organiserGithub;
   const githubLogin = gh?.login ?? "org";
@@ -199,13 +215,67 @@ export default function OrganiserTaskBoardPage() {
     };
   }, [boardTasks.length]);
 
+  useEffect(() => {
+    let cancelled = false;
+    async function loadClaims() {
+      try {
+        const res = await fetch("/api/claims", { cache: "no-store" });
+        const data = (await res.json()) as { claims?: MockTaskClaim[] };
+        if (!cancelled && res.ok) setClaims(data.claims ?? []);
+      } catch {
+        if (!cancelled) setClaims([]);
+      }
+    }
+    void loadClaims();
+    const id = window.setInterval(() => {
+      void loadClaims();
+    }, 8000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [boardTasks.length]);
+
+  const listedCount = boardTasks.filter(
+    (t) => !t.workerEns || t.marketStatus === "listed" || t.marketStatus === "claimed",
+  ).length;
+
+  async function acceptClaim(claimId: string) {
+    setClaimBusy(claimId);
+    try {
+      const res = await fetch(`/api/claims/${encodeURIComponent(claimId)}/accept`, {
+        method: "POST",
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Accept failed");
+      setClaims((prev) => prev.filter((c) => c.id !== claimId));
+      await reloadTasks({ showLoading: false });
+    } catch {
+      // toast via silent — board reloads claims on next poll
+    } finally {
+      setClaimBusy(null);
+    }
+  }
+
+  async function rejectClaim(claimId: string) {
+    setClaimBusy(claimId);
+    try {
+      const res = await fetch(`/api/claims/${encodeURIComponent(claimId)}/reject`, {
+        method: "POST",
+      });
+      if (res.ok) setClaims((prev) => prev.filter((c) => c.id !== claimId));
+    } finally {
+      setClaimBusy(null);
+    }
+  }
+
   return (
     <PageEnter className="space-y-6">
       <ToastViewport toasts={toasts} />
       <PageHeader
         eyebrow="Organiser desk"
-        title="Org bounty board"
-        description={`Connect GitHub → assign ENSv2 workers → validate proof → governed payout. Board: ${tasksSource}${boardTasks.length ? ` · ${boardTasks.length} live` : ""}${optimisticTask && tasksLoading ? " · updating…" : ""}.`}
+        title="Market board"
+        description={`List bounties → vet claims → assign ENSv2 → validate proof → governed payout. Board: ${tasksSource}${boardTasks.length ? ` · ${boardTasks.length} live` : ""}${listedCount ? ` · ${listedCount} market` : ""}${optimisticTask && tasksLoading ? " · updating…" : ""}.`}
         actions={
           <div className="flex flex-wrap gap-2">
             <Pressable
@@ -217,7 +287,7 @@ export default function OrganiserTaskBoardPage() {
             </Pressable>
             <Link href="/organiser/tasks/new" className="btn-primary gap-2">
               <IconPlus className="h-4 w-4" />
-              Add task
+              List task
             </Link>
           </div>
         }
@@ -271,12 +341,12 @@ export default function OrganiserTaskBoardPage() {
                 <p className="mt-1 font-display text-title font-semibold text-ink dark:text-white">
                   {githubConnected
                     ? `${MOCK_CONNECTED_GITHUB.org} / ${MOCK_CONNECTED_GITHUB.repo}`
-                    : "Connect an org repo to post assigned bounties"}
+                    : "Connect an org repo to list market bounties"}
                 </p>
                 <p className="mt-1 text-[12px] text-ink-mute">
                   Signed in as @{githubLogin}
-                  {githubName !== githubLogin ? ` · ${githubName}` : ""} · assign worker ENSv2 on
-                  create
+                  {githubName !== githubLogin ? ` · ${githubName}` : ""} · list → claim → assign
+                  ENSv2
                 </p>
               </div>
             </div>
@@ -287,6 +357,65 @@ export default function OrganiserTaskBoardPage() {
                 Connect
               </Pressable>
             )}
+          </section>
+        </MasonryPin>
+
+        <MasonryPin>
+          <section className="surface p-4">
+            <p className="label-caps">Claim inbox</p>
+            <h2 className="mt-0.5 font-display text-title font-semibold text-ink dark:text-white">
+              Market claims
+            </h2>
+            <div className="mt-3">
+              <Chip tone={claims.length ? "info" : "neutral"}>
+                {claims.length} pending
+              </Chip>
+            </div>
+            <div className="mt-3 space-y-3">
+              {claims.length === 0 ? (
+                <p className="text-[12px] text-ink-mute">
+                  Workers claim listed bounties here. Accept assigns exclusive ENSv2.
+                </p>
+              ) : (
+                claims.map((claim) => (
+                  <div
+                    key={claim.id}
+                    className="rounded-card border border-mist-line p-3 dark:border-white/10"
+                  >
+                    <p className="text-[13px] font-semibold text-ink dark:text-white">
+                      @{claim.workerGithubLogin}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] text-ink-faint">
+                      pay → {claim.workerEns}
+                    </p>
+                    {claim.skillsSnapshot ? (
+                      <p className="mt-1 line-clamp-2 text-[12px] text-ink-mute">
+                        {claim.skillsSnapshot}
+                      </p>
+                    ) : null}
+                    <p className="mt-1 text-[11px] text-ink-faint">task {claim.taskId}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Pressable
+                        type="button"
+                        className="btn-primary px-3 py-1.5 text-[12px]"
+                        disabled={claimBusy === claim.id}
+                        onClick={() => void acceptClaim(claim.id)}
+                      >
+                        Assign
+                      </Pressable>
+                      <Pressable
+                        type="button"
+                        className="btn-ghost px-3 py-1.5 text-[12px]"
+                        disabled={claimBusy === claim.id}
+                        onClick={() => void rejectClaim(claim.id)}
+                      >
+                        Decline
+                      </Pressable>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </section>
         </MasonryPin>
 

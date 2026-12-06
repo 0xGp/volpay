@@ -132,3 +132,82 @@ export async function readPullLife(
     return null;
   }
 }
+
+/** Compact PR row returned by the worker-agent watch poll. */
+export interface WatchedPull {
+  prNumber: number;
+  title: string;
+  state: "open" | "closed";
+  merged: boolean;
+  mergeCommitSha: string | null;
+  htmlUrl: string;
+  authorLogin: string;
+  linkedIssues: string[];
+}
+
+interface GithubPullListItem {
+  number: number;
+  title: string;
+  state: "open" | "closed";
+  merged_at: string | null;
+  merge_commit_sha: string | null;
+  html_url: string;
+  body: string | null;
+  user: { login: string } | null;
+}
+
+/**
+ * Polls GitHub for PRs by a worker login on a repo (agent watch).
+ * Prefer open PRs by author; include recently closed/merged by same author.
+ * Inputs: repo `owner/name`, author login, optional issue `#N` filter.
+ * Outputs: matching WatchedPull rows (newest first). Errors: GithubApiError.
+ */
+export async function watchPullsByAuthor(opts: {
+  repo: string;
+  authorLogin: string;
+  issue?: string;
+}): Promise<WatchedPull[]> {
+  const { owner, name } = parseRepoFullName(opts.repo);
+  const author = opts.authorLogin.trim().replace(/^@/, "").toLowerCase();
+  if (!author) return [];
+
+  const open = await githubGetJson<GithubPullListItem[]>(
+    `/repos/${owner}/${name}/pulls`,
+    { state: "open", per_page: "30", sort: "updated", direction: "desc" },
+  );
+  const closed = await githubGetJson<GithubPullListItem[]>(
+    `/repos/${owner}/${name}/pulls`,
+    { state: "closed", per_page: "20", sort: "updated", direction: "desc" },
+  );
+
+  const issueNeedle = opts.issue?.replace(/^#/, "").trim();
+  const seen = new Set<number>();
+  const out: WatchedPull[] = [];
+
+  for (const pr of [...open, ...closed]) {
+    const login = pr.user?.login?.toLowerCase() ?? "";
+    if (login !== author) continue;
+    if (seen.has(pr.number)) continue;
+    seen.add(pr.number);
+
+    const linkedIssues = extractLinkedIssuesFromBody(pr.body);
+    if (issueNeedle) {
+      const hit = linkedIssues.some((i) => i.replace(/^#/, "") === issueNeedle);
+      // Prefer issue-linked PRs but still keep author matches if none link yet
+      if (!hit && linkedIssues.length > 0) continue;
+    }
+
+    out.push({
+      prNumber: pr.number,
+      title: pr.title,
+      state: pr.state === "closed" ? "closed" : "open",
+      merged: Boolean(pr.merged_at),
+      mergeCommitSha: pr.merge_commit_sha,
+      htmlUrl: pr.html_url,
+      authorLogin: pr.user?.login ?? "",
+      linkedIssues,
+    });
+  }
+
+  return out;
+}

@@ -1,14 +1,20 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
+import { listClaimsForWorker } from "@/lib/claims/claims";
 import { getGithubConnectSession } from "@/lib/github/session";
 import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
-import { listLiveGithubTasksForWorker } from "@/lib/tasks/tasks";
-import { getWorkerByGithubLogin } from "@/lib/workers/workers";
+import {
+  listLiveGithubTasksForWorker,
+  listLiveMarketListings,
+} from "@/lib/tasks/tasks";
+import {
+  getWorkerByGithubLogin,
+  updateWorkerAgentProfile,
+} from "@/lib/workers/workers";
 
 /**
- * GET /api/workers/me — connected worker identity + their live GitHub tasks.
+ * GET /api/workers/me — connected worker identity, assigned tasks, market, claims.
  * Does not upsert identity rows — OAuth callback / Connect link create those.
- * Inputs: GitHub cookie. Output: connected + worker + tasks. Errors: 503/500 JSON.
  */
 export async function GET() {
   if (!isDatabaseConfigured()) {
@@ -22,16 +28,22 @@ export async function GET() {
         connected: false,
         worker: null,
         tasks: [],
+        market: [],
+        claims: [],
       });
     }
 
     const worker = await getWorkerByGithubLogin(session.login);
     const ens =
       worker?.ensName || payeeEnsFromGithubLogin(session.login);
-    const tasks = await listLiveGithubTasksForWorker({
-      workerEns: ens,
-      githubLogin: session.login,
-    });
+    const [tasks, market, claims] = await Promise.all([
+      listLiveGithubTasksForWorker({
+        workerEns: ens,
+        githubLogin: session.login,
+      }),
+      listLiveMarketListings(),
+      listClaimsForWorker(session.login),
+    ]);
 
     return NextResponse.json({
       source: "live",
@@ -45,6 +57,9 @@ export async function GET() {
             payoutAddress: worker.payoutAddress,
             githubConnectedAt: worker.githubConnectedAt?.toISOString() ?? null,
             allowlisted: worker.allowlisted,
+            skills: worker.skills,
+            portfolioUrl: worker.portfolioUrl,
+            agentDescription: worker.agentDescription,
           }
         : {
             ensName: ens,
@@ -54,8 +69,13 @@ export async function GET() {
             payoutAddress: null,
             githubConnectedAt: null,
             allowlisted: false,
+            skills: null,
+            portfolioUrl: null,
+            agentDescription: null,
           },
       tasks,
+      market,
+      claims,
     });
   } catch (err) {
     console.error(
@@ -63,5 +83,55 @@ export async function GET() {
       err instanceof Error ? err.message : "unknown",
     );
     return NextResponse.json({ error: "Failed to load worker" }, { status: 500 });
+  }
+}
+
+/**
+ * PATCH /api/workers/me — update agent profile (skills / portfolio / description).
+ */
+export async function PATCH(request: Request) {
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: "DATABASE_URL not configured" }, { status: 503 });
+  }
+  try {
+    const session = await getGithubConnectSession();
+    if (!session || session.role !== "worker") {
+      return NextResponse.json(
+        { error: "Connect GitHub as a worker first" },
+        { status: 401 },
+      );
+    }
+    const body = (await request.json()) as {
+      skills?: string | null;
+      portfolioUrl?: string | null;
+      agentDescription?: string | null;
+    };
+    const row = await updateWorkerAgentProfile(session.login, {
+      skills: body.skills,
+      portfolioUrl: body.portfolioUrl,
+      agentDescription: body.agentDescription,
+    });
+    return NextResponse.json({
+      source: "live",
+      worker: {
+        ensName: row.ensName,
+        githubLogin: row.githubLogin,
+        displayName: row.displayName,
+        avatarUrl: row.avatarUrl,
+        payoutAddress: row.payoutAddress,
+        skills: row.skills,
+        portfolioUrl: row.portfolioUrl,
+        agentDescription: row.agentDescription,
+      },
+    });
+  } catch (err) {
+    console.error(
+      "[api/workers/me] patch failed",
+      err instanceof Error ? err.message : "unknown",
+    );
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to update profile" },
+      { status: 500 },
+    );
   }
 }

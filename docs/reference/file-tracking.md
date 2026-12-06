@@ -43,11 +43,20 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`db/migrations/README.md`](../../db/migrations/README.md) | db/migrations |
 | [`db/README.md`](../../db/README.md) | PostgreSQL / Drizzle schema and migrations |
 | [`db/schema.md`](../../db/schema.md) | Database schema (draft, PostgreSQL) |
-| [`db/schema.ts`](../../db/schema.ts) | Drizzle tables: workers, tasks, proofs, payouts, desk_notifications |
+| [`db/schema.ts`](../../db/schema.ts) | Drizzle tables: workers, tasks, task_claims, proofs, payouts, desk_notifications |
 | [`drizzle.config.ts`](../../drizzle.config.ts) | Drizzle Kit config |
 | [`lib/db.ts`](../../lib/db.ts) | Postgres + Drizzle client |
-| [`lib/tasks/tasks.ts`](../../lib/tasks/tasks.ts) | Live create/list/get/update tasks |
-| [`lib/tasks/tasks.selftest.ts`](../../lib/tasks/tasks.selftest.ts) | Live DB self-test (10 checks) |
+| [`lib/tasks/tasks.ts`](../../lib/tasks/tasks.ts) | Live market list/create/assign/get/update tasks |
+| [`lib/tasks/tasks.selftest.ts`](../../lib/tasks/tasks.selftest.ts) | Live DB self-test (incl. market listing) |
+| [`lib/claims/claims.ts`](../../lib/claims/claims.ts) | Market claims create/list/accept/reject |
+| [`lib/claims/claims.selftest.ts`](../../lib/claims/claims.selftest.ts) | Market list → claim → assign self-test |
+| [`docs/decisions/010-marketplace-matching.md`](../decisions/010-marketplace-matching.md) | ADR 010: market matching; money rules KEEP |
+| [`docs/features/market-board.md`](../features/market-board.md) | Market board feature doc |
+| [`app/api/claims/route.ts`](../../app/api/claims/route.ts) | GET pending market claims |
+| [`app/api/claims/[id]/accept/route.ts`](../../app/api/claims/[id]/accept/route.ts) | POST accept claim → assign |
+| [`app/api/claims/[id]/reject/route.ts`](../../app/api/claims/[id]/reject/route.ts) | POST reject claim |
+| [`app/api/tasks/[id]/claims/route.ts`](../../app/api/tasks/[id]/claims/route.ts) | GET/POST claims on a task |
+| [`app/api/tasks/[id]/watch-prs/route.ts`](../../app/api/tasks/[id]/watch-prs/route.ts) | GET agent PR watch poll |
 | [`lib/proofs/proofs.ts`](../../lib/proofs/proofs.ts) | Live proof submit/get |
 | [`lib/workers/workers.ts`](../../lib/workers/workers.ts) | Live GitHub↔ENS worker identity |
 | [`lib/notifications/notifications.ts`](../../lib/notifications/notifications.ts) | Live desk notifications create/list |

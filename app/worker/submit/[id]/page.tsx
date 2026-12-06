@@ -291,7 +291,7 @@ function GithubSubmitLayout(props: { task: MockTask }) {
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <ReadOnlyField label="Task ID" value={task.id} />
-                <ReadOnlyField label="Worker ENS" value={task.workerEns} />
+                <ReadOnlyField label="Worker ENS" value={task.workerEns ?? "—"} />
                 <ReadOnlyField label="Repo" value={task.repo ?? ""} />
                 <ReadOnlyField label="Issue" value={task.issue ?? ""} />
               </div>
