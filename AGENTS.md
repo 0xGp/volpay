@@ -31,7 +31,7 @@ Read this before any work. Then read [docs/SCOPE.md](docs/SCOPE.md).
 - Proof: three layers: hard fact checks, AI checklist verdict, on-chain money rules ([ADR 004](docs/decisions/004-ai-verification-layers.md)). MVP proof types: signed check-in **and** GitHub security PR via **signed structured receipt** (not URL paste) ([ADR 008](docs/decisions/008-github-security-bounty-proof.md)). **Accepted.**
 - Relay holds the Broadcaster key only ([ADR 005](docs/decisions/005-relay-broadcaster.md)).
 - Stack: **one Next.js (App Router) full-stack app**, API route handlers and server actions, PostgreSQL with **Drizzle**, deploy on **Vercel** ([ADR 001](docs/decisions/001-stack.md)). **Accepted.**
-- Target prizes: **ENS** + **ParticleCS** (Bloxchain). Uniswap fund rail **dropped** from demo ([ADR 009](docs/decisions/009-uniswap-treasury-fund.md) superseded). Theme = **AI agents**: proof-verifier + payout agent.
+- Target prizes: **ENS** + **ParticleCS** (Bloxchain). Uniswap fund rail **dropped** from demo ([ADR 009](docs/decisions/009-uniswap-treasury-fund.md) superseded). Theme = **AI agents**: market match (rules tags) + proof-verifier + payout agent ([ADR 010](docs/decisions/010-marketplace-matching.md)).
 
 ## Working agreement
 
@@ -47,7 +47,7 @@ Read this before any work. Then read [docs/SCOPE.md](docs/SCOPE.md).
 
 ## Learned Workspace Facts
 
-- MVP proof types: `signed_check_in` (thin volunteer path) and `github_security_pr` (core: org bounties + ENS); proof = **signed structured receipt** (repo, prNumber, mergeCommitSha, issue, workerEns, taskId) — URL alone is not proof. Assigned worker ENS only (not open marketplace). ADR 008 Accepted + receipt amendment.
-- Partner prizes: ENS + ParticleCS only; Uniswap not required for ship. AI agents: proof-verifier (checklist) + payout agent (request only); never bypass Bloxchain allowlist.
-- UI-first: `/organiser`, `/worker`, `/board`; logo-only block-node mark; top-right bell+avatar with solid high-z popovers; Lucide role switch in sidebar; soft GSAP motion; GitHub profile + ENSv2 payee. Brand: `docs/brand/brand-identity.md`.
-- Phase 02 (functionality): GitHub user search on assign → exclusive org ENSv2 map → notify on Connect GitHub — `docs/phases/02-functionality-github-ens-assign.md` (still assigned, not marketplace).
+- MVP proof types: `signed_check_in` (thin volunteer path) and `github_security_pr` (core: org bounties + ENS); proof = **signed structured receipt** — URL alone is not proof. ADR 008 Accepted. Market: list → typed tags (max 3) → Take over / claim → assign ENS before pay ([ADR 010](docs/decisions/010-marketplace-matching.md)); not open pay-anyone.
+- Partner prizes: ENS + ParticleCS only; Uniswap not required for ship. Agents: rules tag match + proof-verifier (checklist) + payout agent (request only); never bypass Bloxchain allowlist.
+- UI: `/organiser` market + claim inbox, `/worker` Take over + tags, `/board`; logo-only block-node mark; top-right bell+avatar; Lucide role switch; soft GSAP; GitHub profile + ENSv2 payee. Brand: `docs/brand/brand-identity.md`.
+- Phase 02 assign map still used **at assign time** — `docs/phases/02-functionality-github-ens-assign.md`. Market matching: `docs/features/market-board.md`.
