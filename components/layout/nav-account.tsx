@@ -11,12 +11,14 @@ import {
   GitBranch,
   LogOut,
   ShieldCheck,
+  SquareTerminal,
   UserPlus,
   UserRound,
   Wallet,
 } from "lucide-react";
 import gsap from "gsap";
 import { Avatar } from "@/components/ui/avatar";
+import { AgentCliPanel } from "@/components/layout/agent-cli-panel";
 import { useConnectIdentityOptional } from "@/components/identity/connect-identity-context";
 import {
   getEnsProfile,
@@ -28,6 +30,7 @@ import {
   markAllSessionNotificationsRead,
   useMockSession,
 } from "@/lib/mock/session-store";
+import { useAgentStatus } from "@/lib/live/use-agent-status";
 import { useLiveNotifications } from "@/lib/live/use-live-notifications";
 import { useLiveWalletBalance } from "@/lib/live/use-live-wallet-balance";
 import { clearWalletSession, readWalletSession } from "@/lib/wallet/connect-client";
@@ -47,7 +50,7 @@ function formatBalanceDisplay(value: string, maxFrac = 4): string {
   });
 }
 
-type Panel = "none" | "wallet" | "notifications";
+type Panel = "none" | "wallet" | "notifications" | "agentCli";
 
 const panelShell =
   "w-[min(100vw-2rem,380px)] overflow-hidden rounded-modal bg-white-100 text-ink shadow-[0_22px_48px_-16px_rgba(15,23,42,0.42)] dark:bg-white-100 dark:text-ink";
@@ -101,8 +104,8 @@ function KindIcon({ kind }: { kind: NotificationKind }) {
 }
 
 /**
- * Top-right navbar: notification bell + avatar icon.
- * Opening either dialog blurs the page and pops the panel out.
+ * Top-right navbar: agent CLI + notification bell + avatar icon.
+ * Opening a dialog blurs the page and pops the panel out.
  * Moving onto the blur, or clicking it, closes the dialog and restores a clear page.
  */
 export function NavAccount({
@@ -124,6 +127,7 @@ export function NavAccount({
   const openedAt = useRef(0);
   const walletId = useId();
   const bellId = useId();
+  const agentCliId = useId();
 
   const session = useMockSession();
   const connectIdentity = useConnectIdentityOptional();
@@ -134,6 +138,11 @@ export function NavAccount({
     source: liveNoteSource,
     reload: reloadNotes,
   } = useLiveNotifications(liveAudience, 5000);
+  const {
+    agentOn,
+    modeHints,
+    loading: agentStatusLoading,
+  } = useAgentStatus(liveAudience, 5000);
 
   const sessionNotes: MockNotification[] =
     role === "Worker"
@@ -410,9 +419,23 @@ export function NavAccount({
     );
   }
 
+  const showAgentCli = role === "Worker" || role === "Organiser";
+  const agentSettingsHref =
+    role === "Worker" ? "/worker/profile" : "/organiser/settings";
+
   if (!isConnected && connectIdentity) {
     return (
       <div ref={rootRef} className="relative z-[100] flex items-center gap-2">
+        {showAgentCli ? (
+          <button
+            type="button"
+            aria-label="Agent CLI"
+            disabled
+            className="relative grid h-10 w-10 place-items-center rounded-card border border-mist-line bg-white text-ink-faint opacity-60 dark:border-white/10 dark:bg-[#111827]"
+          >
+            <SquareTerminal className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        ) : null}
         <button
           type="button"
           aria-label="Notifications"
@@ -450,6 +473,32 @@ export function NavAccount({
           if (panel !== "none") closeSoon();
         }}
       >
+        {showAgentCli ? (
+          <button
+            type="button"
+            aria-expanded={panel === "agentCli"}
+            aria-controls={agentCliId}
+            aria-label={
+              agentOn
+                ? "Agent CLI — agent on"
+                : agentStatusLoading
+                  ? "Agent CLI"
+                  : "Agent CLI — agent off"
+            }
+            onClick={() =>
+              setPanel((p) => (p === "agentCli" ? "none" : "agentCli"))
+            }
+            className={`relative grid h-10 w-10 place-items-center rounded-card border border-mist-line bg-white text-ink-mute transition duration-200 hover:bg-mist-inset hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky/40 dark:border-white/10 dark:bg-[#111827] dark:hover:bg-white/5 dark:hover:text-white ${
+              panel === "agentCli" ? openRing : ""
+            }`}
+          >
+            <SquareTerminal className="h-4 w-4" strokeWidth={1.75} />
+            {agentOn ? (
+              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0f172a]" />
+            ) : null}
+          </button>
+        ) : null}
+
         <button
           type="button"
           aria-expanded={panel === "notifications"}
@@ -688,6 +737,19 @@ export function NavAccount({
                 </div>
               ) : null}
             </div>
+          </div>
+        ) : null}
+
+        {panel === "agentCli" && showAgentCli && liveAudience ? (
+          <div ref={panelRef} className="absolute right-0 top-full z-[200] pt-2">
+            <AgentCliPanel
+              role={liveAudience}
+              agentOn={agentOn}
+              modeHints={modeHints}
+              notifications={notes}
+              panelId={agentCliId}
+              settingsHref={agentSettingsHref}
+            />
           </div>
         ) : null}
 

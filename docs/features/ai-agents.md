@@ -12,6 +12,8 @@ Submission copy for judges: [submission info](../operations/submission-info.md) 
 | **Proof-verifier** | After hard facts on a submitted proof | AI checklist → pass / fail / unsure + reasons | Move money; skip hard facts |
 | **Payout agent** | Auto-pay rules pass, or organiser **Pay bounty** | Resolve worker ENS; sign AGENT_REQUESTER payout **request** | Hold Owner/Broadcaster; pay unlisted; call Uniswap |
 
+**Agent CLI (top-right):** when the worker Dev agent or organiser payout agent is **On**, a small terminal dropdown shows a live stream of what the agent is doing (claims, PR watch / merge SHA save, proof, payout) for that desk. Built from desk notifications (`lib/agents/cli-lines.ts`).
+
 Relay (Broadcaster) submits the signed request. **Bloxchain** allowlist is the final on-chain gate. **ENS** is how the payee address is chosen.
 
 ## What is *not* an agent in MVP
