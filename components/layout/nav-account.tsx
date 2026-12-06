@@ -574,7 +574,7 @@ export function NavAccount({
                       </button>
                     ) : (
                       <Link
-                        href="/worker/settings"
+                        href="/worker/profile"
                         className="flex items-center justify-center rounded-card bg-black-100 px-3 py-2.5 text-center text-[13px] font-semibold text-white-100 transition hover:bg-ink"
                         onClick={() => setPanel("none")}
                       >
