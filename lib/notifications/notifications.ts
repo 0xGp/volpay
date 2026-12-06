@@ -1,7 +1,7 @@
 /**
  * Live desk notifications (organiser / worker) in Postgres.
  */
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { deskNotifications, type DeskNotificationRow } from "@/db/schema";
 import { db } from "@/lib/db";
 import type { MockNotification, NotificationKind } from "@/lib/mock/data";
@@ -47,6 +47,22 @@ export async function createDeskNotification(input: {
     .returning();
   if (!row) throw new Error("Failed to insert notification");
   return notificationRowToMock(row);
+}
+
+/**
+ * Marks every unread desk notification read for one audience.
+ * Inputs: organiser or worker. Output: how many rows changed.
+ * Errors: thrown by the database client.
+ */
+export async function markAllDeskNotificationsRead(
+  audience: "organiser" | "worker",
+): Promise<number> {
+  const rows = await db
+    .update(deskNotifications)
+    .set({ read: true })
+    .where(and(eq(deskNotifications.audience, audience), eq(deskNotifications.read, false)))
+    .returning({ id: deskNotifications.id });
+  return rows.length;
 }
 
 /**

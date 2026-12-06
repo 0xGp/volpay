@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Bell,
   Bot,
+  CheckCheck,
   Coins,
   GitBranch,
   LogOut,
@@ -22,7 +23,11 @@ import {
   type MockNotification,
   type NotificationKind,
 } from "@/lib/mock/data";
-import { disconnectGithub, useMockSession } from "@/lib/mock/session-store";
+import {
+  disconnectGithub,
+  markAllSessionNotificationsRead,
+  useMockSession,
+} from "@/lib/mock/session-store";
 import { useLiveNotifications } from "@/lib/live/use-live-notifications";
 import { useLiveWalletBalance } from "@/lib/live/use-live-wallet-balance";
 import { clearWalletSession, readWalletSession } from "@/lib/wallet/connect-client";
@@ -112,6 +117,7 @@ export function NavAccount({
   const [walletNote, setWalletNote] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [sessionWallet, setSessionWallet] = useState<string | null>(null);
+  const [readIds, setReadIds] = useState<string[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
@@ -123,8 +129,11 @@ export function NavAccount({
   const connectIdentity = useConnectIdentityOptional();
   const liveAudience =
     role === "Worker" ? "worker" : role === "Organiser" ? "organiser" : null;
-  const { notifications: liveNotes, source: liveNoteSource } =
-    useLiveNotifications(liveAudience, 5000);
+  const {
+    notifications: liveNotes,
+    source: liveNoteSource,
+    reload: reloadNotes,
+  } = useLiveNotifications(liveAudience, 5000);
 
   const sessionNotes: MockNotification[] =
     role === "Worker"
@@ -147,7 +156,36 @@ export function NavAccount({
         })()
       : sessionNotes;
 
-  const unread = notes.filter((n) => !n.read).length;
+  const visibleNotes = notes.map((note) =>
+    readIds.includes(note.id) ? { ...note, read: true } : note,
+  );
+  const unread = visibleNotes.filter((n) => !n.read).length;
+
+  /**
+   * Marks every visible notification read and clears the blue highlight.
+   * Inputs: none. Output: none. Errors: a failed live save still clears the highlight locally.
+   */
+  async function markAllRead() {
+    if (unread === 0) return;
+    setReadIds((prev) => {
+      const next = new Set(prev);
+      for (const note of notes) next.add(note.id);
+      return [...next];
+    });
+    if (role === "Worker" || role === "Organiser") {
+      markAllSessionNotificationsRead(role);
+    }
+    if (!liveAudience) return;
+    try {
+      await fetch(
+        `/api/notifications?audience=${encodeURIComponent(liveAudience)}`,
+        { method: "POST" },
+      );
+      await reloadNotes();
+    } catch {
+      // The local mark already cleared the highlight.
+    }
+  }
 
   useEffect(() => {
     setSessionWallet(readWalletSession()?.address ?? null);
@@ -660,13 +698,26 @@ export function NavAccount({
                 <p className="font-display text-title font-semibold text-ink">
                   Notifications
                 </p>
-                {unread > 0 ? (
-                  <span className="rounded-full bg-sky px-2 py-0.5 text-[11px] font-semibold text-white">
-                    {unread} new
-                  </span>
-                ) : (
-                  <span className="text-[12px] text-ink-mute">All caught up</span>
-                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Mark all as read"
+                    disabled={unread === 0}
+                    onClick={() => {
+                      void markAllRead();
+                    }}
+                    className="grid h-8 w-8 place-items-center rounded-card text-sky-deep transition hover:bg-mist-inset disabled:text-ink-faint disabled:hover:bg-transparent"
+                  >
+                    <CheckCheck className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                  {unread > 0 ? (
+                    <span className="rounded-full bg-sky px-2 py-0.5 text-[11px] font-semibold text-white">
+                      {unread} new
+                    </span>
+                  ) : (
+                    <span className="text-[12px] text-ink-mute">All caught up</span>
+                  )}
+                </div>
               </div>
               <ul className="max-h-80 overflow-y-auto bg-white-100 [scrollbar-color:rgba(15,23,42,0.28)_transparent] [scrollbar-width:thin]">
                 {notes.length === 0 ? (
@@ -675,7 +726,7 @@ export function NavAccount({
                     <p className="text-[13px] text-ink-mute">No notifications yet.</p>
                   </li>
                 ) : (
-                  notes.map((note) => {
+                  visibleNotes.map((note) => {
                     const href =
                       role === "Worker"
                         ? note.taskId

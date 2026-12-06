@@ -72,7 +72,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/tasks/[id]/watch-prs/route.ts`](../../app/api/tasks/[id]/watch-prs/route.ts) | GET agent PR watch poll |
 | [`lib/proofs/proofs.ts`](../../lib/proofs/proofs.ts) | Live proof submit/get |
 | [`lib/workers/workers.ts`](../../lib/workers/workers.ts) | Live GitHub↔ENS worker identity |
-| [`lib/notifications/notifications.ts`](../../lib/notifications/notifications.ts) | Live desk notifications create/list |
+| [`lib/notifications/notifications.ts`](../../lib/notifications/notifications.ts) | Live desk notifications create/list/mark-all-read |
 | [`lib/notifications/notifications.selftest.ts`](../../lib/notifications/notifications.selftest.ts) | Desk notifications self-test |
 | [`lib/live/use-live-tasks.ts`](../../lib/live/use-live-tasks.ts) | Client hook for `/api/tasks` |
 | [`lib/live/optimistic-task.ts`](../../lib/live/optimistic-task.ts) | sessionStorage bridge: create-task → board optimistic pin |
@@ -84,7 +84,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/tasks/route.ts`](../../app/api/tasks/route.ts) | GET/POST live tasks |
 | [`app/api/tasks/[id]/route.ts`](../../app/api/tasks/[id]/route.ts) | GET/PATCH one task + proof |
 | [`app/api/tasks/[id]/pr/route.ts`](../../app/api/tasks/[id]/pr/route.ts) | POST record merged PR + notify organiser |
-| [`app/api/notifications/route.ts`](../../app/api/notifications/route.ts) | GET live desk notifications |
+| [`app/api/notifications/route.ts`](../../app/api/notifications/route.ts) | GET live desk notifications; POST marks all read |
 | [`app/api/proofs/route.ts`](../../app/api/proofs/route.ts) | GET/POST proofs (live GH hard facts) |
 | [`app/api/payouts/route.ts`](../../app/api/payouts/route.ts) | GET payout agent requests |
 | [`app/api/tasks/[id]/payout/route.ts`](../../app/api/tasks/[id]/payout/route.ts) | GET/POST payout request for a merged pull request |
