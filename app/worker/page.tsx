@@ -17,6 +17,7 @@ import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard, IconPayout, IconTasks } from "@/components/ui/icons";
 import { WalletSend } from "@/components/ui/wallet-send";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
+import { ClaimStatusPill } from "@/components/ui/status-badge";
 import { UsdcMark } from "@/components/brand/usdc-mark";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
 import { marketTagLabel } from "@/lib/market/tags";
@@ -35,6 +36,10 @@ import {
   SEPOLIA_CHAIN_ID,
 } from "@/lib/wallet/connect-client";
 import { truncateAddress } from "@/lib/wallet/format-address";
+
+type DeskClaim = MockTaskClaim & {
+  title?: string;
+};
 
 const phaseLabel: Record<AgentWorkPhase, string> = {
   awaiting_start: "Enter PR #",
@@ -62,7 +67,7 @@ export default function WorkerTasksPage() {
     (githubLogin ? `https://github.com/${githubLogin}.png` : undefined);
   const [liveTasks, setLiveTasks] = useState<MockTask[]>([]);
   const [marketListings, setMarketListings] = useState<MockTask[]>([]);
-  const [myClaims, setMyClaims] = useState<MockTaskClaim[]>([]);
+  const [myClaims, setMyClaims] = useState<DeskClaim[]>([]);
   const [claimBusyId, setClaimBusyId] = useState<string | null>(null);
   const [takeoverBusy, setTakeoverBusy] = useState(false);
   const [skillTags, setSkillTags] = useState<string[]>([]);
@@ -111,7 +116,7 @@ export default function WorkerTasksPage() {
           connected?: boolean;
           tasks?: MockTask[];
           market?: MockTask[];
-          claims?: MockTaskClaim[];
+          claims?: DeskClaim[];
           worker?: { ensName?: string; skillTags?: string[]; agentOn?: boolean };
           capacity?: {
             remaining: number;
@@ -247,7 +252,7 @@ export default function WorkerTasksPage() {
         setMyClaims((prev) => [data.claim!, ...prev]);
         setMarketListings((prev) => prev.filter((t) => t.id !== taskId));
       }
-      notify("success", "Claimed — waiting for organiser assign");
+      notify("success", "Claimed — Pending on Claims until organiser assigns");
       await refreshCapacity();
     } catch {
       notify("error", "Claim failed");
@@ -314,7 +319,7 @@ export default function WorkerTasksPage() {
         "success",
         n === 0
           ? "Agent found no tag matches"
-          : `Agent claimed ${n} matching listing${n === 1 ? "" : "s"}`,
+          : `Agent claimed ${n} listing${n === 1 ? "" : "s"} — Pending on Claims`,
       );
     } catch {
       notify("error", "Take over failed");
@@ -522,17 +527,32 @@ export default function WorkerTasksPage() {
           </section>
         </MasonryPin>
 
-        {myClaims.some((c) => c.status === "pending") ? (
+        {myClaims.length > 0 ? (
           <MasonryPin>
-            <section className="surface space-y-2 p-4">
-              <p className="label-caps">My claims</p>
-              {myClaims
-                .filter((c) => c.status === "pending")
-                .map((c) => (
-                  <p key={c.id} className="text-[13px] text-ink-mute">
-                    Pending on {c.taskId} → {c.workerEns}
-                  </p>
-                ))}
+            <section className="surface space-y-3 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="label-caps">My claims</p>
+                <Link
+                  href="/worker/claims"
+                  className="text-[12px] font-semibold text-ink underline-offset-2 hover:underline dark:text-white"
+                >
+                  Open claims table
+                </Link>
+              </div>
+              {myClaims.slice(0, 4).map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between gap-2 text-[13px] text-ink-mute"
+                >
+                  <span className="truncate font-mono">{c.title ?? c.taskId}</span>
+                  <ClaimStatusPill status={c.status} />
+                </div>
+              ))}
+              {myClaims.some((c) => c.status === "pending") ? (
+                <p className="text-[12px] text-ink-faint">
+                  Pending claims wait for organiser assign.
+                </p>
+              ) : null}
             </section>
           </MasonryPin>
         ) : null}

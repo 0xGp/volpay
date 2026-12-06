@@ -49,7 +49,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/tasks/tasks.ts`](../../lib/tasks/tasks.ts) | Live market list/create/assign/get/update tasks |
 | [`lib/tasks/tasks.selftest.ts`](../../lib/tasks/tasks.selftest.ts) | Live DB self-test (incl. market listing) |
 | [`lib/claims/README.md`](../../lib/claims/README.md) | lib/claims |
-| [`lib/claims/claims.ts`](../../lib/claims/claims.ts) | Market claims create/list/accept/reject + agent takeover |
+| [`lib/claims/claims.ts`](../../lib/claims/claims.ts) | Market claims create/list/accept/reject + agent takeover + worker claims join |
 | [`lib/claims/capacity.ts`](../../lib/claims/capacity.ts) | Agent max 2/day + max 2 unresolved |
 | [`lib/claims/capacity.selftest.ts`](../../lib/claims/capacity.selftest.ts) | Capacity rule unit self-test |
 | [`lib/claims/claims.selftest.ts`](../../lib/claims/claims.selftest.ts) | Market list → claim → assign self-test |
@@ -256,6 +256,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker human PR pipeline (PR # → auto SHA → save); links to Submit |
 | [`app/worker/submit/page.tsx`](../../app/worker/submit/page.tsx) | Worker Submit hub (sidebar) |
 | [`app/worker/submit/[id]/page.tsx`](../../app/worker/submit/[id]/page.tsx) | Checklist + multi-step sign proof receipt (2-col) |
+| [`app/worker/claims/page.tsx`](../../app/worker/claims/page.tsx) | Worker claims table (Pending / Assigned / Declined) |
 | [`app/worker/payouts/page.tsx`](../../app/worker/payouts/page.tsx) | Worker payments-received table (ENSv2 payee) |
 | [`components/layout/app-shell.tsx`](../../components/layout/app-shell.tsx) | Dashboard shell: logo-only brand, Lucide nav, switch icon in sidebar |
 | [`components/layout/nav-account.tsx`](../../components/layout/nav-account.tsx) | Avatar + notifications: worker secondary = truncated wallet (not payee ENS) |
@@ -274,7 +275,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/brand/SKILL.md`](../brand/SKILL.md) | brand-identity skill (source for logo brief) |
 | [`components/ui/chip.tsx`](../../components/ui/chip.tsx) | Shared flat chip + bordered data-row primitives |
 | [`components/ui/data-table.tsx`](../../components/ui/data-table.tsx) | Clean bordered table shell + Th/Td/Tr |
-| [`components/ui/status-badge.tsx`](../../components/ui/status-badge.tsx) | Status / payout / verdict / kind pills, plus submission status pills |
+| [`components/ui/status-badge.tsx`](../../components/ui/status-badge.tsx) | Status / payout / verdict / claim / kind pills, plus submission status pills |
 | [`components/ui/toast.tsx`](../../components/ui/toast.tsx) | Top-left slide-in success and error toasts |
 | [`.cursor/rules/ship-through-dev.mdc`](../../.cursor/rules/ship-through-dev.mdc) | Always-on rule: docs, work branch, merge to `dev` before `main` |
 | [`components/motion/page-enter.tsx`](../../components/motion/page-enter.tsx) | GSAP page enter |
