@@ -8,23 +8,28 @@ export type AgentStatus = {
   agentOn: boolean;
   modeHints: string[];
   loading: boolean;
+  busy: boolean;
 };
 
 /**
- * Polls whether the desk agent is on (worker Dev agent / organiser payout agent).
- * Inputs: role + poll interval. Output: on flag, mode hints, reload.
+ * Polls whether the desk agent is on (worker Dev agent / organiser payout+guard).
+ * Inputs: role + poll interval. Output: on flag, mode hints, reload, setAgentOn.
  */
 export function useAgentStatus(
   role: AgentStatusRole | null,
   pollMs = 5000,
-): AgentStatus & { reload: () => Promise<void> } {
-  const [agentOn, setAgentOn] = useState(false);
+): AgentStatus & {
+  reload: () => Promise<void>;
+  setAgentOn: (next: boolean) => Promise<{ ok: boolean; error?: string }>;
+} {
+  const [agentOn, setAgentOnState] = useState(false);
   const [modeHints, setModeHints] = useState<string[]>([]);
   const [loading, setLoading] = useState(Boolean(role));
+  const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async () => {
     if (!role) {
-      setAgentOn(false);
+      setAgentOnState(false);
       setModeHints([]);
       setLoading(false);
       return;
@@ -37,13 +42,15 @@ export function useAgentStatus(
           worker?: { agentOn?: boolean; skillTags?: string[] } | null;
         };
         const on = Boolean(res.ok && data.connected && data.worker?.agentOn);
-        setAgentOn(on);
+        setAgentOnState(on);
         const tags = data.worker?.skillTags ?? [];
         setModeHints(
           on
             ? [
                 "dev agent",
-                tags.length > 0 ? `${tags.length} tag${tags.length === 1 ? "" : "s"}` : "no tags",
+                tags.length > 0
+                  ? `${tags.length} tag${tags.length === 1 ? "" : "s"}`
+                  : "no tags",
               ]
             : [],
         );
@@ -56,20 +63,65 @@ export function useAgentStatus(
         particleGuardOn?: boolean;
         relayReady?: boolean;
       };
-      const on = Boolean(res.ok && data.payoutAgentOn);
-      setAgentOn(on);
+      /** Organiser agent CLI is on when payout agent or Particle Guard is enabled. */
+      const on = Boolean(res.ok && (data.payoutAgentOn || data.particleGuardOn));
+      setAgentOnState(on);
       const hints: string[] = [];
       if (data.payoutAgentOn) hints.push("payout");
       if (data.particleGuardOn) hints.push("particle guard");
       if (data.relayReady) hints.push("relay ready");
-      setModeHints(on ? hints : []);
+      setModeHints(on ? (hints.length > 0 ? hints : ["desk agents"]) : []);
     } catch {
-      setAgentOn(false);
+      setAgentOnState(false);
       setModeHints([]);
     } finally {
       setLoading(false);
     }
   }, [role]);
+
+  /**
+   * Turns the desk agent on or off (same control surface as Profile / Settings).
+   * Worker: Dev agent. Organiser: payout agent + Particle Guard together.
+   */
+  const setAgentOn = useCallback(
+    async (next: boolean): Promise<{ ok: boolean; error?: string }> => {
+      if (!role) return { ok: false, error: "No desk role" };
+      setBusy(true);
+      try {
+        if (role === "worker") {
+          const res = await fetch("/api/workers/me", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ agentOn: next }),
+          });
+          const data = (await res.json()) as { error?: string };
+          if (!res.ok) return { ok: false, error: data.error ?? "Could not update agent" };
+          setAgentOnState(next);
+          await reload();
+          return { ok: true };
+        }
+
+        const res = await fetch("/api/organiser/agent-modes", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            payoutAgentOn: next,
+            particleGuardOn: next,
+          }),
+        });
+        const data = (await res.json()) as { error?: string };
+        if (!res.ok) return { ok: false, error: data.error ?? "Could not update agent modes" };
+        setAgentOnState(next);
+        await reload();
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Could not update agent" };
+      } finally {
+        setBusy(false);
+      }
+    },
+    [role, reload],
+  );
 
   useEffect(() => {
     void reload();
@@ -83,5 +135,5 @@ export function useAgentStatus(
     return () => window.clearInterval(id);
   }, [role, pollMs, reload]);
 
-  return { agentOn, modeHints, loading, reload };
+  return { agentOn, modeHints, loading, busy, reload, setAgentOn };
 }

@@ -32,12 +32,22 @@ const note = (partial: Partial<MockNotification> & Pick<MockNotification, "id" |
 });
 
 check(
-  "assignment notes are not CLI activity",
-  !isAgentCliNotification(note({ id: "1", kind: "assignment", title: "Assigned" })),
+  "assignment notes are not worker CLI activity",
+  !isAgentCliNotification(
+    note({ id: "1", kind: "assignment", title: "Assigned" }),
+    "worker",
+  ),
+);
+check(
+  "assignment notes are organiser CLI activity",
+  isAgentCliNotification(
+    note({ id: "1b", kind: "assignment", title: "Claim accepted" }),
+    "organiser",
+  ),
 );
 check(
   "agent notes are CLI activity",
-  isAgentCliNotification(note({ id: "2", kind: "agent", title: "Claimed" })),
+  isAgentCliNotification(note({ id: "2", kind: "agent", title: "Claimed" }), "worker"),
 );
 check("clock formats", formatCliClock("2026-12-06T11:05:00.000Z").includes(":"));
 

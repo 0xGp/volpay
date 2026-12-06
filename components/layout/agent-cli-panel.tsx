@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { buildAgentCliLines, type AgentCliLine } from "@/lib/agents/cli-lines";
 import type { MockNotification } from "@/lib/mock/data";
@@ -25,8 +25,7 @@ function CliRow({ line }: { line: AgentCliLine }) {
 
 /**
  * Small terminal dropdown: live stream of what the agent is doing.
- * Inputs: role, agent on, mode hints, notifications, optional settings href.
- * Output: CLI panel UI. Errors: none.
+ * Organiser and worker both get On/Off here (same control as Profile / Settings).
  */
 export function AgentCliPanel(props: {
   role: "organiser" | "worker";
@@ -35,9 +34,21 @@ export function AgentCliPanel(props: {
   notifications: MockNotification[];
   panelId: string;
   settingsHref: string;
+  busy?: boolean;
+  onToggleAgent?: (next: boolean) => Promise<{ ok: boolean; error?: string }>;
 }) {
-  const { role, agentOn, modeHints, notifications, panelId, settingsHref } = props;
+  const {
+    role,
+    agentOn,
+    modeHints,
+    notifications,
+    panelId,
+    settingsHref,
+    busy = false,
+    onToggleAgent,
+  } = props;
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const [toggleError, setToggleError] = useState<string | null>(null);
 
   const lines = buildAgentCliLines({
     role,
@@ -52,6 +63,16 @@ export function AgentCliPanel(props: {
     if (!el) return;
     el.scrollTop = el.scrollHeight;
   }, [lines]);
+
+  /**
+   * Flips desk agent on/off from the CLI header (organiser + worker).
+   */
+  async function handleToggle() {
+    if (!onToggleAgent || busy) return;
+    setToggleError(null);
+    const result = await onToggleAgent(!agentOn);
+    if (!result.ok) setToggleError(result.error ?? "Toggle failed");
+  }
 
   return (
     <div
@@ -69,11 +90,17 @@ export function AgentCliPanel(props: {
             {role === "worker" ? "worker desk" : "organiser desk"}
           </p>
         </div>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+        <button
+          type="button"
+          role="switch"
+          aria-checked={agentOn}
+          aria-label={agentOn ? "Turn agent off" : "Turn agent on"}
+          disabled={busy || !onToggleAgent}
+          onClick={() => void handleToggle()}
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold transition disabled:opacity-60 ${
             agentOn
-              ? "bg-emerald-500/15 text-emerald-300"
-              : "bg-white/5 text-slate-400"
+              ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+              : "bg-white/5 text-slate-400 hover:bg-white/10"
           }`}
         >
           <span
@@ -81,8 +108,8 @@ export function AgentCliPanel(props: {
               agentOn ? "animate-pulse bg-emerald-400" : "bg-slate-500"
             }`}
           />
-          {agentOn ? "on" : "off"}
-        </span>
+          {busy ? "…" : agentOn ? "on" : "off"}
+        </button>
       </div>
 
       <div
@@ -92,11 +119,18 @@ export function AgentCliPanel(props: {
         {lines.map((line) => (
           <CliRow key={line.id} line={line} />
         ))}
+        {toggleError ? (
+          <p className="font-mono text-[11px] text-rose-300">! {toggleError}</p>
+        ) : null}
       </div>
 
       <div className="flex items-center justify-between gap-2 border-t border-white/10 px-3 py-2">
         <p className="font-mono text-[10px] text-slate-500">
-          {agentOn ? "live stream · desk notifications" : "agent idle"}
+          {agentOn
+            ? role === "organiser"
+              ? "live · claims · proof · payout"
+              : "live stream · desk notifications"
+            : "agent idle — flip On to stream"}
         </p>
         <Link
           href={settingsHref}

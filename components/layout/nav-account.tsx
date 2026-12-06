@@ -142,6 +142,8 @@ export function NavAccount({
     agentOn,
     modeHints,
     loading: agentStatusLoading,
+    busy: agentBusy,
+    setAgentOn,
   } = useAgentStatus(liveAudience, 5000);
 
   const sessionNotes: MockNotification[] =
@@ -749,6 +751,8 @@ export function NavAccount({
               notifications={notes}
               panelId={agentCliId}
               settingsHref={agentSettingsHref}
+              busy={agentBusy}
+              onToggleAgent={setAgentOn}
             />
           </div>
         ) : null}
