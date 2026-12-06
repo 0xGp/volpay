@@ -17,7 +17,7 @@ Mock UI routes (Next.js App Router). Data: `lib/mock/data.ts`.
 | Payouts | Organiser | `/organiser/payouts` | Allowed / blocked / waiting |
 | ENS lookup | Organiser | `/organiser/ens` | Resolve name → address + agent records |
 | Audit log | Organiser | `/organiser/audit` | Decisions timeline |
-| Settings | Organiser | `/organiser/settings` | Left-aligned three-column board: theme, identity, GitHub. Payments table is a pill link |
+| Settings | Organiser | `/organiser/settings` | Identity and live payout agents. Light mode only; no theme toggle |
 | My tasks | Worker | `/worker` | Assigned tasks; PR-ready pins link to Submit |
 | Human PR pipeline | Worker | `/worker/tasks/[id]` | Open issue → enter PR # → auto-fetch merge SHA → when SHA exists, agent saves + notifies organiser → Submit |
 | Submit hub | Worker | `/worker/submit` | Sidebar **Submit**; lists ready / still-in-pipeline bounties |

@@ -10,16 +10,12 @@ import {
   FilePenLine,
   Handshake,
   LayoutGrid,
-  Moon,
   Plus,
   Search,
   Settings,
-  Sun,
   Users,
   Wallet,
 } from "lucide-react";
-import { useTheme } from "@/components/theme/theme-provider";
-import { Pressable } from "@/components/motion/pressable";
 import { GithubSessionHydrate } from "@/components/layout/github-session-hydrate";
 import { NavAccount } from "@/components/layout/nav-account";
 import { LogoMark } from "@/components/brand/logo-mark";
@@ -85,7 +81,6 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useTheme();
   const settingsHref =
     role === "Organiser"
       ? "/organiser/settings"
@@ -191,20 +186,6 @@ export function AppShell({
                 </Link>
               ) : null}
 
-              <Pressable
-                type="button"
-                onClick={toggleTheme}
-                aria-label="Toggle color theme"
-                className="nav-row flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left transition hover:bg-mist-inset dark:hover:bg-white/5"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-[17px] w-[17px]" strokeWidth={1.75} />
-                ) : (
-                  <Moon className="h-[17px] w-[17px]" strokeWidth={1.75} />
-                )}
-                {theme === "dark" ? "Light mode" : "Dark mode"}
-              </Pressable>
-
               <p className="mt-2 truncate px-3 font-mono text-[10px] text-ink-faint">{ens}</p>
             </div>
           </div>
@@ -226,18 +207,6 @@ export function AppShell({
                   <SwitchIcon className="h-4 w-4" strokeWidth={1.75} />
                   <span className="text-[11px] font-semibold">{roleSwitch.label}</span>
                 </Link>
-                <Pressable
-                  type="button"
-                  onClick={toggleTheme}
-                  className="btn-ghost px-2.5"
-                  aria-label="Toggle color theme"
-                >
-                  {theme === "dark" ? (
-                    <Sun className="h-4 w-4" strokeWidth={1.75} />
-                  ) : (
-                    <Moon className="h-4 w-4" strokeWidth={1.75} />
-                  )}
-                </Pressable>
               </div>
             </div>
             <NavAccount ens={ens} role={role} />

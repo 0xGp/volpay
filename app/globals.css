@@ -5,15 +5,12 @@
 :root {
   --bg: #f8fafc;
   --ink: #1c1c1c;
-}
-
-.dark {
-  --bg: #0f172a;
-  --ink: #e5eefb;
+  color-scheme: light;
 }
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
 }
 
 body {
@@ -86,22 +83,6 @@ button:disabled,
   .btn-ghost {
     @apply inline-flex cursor-pointer items-center justify-center rounded-standard border border-black-20 bg-white-100 px-sm py-sm text-body font-medium text-ink-soft transition hover:bg-mist-inset disabled:cursor-not-allowed dark:bg-[#111827];
   }
-}
-
-.dark .surface,
-.dark .input-field,
-.dark .btn-ghost {
-  border-color: rgb(255 255 255 / 0.1);
-}
-
-.dark .btn-primary {
-  color: #ffffff;
-  background-color: #1c1c1c;
-  border-color: #1c1c1c;
-}
-
-.dark .btn-ghost {
-  color: #ffffff;
 }
 
 @layer utilities {

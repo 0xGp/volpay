@@ -65,7 +65,7 @@ Product UI first. Avatars from ENS/GitHub mocks. No stock handshake photos. Atmo
 
 ## 06 — Iconography
 
-**Lucide** line icons, regular weight (~1.75 stroke), utilitarian. Role switch uses `ArrowLeftRight` (no “Switch to …” label). Theme uses sun/moon. Notifications use `Bell`.
+**Lucide** line icons, regular weight (~1.75 stroke), utilitarian. Role switch uses `ArrowLeftRight` (no “Switch to …” label). The desk is light only — no theme toggle. Notifications use `Bell`.
 
 ## 07 — Design principles
 

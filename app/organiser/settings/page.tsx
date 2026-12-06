@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
-import { useTheme } from "@/components/theme/theme-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/page-header";
@@ -65,10 +64,9 @@ function ModeToggle(props: {
 }
 
 /**
- * Organiser settings: identity, appearance, payout + Particle Guard modes.
+ * Organiser settings: identity and payout + Particle Guard modes. Light mode only.
  */
 export default function OrganiserSettingsPage() {
-  const { theme, setTheme } = useTheme();
   const { toasts, notify } = useToasts();
   const { openConnect } = useConnectIdentity();
   const [loading, setLoading] = useState(true);
@@ -173,11 +171,11 @@ export default function OrganiserSettingsPage() {
       <PageHeader
         eyebrow="Organiser"
         title="Settings"
-        description="Identity, appearance, and live payout agents."
+        description="Identity and live payout agents."
       />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section data-enter className="surface space-y-4 p-5 lg:col-span-2">
+      <div className="grid gap-4">
+        <section data-enter className="surface space-y-4 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-title font-semibold text-ink dark:text-white">
@@ -284,30 +282,6 @@ export default function OrganiserSettingsPage() {
             )}
           </div>
         </section>
-
-        <div className="space-y-4">
-          <section data-enter className="surface space-y-4 p-5">
-            <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-              Appearance
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {(["light", "dark"] as const).map((mode) => (
-                <Pressable
-                  key={mode}
-                  type="button"
-                  onClick={() => setTheme(mode)}
-                  className={`rounded-full border px-4 py-1.5 text-[12px] font-semibold capitalize ${
-                    theme === mode
-                      ? "border-black-100 bg-black-100 text-white-100"
-                      : "border-mist-line bg-white-100 text-ink dark:border-white/15 dark:bg-[#111827] dark:text-white-100"
-                  }`}
-                >
-                  {mode}
-                </Pressable>
-              ))}
-            </div>
-          </section>
-        </div>
       </div>
     </PageEnter>
   );
