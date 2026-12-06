@@ -47,6 +47,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`drizzle.config.ts`](../../drizzle.config.ts) | Drizzle Kit config |
 | [`lib/db.ts`](../../lib/db.ts) | Postgres + Drizzle client |
 | [`lib/tasks/tasks.ts`](../../lib/tasks/tasks.ts) | Live market list/create/assign/get/update tasks |
+| [`lib/tasks/checklist-format.ts`](../../lib/tasks/checklist-format.ts) | Paste `A / B / C` → one checklist item per line |
+| [`lib/tasks/checklist-format.selftest.ts`](../../lib/tasks/checklist-format.selftest.ts) | Checklist paste formatter self-test |
 | [`lib/tasks/tasks.selftest.ts`](../../lib/tasks/tasks.selftest.ts) | Live DB self-test (incl. market listing) |
 | [`lib/claims/README.md`](../../lib/claims/README.md) | lib/claims |
 | [`lib/claims/claims.ts`](../../lib/claims/claims.ts) | Market claims create/list/accept/reject + agent takeover + worker claims join |
@@ -69,7 +71,9 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/claims/[id]/accept/route.ts`](../../app/api/claims/[id]/accept/route.ts) | POST accept claim → assign |
 | [`app/api/claims/[id]/reject/route.ts`](../../app/api/claims/[id]/reject/route.ts) | POST reject claim |
 | [`app/api/tasks/[id]/claims/route.ts`](../../app/api/tasks/[id]/claims/route.ts) | GET/POST claims on a task |
-| [`app/api/tasks/[id]/watch-prs/route.ts`](../../app/api/tasks/[id]/watch-prs/route.ts) | GET agent PR watch: save merge SHA + notify organiser when present |
+| [`app/api/tasks/[id]/watch-prs/route.ts`](../../app/api/tasks/[id]/watch-prs/route.ts) | GET agent PR watch: save merge SHA + auto-sign receipt for both desks |
+| [`lib/proofs/auto-sign-on-merge.ts`](../../lib/proofs/auto-sign-on-merge.ts) | Dev agent builds + stores signed GitHub receipt on merge |
+| [`lib/proofs/auto-sign-on-merge.selftest.ts`](../../lib/proofs/auto-sign-on-merge.selftest.ts) | Receipt signature binding self-test |
 | [`lib/proofs/proofs.ts`](../../lib/proofs/proofs.ts) | Live proof submit/get |
 | [`lib/workers/workers.ts`](../../lib/workers/workers.ts) | Live GitHub↔ENS worker identity |
 | [`lib/notifications/notifications.ts`](../../lib/notifications/notifications.ts) | Live desk notifications create/list/mark-all-read |
@@ -104,6 +108,14 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/phases/README.md`](../../docs/phases/README.md) | Build phases after UI-first |
 | [`docs/phases/02-functionality-github-ens-assign.md`](../../docs/phases/02-functionality-github-ens-assign.md) | Phase 02: GitHub search → exclusive ENSv2 assign → notify |
 | [`docs/phases/03-deadline-build-order.md`](../../docs/phases/03-deadline-build-order.md) | Deadline order: GH → ENS → chain → Uniswap → live/debug → ship → landing last |
+| [`docs/ui/landing-spade-frames.md`](../../docs/ui/landing-spade-frames.md) | Spade video frame map → Volpay landing sections |
+| [`components/landing/landing-page.tsx`](../../components/landing/landing-page.tsx) | Marketing landing (frames + scroll reveal) |
+| [`components/landing/hero-graph.tsx`](../../components/landing/hero-graph.tsx) | Soft node-graph SVG for header / hero backdrop |
+| [`components/landing/product-shots.tsx`](../../components/landing/product-shots.tsx) | Framed dashboard screenshots (board, ENS, Bloxchain) |
+| [`components/landing/role-join-modal.tsx`](../../components/landing/role-join-modal.tsx) | Open app: developer / organiser modal |
+| [`components/landing/scroll-reveal.tsx`](../../components/landing/scroll-reveal.tsx) | GSAP ScrollTrigger reveal |
+| [`lib/landing/role-preference.ts`](../../lib/landing/role-preference.ts) | Persist landing role in localStorage |
+| [`public/landing/shots/`](../../public/landing/shots/) | Captured organiser desk PNGs for landing product section |
 | [`docs/decisions/000-product-name.md`](../../docs/decisions/000-product-name.md) | ADR 000: product name Volpay (Accepted) |
 | [`docs/decisions/001-stack.md`](../../docs/decisions/001-stack.md) | ADR 001: Next.js App Router + Drizzle + Vercel (Accepted) |
 | [`docs/decisions/002-ensv2-sepolia.md`](../../docs/decisions/002-ensv2-sepolia.md) | ADR 002: ENSv2 on Sepolia for identity |
@@ -207,6 +219,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/identity/link/route.ts`](../../app/api/identity/link/route.ts) | GET/POST/DELETE identity; organiser ENS / worker wallet → GitHub |
 | [`app/api/workers/by-github/route.ts`](../../app/api/workers/by-github/route.ts) | Organiser lookup of worker payout address by GitHub login |
 | [`scripts/clear-organiser-identity.ts`](../../scripts/clear-organiser-identity.ts) | CLI clear organiser identity rows for re-link |
+| [`scripts/clear-worker-capacity.ts`](../../scripts/clear-worker-capacity.ts) | CLI reset Take over capacity (unresolved + daily pickups → 0) |
+| [`scripts/clear-seed-data.ts`](../../scripts/clear-seed-data.ts) | CLI wipe demo tasks/claims/payouts/notes + fixture workers |
 | [`scripts/list-workers.ts`](../../scripts/list-workers.ts) | CLI list worker identity rows |
 | [`scripts/set-ens-subname-addr.ts`](../../scripts/set-ens-subname-addr.ts) | Write ENSv2 Permissioned Resolver addr for a subname (Sepolia) |
 | [`lib/payouts/decide.ts`](../../lib/payouts/decide.ts) | Pure payout-agent decision from merge SHA |

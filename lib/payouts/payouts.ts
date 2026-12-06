@@ -3,37 +3,48 @@
  * A request stays waiting until a Bloxchain tx is confirmed. This module never invents a tx hash.
  */
 import { desc, eq } from "drizzle-orm";
-import { payouts, type PayoutRow } from "@/db/schema";
+import { payouts, tasks, type PayoutRow } from "@/db/schema";
 import { db } from "@/lib/db";
 import { getPullSnapshot, readPullLife, type PullLife } from "@/lib/github";
 import type { MockPayout, MockTask } from "@/lib/mock/data";
-import { setAgentModes } from "@/lib/agents/modes";
+import {
+  isLivePayoutSubmitEnabled,
+  setAgentModes,
+} from "@/lib/agents/modes";
 import { createDeskNotification } from "@/lib/notifications/notifications";
 import { getLiveProof } from "@/lib/proofs/proofs";
 import { getLiveTask, updateLiveTask } from "@/lib/tasks/tasks";
+import {
+  isRelaySubmitReady,
+  submitErc20Payout,
+  submitPayoutInputFromEnv,
+} from "@/lib/bloxchain/submit-payout";
+import { resolveEnsName } from "@/lib/ens";
 import { decideAgentPayout, type AgentPayoutDecision } from "@/lib/payouts/decide";
+import { readOrganiserFund } from "@/lib/payouts/funds";
 import { notificationBodyWithTx } from "@/lib/wallet/tx-link";
+import type { Address } from "viem";
 
 /**
- * True when the governed account, agent signer, and Sepolia RPC are all set.
+ * True when relay keys are present (Settings toggles checked separately).
  * Inputs: process env. Output: boolean. Errors: none. Never logs secret values.
  */
 export function isBloxchainReady(): boolean {
-  return Boolean(
-    process.env.BLOXCHAIN_ACCOUNT_ADDRESS?.trim() &&
-      process.env.BLOXCHAIN_AGENT_SIGNER_PRIVATE_KEY?.trim() &&
-      process.env.SEPOLIA_RPC_URL?.trim(),
-  );
+  return isRelaySubmitReady();
 }
 
 /**
  * Maps a payout row into the UI payout shape.
- * Inputs: database row. Output: MockPayout. Errors: none.
+ * Inputs: database row + optional listing organiser. Output: MockPayout. Errors: none.
  */
-export function payoutRowToMock(row: PayoutRow): MockPayout {
+export function payoutRowToMock(
+  row: PayoutRow,
+  organiserEns?: string | null,
+): MockPayout {
   const badge = row.badge === "allowed" || row.badge === "blocked" || row.badge === "waiting"
     ? row.badge
     : "waiting";
+  const from = organiserEns?.trim().toLowerCase() || undefined;
   return {
     id: row.id,
     taskId: row.taskId,
@@ -43,6 +54,7 @@ export function payoutRowToMock(row: PayoutRow): MockPayout {
     txHash: row.txHash ?? undefined,
     reason: row.reason ?? undefined,
     mergeCommitSha: row.mergeCommitSha ?? undefined,
+    organiserEns: from,
   };
 }
 
@@ -60,12 +72,32 @@ export async function getPayoutForTask(taskId: string): Promise<MockPayout | nul
 }
 
 /**
- * Lists payout requests, newest first.
+ * Lists payout requests, newest first, with listing organiser ENS when known.
  * Inputs: none. Output: payout rows. Errors: throws on database failure.
  */
 export async function listPayouts(): Promise<MockPayout[]> {
-  const rows = await db.select().from(payouts).orderBy(desc(payouts.createdAt));
-  return rows.map(payoutRowToMock);
+  const rows = await db
+    .select({
+      payout: payouts,
+      organiserEns: tasks.organiserEns,
+    })
+    .from(payouts)
+    .leftJoin(tasks, eq(tasks.id, payouts.taskId))
+    .orderBy(desc(payouts.createdAt));
+  return rows.map((row) => payoutRowToMock(row.payout, row.organiserEns));
+}
+
+/**
+ * Lists payouts funded by one organiser ENS only.
+ * Inputs: organiser ENS. Output: that organiser's payout rows. Errors: throws on DB failure.
+ */
+export async function listPayoutsForOrganiser(
+  organiserEns: string,
+): Promise<MockPayout[]> {
+  const key = organiserEns.trim().toLowerCase();
+  if (!key) return [];
+  const all = await listPayouts();
+  return all.filter((p) => (p.organiserEns ?? "").toLowerCase() === key);
 }
 
 /**
@@ -143,16 +175,16 @@ export async function requestAgentPayout(taskId: string): Promise<{
   }
 
   const existing = await getPayoutForTask(taskId);
-  if (existing && (existing.badge === "waiting" || existing.badge === "blocked" || existing.badge === "allowed")) {
-    if (existing.badge === "allowed" || existing.txHash) {
-      throw new Error("This bounty is already paid");
-    }
+  if (existing && (existing.badge === "allowed" || existing.txHash)) {
+    throw new Error("This bounty is already paid");
+  }
+  if (existing?.badge === "blocked") {
     return {
       payout: existing,
       task,
       decision: {
-        outcome: existing.badge === "blocked" ? "block" : "queue",
-        badge: existing.badge,
+        outcome: "block",
+        badge: "blocked",
         taskStatus: task.status,
         mergeCommitSha: existing.mergeCommitSha ?? null,
         reason: existing.reason ?? "Payout request already recorded",
@@ -167,6 +199,11 @@ export async function requestAgentPayout(taskId: string): Promise<{
 
   const proof = await getLiveProof(taskId);
   const hardFactsOk = proof ? proof.hardFacts.every((fact) => fact.ok) : false;
+  const organiserEns = task.organiserEns?.trim().toLowerCase() ?? "";
+  const fund = organiserEns
+    ? await readOrganiserFund(organiserEns)
+    : { availableUsd: 0 };
+  const liveSubmit = await isLivePayoutSubmitEnabled();
   const decision = decideAgentPayout({
     taskStatus: task.status,
     proofType: task.proofType,
@@ -176,34 +213,76 @@ export async function requestAgentPayout(taskId: string): Promise<{
     hasProof: Boolean(proof),
     aiVerdict: proof?.aiVerdict ?? null,
     payeeIsEns: !workerEns.toLowerCase().startsWith("0x"),
-    chainReady: isBloxchainReady(),
+    chainReady: liveSubmit,
     alreadySettled: false,
     amountUsd: task.bountyUsd,
     pullLife: synced.pullLife,
+    organiserEns: organiserEns || null,
+    organiserAvailableUsd: fund.availableUsd,
   });
 
   if (decision.outcome === "refuse") {
     throw new Error(decision.error);
   }
 
-  const id = `pay_${taskId}`;
-  const [row] = await db
-    .insert(payouts)
-    .values({
-      id,
-      taskId,
+  let badge = decision.badge;
+  let reason = decision.reason;
+  let taskStatus = decision.taskStatus;
+  let txHash: string | null = null;
+  let outcome = decision.outcome;
+
+  if (decision.outcome === "queue" && liveSubmit) {
+    const settled = await settleQueuedPayout({
       workerEns,
       amountUsd: task.bountyUsd,
       mergeCommitSha: decision.mergeCommitSha,
-      badge: decision.badge,
-      reason: decision.reason,
-      txHash: null,
-      createdAt: new Date(),
-    })
-    .returning();
+    });
+    badge = settled.badge;
+    reason = settled.reason;
+    taskStatus = settled.taskStatus;
+    txHash = settled.txHash;
+    outcome = settled.outcome;
+  }
+
+  /** Persist the hash in reason so every UI surface can linkify it. */
+  reason = notificationBodyWithTx(reason, txHash);
+
+  const id = `pay_${taskId}`;
+  let row: PayoutRow | undefined;
+  if (existing) {
+    const [updatedRow] = await db
+      .update(payouts)
+      .set({
+        workerEns,
+        amountUsd: task.bountyUsd,
+        mergeCommitSha: decision.mergeCommitSha,
+        badge,
+        reason,
+        txHash,
+      })
+      .where(eq(payouts.taskId, taskId))
+      .returning();
+    row = updatedRow;
+  } else {
+    const [inserted] = await db
+      .insert(payouts)
+      .values({
+        id,
+        taskId,
+        workerEns,
+        amountUsd: task.bountyUsd,
+        mergeCommitSha: decision.mergeCommitSha,
+        badge,
+        reason,
+        txHash,
+        createdAt: new Date(),
+      })
+      .returning();
+    row = inserted;
+  }
   if (!row) throw new Error("Failed to record payout request");
 
-  const updated = await updateLiveTask(taskId, { status: decision.taskStatus });
+  const updated = await updateLiveTask(taskId, { status: taskStatus });
   if (!updated) throw new Error("Failed to update task after payout request");
 
   /** Wake organiser CLI agent when a payout request is filed. */
@@ -212,31 +291,109 @@ export async function requestAgentPayout(taskId: string): Promise<{
   } catch {
     /* CLI wake is best-effort */
   }
-  const bodyWithTx = notificationBodyWithTx(decision.reason, row.txHash);
+  const bodyWithTx = notificationBodyWithTx(reason, txHash);
   await createDeskNotification({
     audience: "organiser",
     kind: "agent",
     title:
-      decision.outcome === "block"
+      outcome === "block"
         ? "Payout agent blocked request"
-        : "Payout agent requested bounty",
+        : badge === "allowed"
+          ? "Payout agent settled on-chain"
+          : "Payout agent requested bounty",
     body: bodyWithTx,
     taskId,
   });
   await createDeskNotification({
     audience: "organiser",
     kind: "payout",
-    title: decision.outcome === "block" ? "Payout blocked" : "Payout agent requested bounty",
+    title:
+      outcome === "block"
+        ? "Payout blocked"
+        : badge === "allowed"
+          ? "Payout confirmed on Sepolia"
+          : "Payout agent requested bounty",
     body: bodyWithTx,
     taskId,
   });
   await createDeskNotification({
     audience: "worker",
     kind: "payout",
-    title: decision.outcome === "block" ? "Payout blocked" : "Bounty requested",
+    title:
+      outcome === "block"
+        ? "Payout blocked"
+        : badge === "allowed"
+          ? "Payment confirmed"
+          : "Bounty requested",
     body: bodyWithTx,
     taskId,
   });
 
-  return { payout: payoutRowToMock(row), task: updated, decision };
+  return {
+    payout: payoutRowToMock(row),
+    task: updated,
+    decision: {
+      outcome,
+      badge,
+      taskStatus,
+      mergeCommitSha: decision.mergeCommitSha,
+      reason,
+    },
+  };
+}
+
+/**
+ * Resolves the worker ENS and asks the relay to submit the transfer.
+ * Inputs: ENS payee, amount, optional merge SHA. Output: badge, reason, status, hash.
+ * Errors: none — failures become blocked or waiting results.
+ */
+async function settleQueuedPayout(input: {
+  workerEns: string;
+  amountUsd: number;
+  mergeCommitSha: string | null;
+}): Promise<{
+  outcome: "queue" | "block";
+  badge: "waiting" | "allowed" | "blocked";
+  taskStatus: MockTask["status"];
+  reason: string;
+  txHash: string | null;
+}> {
+  const resolved = await resolveEnsName(input.workerEns);
+  if (!resolved.address) {
+    return {
+      outcome: "block",
+      badge: "blocked",
+      taskStatus: "blocked",
+      reason: `Worker ENS ${input.workerEns} did not resolve on Sepolia. ${resolved.error ?? ""}`.trim(),
+      txHash: null,
+    };
+  }
+
+  const submitted = await submitErc20Payout(
+    submitPayoutInputFromEnv({
+      payee: resolved.address as Address,
+      amountUsd: input.amountUsd,
+    }),
+  );
+
+  if (submitted.ok) {
+    const mergeNote = input.mergeCommitSha
+      ? ` for merge ${input.mergeCommitSha}`
+      : "";
+    return {
+      outcome: "queue",
+      badge: "allowed",
+      taskStatus: "paid",
+      reason: `Payout agent requested $${input.amountUsd}${mergeNote}. Relay submitted. Paid to ${input.workerEns} → ${resolved.address}.`,
+      txHash: submitted.txHash,
+    };
+  }
+
+  return {
+    outcome: "block",
+    badge: "blocked",
+    taskStatus: "blocked",
+    reason: `Relay submit failed on Sepolia: ${submitted.error}`,
+    txHash: submitted.txHash ?? null,
+  };
 }

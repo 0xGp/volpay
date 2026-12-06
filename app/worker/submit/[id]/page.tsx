@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Chip } from "@/components/ui/chip";
@@ -13,8 +13,6 @@ import { ToastViewport, useToasts } from "@/components/ui/toast";
 import {
   MOCK_ORGANISER,
   mockEns,
-  mockProofs,
-  suggestGithubFixtureForTask,
   type MockTask,
   type TaskStatus,
 } from "@/lib/mock/data";
@@ -53,19 +51,10 @@ function submissionStatusFor(status: TaskStatus): SubmissionStatus {
 }
 
 /**
- * Seeds submission rows from mock proofs for this task.
+ * Live submit page starts with no seeded mock proof rows.
  */
-function seedSubmissions(task: MockTask): SubmissionRow[] {
-  const proof = mockProofs[task.id];
-  if (!proof) return [];
-  return [
-    {
-      id: proof.taskId,
-      at: proof.submittedAt,
-      status: submissionStatusFor(task.status),
-      signature: proof.receipt?.signature ?? proof.payload ?? "",
-    },
-  ];
+function emptySubmissions(): SubmissionRow[] {
+  return [];
 }
 
 /**
@@ -144,19 +133,16 @@ export default function WorkerSubmitTaskPage() {
  */
 function GithubSubmitLayout(props: { task: MockTask }) {
   const { task } = props;
-  const suggestion = useMemo(() => suggestGithubFixtureForTask(task), [task]);
   const [step, setStep] = useState<GithubStep>(1);
   const [prNumber, setPrNumber] = useState(
-    String(task.agentPrNumber ?? suggestion?.prNumber ?? ""),
+    String(task.agentPrNumber ?? ""),
   );
   const [mergeCommitSha, setMergeCommitSha] = useState(
-    task.agentMergeSha ?? suggestion?.mergeCommitSha ?? "",
+    task.agentMergeSha ?? "",
   );
-  const [rows, setRows] = useState<SubmissionRow[]>(() => seedSubmissions(task));
+  const [rows, setRows] = useState<SubmissionRow[]>(() => emptySubmissions());
   const [done, setDone] = useState(
-    () =>
-      (task.agentPhase === "proof_submitted" || task.agentPhase === "paid") &&
-      seedSubmissions(task).length > 0,
+    () => task.agentPhase === "proof_submitted" || task.agentPhase === "paid",
   );
   const { toasts, notify } = useToasts();
   const locked = task.agentPhase === "paid" || done;
@@ -406,7 +392,7 @@ function CheckInSubmitLayout(props: { task: MockTask }) {
   const { task } = props;
   const [step, setStep] = useState<CheckInStep>(1);
   const [checkInPayload, setCheckInPayload] = useState("");
-  const [rows, setRows] = useState<SubmissionRow[]>(() => seedSubmissions(task));
+  const [rows, setRows] = useState<SubmissionRow[]>(() => emptySubmissions());
   const { toasts, notify } = useToasts();
 
   return (

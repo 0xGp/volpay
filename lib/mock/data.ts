@@ -57,6 +57,8 @@ export interface MockTask {
   /** Prefill when agent “opens” a PR (mock). */
   agentPrNumber?: number;
   agentMergeSha?: string;
+  /** Listing organiser. Payouts spend only this organiser's deposits. */
+  organiserEns?: string;
 }
 
 export type ClaimStatus = "pending" | "accepted" | "rejected";
@@ -264,6 +266,8 @@ export interface MockPayout {
   reason?: string;
   /** Merge commit the payout agent bound this request to, when the proof is a GitHub PR. */
   mergeCommitSha?: string;
+  /** Listing organiser ENS — fund source; different organisers pay separately. */
+  organiserEns?: string;
 }
 
 export interface MockAuditEntry {

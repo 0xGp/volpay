@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
 import { isGithubLive, watchPullsByAuthor } from "@/lib/github";
 import { createDeskNotification } from "@/lib/notifications/notifications";
+import { autoSignGithubProofOnMerge } from "@/lib/proofs/auto-sign-on-merge";
 import { getLiveTask, updateLiveTask } from "@/lib/tasks/tasks";
 
 /**
  * GET /api/tasks/[id]/watch-prs — poll GitHub for PRs by the assigned worker.
- * When a merged PR is found, records agentPrNumber / agentMergeSha on the task.
+ * When a merged PR is found, records agentPrNumber / agentMergeSha and the
+ * Dev agent auto-signs the structured receipt for both desks.
  */
 export async function GET(
   _request: Request,
@@ -49,6 +51,8 @@ export async function GET(
     });
 
     let updated = task;
+    let autoSign: Awaited<ReturnType<typeof autoSignGithubProofOnMerge>> | null =
+      null;
     const merged = pulls.find((p) => p.merged && p.mergeCommitSha);
     const openBest = pulls.find((p) => p.state === "open");
     const pick = merged ?? openBest;
@@ -69,22 +73,7 @@ export async function GET(
         Boolean(mergeSha) && mergeSha !== (task.agentMergeSha ?? "").toLowerCase();
 
       if (prChanged || mergeShaAppeared) {
-        if (mergeSha) {
-          await createDeskNotification({
-            audience: "organiser",
-            kind: "proof",
-            title: "Agent saved merged PR",
-            body: `${task.title} · PR #${pick.prNumber} · ${mergeSha.slice(0, 8)}… · @${task.githubLogin}`,
-            taskId: id,
-          });
-          await createDeskNotification({
-            audience: "worker",
-            kind: "agent",
-            title: "Merged PR saved · organiser notified",
-            body: `PR #${pick.prNumber} · ${mergeSha.slice(0, 8)}… on ${task.repo}`,
-            taskId: id,
-          });
-        } else {
+        if (!mergeSha) {
           await createDeskNotification({
             audience: "organiser",
             kind: "agent",
@@ -101,6 +90,24 @@ export async function GET(
           });
         }
       }
+
+      /** Always try auto-sign when merge SHA is known (covers already-saved SHA). */
+      if (mergeSha) {
+        try {
+          autoSign = await autoSignGithubProofOnMerge({
+            taskId: id,
+            prNumber: pick.prNumber,
+            mergeCommitSha: mergeSha,
+            source: "watch",
+          });
+          if (autoSign.task) updated = autoSign.task;
+        } catch (err) {
+          console.error(
+            "[api/tasks/id/watch-prs] auto-sign failed",
+            err instanceof Error ? err.message : "unknown",
+          );
+        }
+      }
     }
 
     return NextResponse.json({
@@ -112,6 +119,15 @@ export async function GET(
             prNumber: pick.prNumber,
             merged: Boolean(merged),
             mergeCommitSha: merged?.mergeCommitSha ?? null,
+          }
+        : null,
+      autoSign: autoSign
+        ? {
+            status: autoSign.status,
+            reason: autoSign.status === "skipped" ? autoSign.reason : undefined,
+            allHardFactsPass:
+              autoSign.status === "signed" ? autoSign.allHardFactsPass : undefined,
+            proof: autoSign.proof,
           }
         : null,
     });

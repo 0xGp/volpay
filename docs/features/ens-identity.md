@@ -33,6 +33,8 @@ One **Connect** button (navbar, board, settings, create-task) opens a multi-step
 
 **Worker Connect** — GitHub → **payout wallet** (no personal ENS). Links `payout_address` under org payee `{login}.{parent}` in Postgres and caches the address in `localStorage`. Next visit: if GitHub session + stored payout exist, Connect opens on **done** (no wallet re-prompt). Desk **Connect GitHub** uses the same modal (not GitHub-only OAuth).
 
+**Balance vs pay:** Bloxchain pays the **live ENS resolve** of `{login}.{parent}`. The worker desk USDC chip follows that resolved address. If Connect linked a different wallet than the on-chain ENS `addr`, the UI warns (`payeeMismatch`) — rewrite the subname to the linked wallet (organiser assign / Resolve on-chain) so they match.
+
 **Worker profile chrome** — navbar, settings, and desk profile show **truncated connected wallet** (`0x1234…abcd`) only. They do **not** show `{login}.volpay.eth`. Org payee ENS stays an assign/pay-time label for the organiser.
 
 **Worker wallet popover** — avatar panel shows **live** Sepolia address + ETH (+ payout token when `NEXT_PUBLIC_PAYOUT_TOKEN_ADDRESS` is set) via `GET /api/wallet/balance`. Actions are one row, two columns: **Open wallet** (Sepolia explorer) | **Log out**. No “Payments received” button.

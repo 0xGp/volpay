@@ -105,11 +105,17 @@ export async function githubPostJson<T>(
   });
 
   if (!res.ok) {
-    throw new GithubApiError(
-      res.status,
-      path,
-      `GitHub API ${res.status} for ${path}`,
-    );
+    let detail = `GitHub API ${res.status} for ${path}`;
+    try {
+      const errBody = (await res.json()) as { message?: string };
+      if (typeof errBody.message === "string" && errBody.message.trim()) {
+        // Safe GitHub message only (no token / request dumps).
+        detail = errBody.message.trim().slice(0, 200);
+      }
+    } catch {
+      /* ignore body parse */
+    }
+    throw new GithubApiError(res.status, path, detail);
   }
 
   return (await res.json()) as T;

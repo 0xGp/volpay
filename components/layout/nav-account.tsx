@@ -17,6 +17,7 @@ import {
   Wallet,
 } from "lucide-react";
 import gsap from "gsap";
+import { UsdcMark } from "@/components/brand/usdc-mark";
 import { Avatar } from "@/components/ui/avatar";
 import { AgentCliPanel } from "@/components/layout/agent-cli-panel";
 import { TxHashText } from "@/components/ui/tx-hash-text";
@@ -34,6 +35,7 @@ import {
 import { useAgentStatus } from "@/lib/live/use-agent-status";
 import { useLiveNotifications } from "@/lib/live/use-live-notifications";
 import { useLiveWalletBalance } from "@/lib/live/use-live-wallet-balance";
+import { clearLandingRole } from "@/lib/landing/role-preference";
 import { clearWalletSession, readWalletSession } from "@/lib/wallet/connect-client";
 import { truncateAddress } from "@/lib/wallet/format-address";
 
@@ -203,23 +205,56 @@ export function NavAccount({
     setSessionWallet(readWalletSession()?.address ?? null);
   }, [panel]);
 
+  const [balanceWallet, setBalanceWallet] = useState<string | null>(null);
+  const [payeeMismatch, setPayeeMismatch] = useState(false);
+
   useEffect(() => {
     if (role !== "Worker" && role !== "Organiser") return;
     let cancelled = false;
     /**
      * Loads linked payout / wallet address for profile chrome.
+     * Worker balance follows ENS payee (where USDC lands), not only the linked wallet.
      */
     void (async () => {
       try {
         const remembered = readWalletSession()?.address ?? null;
-        if (remembered && !cancelled) setSessionWallet(remembered);
+        if (remembered && !cancelled) {
+          setSessionWallet(remembered);
+          setBalanceWallet(remembered);
+        }
         const res = await fetch("/api/identity/link", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
           identity?: { payoutAddress?: string | null } | null;
         };
         const payout = data.identity?.payoutAddress?.trim().toLowerCase() ?? null;
-        if (payout && !cancelled) setSessionWallet(payout);
+        if (payout && !cancelled) {
+          setSessionWallet(payout);
+          if (role !== "Worker") setBalanceWallet(payout);
+        }
+
+        if (role === "Worker") {
+          const meRes = await fetch("/api/workers/me", { cache: "no-store" });
+          if (!meRes.ok || cancelled) return;
+          const me = (await meRes.json()) as {
+            worker?: {
+              balanceAddress?: string | null;
+              ensResolvedAddress?: string | null;
+              payoutAddress?: string | null;
+              payeeMismatch?: boolean;
+            } | null;
+          };
+          const next =
+            me.worker?.balanceAddress?.trim().toLowerCase() ??
+            me.worker?.ensResolvedAddress?.trim().toLowerCase() ??
+            me.worker?.payoutAddress?.trim().toLowerCase() ??
+            payout ??
+            remembered;
+          if (!cancelled) {
+            setBalanceWallet(next);
+            setPayeeMismatch(Boolean(me.worker?.payeeMismatch));
+          }
+        }
       } catch {
         // keep prior
       }
@@ -234,7 +269,7 @@ export function NavAccount({
     loading: balanceLoading,
     reload: reloadBalance,
   } = useLiveWalletBalance(
-    role === "Worker" && panel === "wallet" ? sessionWallet : null,
+    role === "Worker" && panel === "wallet" ? balanceWallet : null,
     12_000,
   );
 
@@ -257,11 +292,12 @@ export function NavAccount({
         disconnectGithub("organiser");
       }
       clearWalletSession();
+      clearLandingRole();
       setSessionWallet(null);
       setPanel("none");
-      window.location.assign(
-        role === "Worker" ? "/worker/settings?loggedOut=1" : "/organiser?loggedOut=1",
-      );
+      /** Organiser and worker both return to the marketing landing. */
+      window.location.assign("/?loggedOut=1");
+
     } catch {
       setWalletNote("Logout failed — try again");
       setLoggingOut(false);
@@ -385,20 +421,6 @@ export function NavAccount({
       tween.kill();
     };
   }, [panel]);
-
-  useLayoutEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el,
-        { autoAlpha: 0, x: 8 },
-        { autoAlpha: 1, x: 0, duration: 0.4, ease: "power2.out" },
-      );
-    }, el);
-    return () => ctx.revert();
-  }, []);
 
   const primaryName = isConnected && githubLabel ? `@${githubLabel}` : "Not connected";
   const truncatedWallet = truncateAddress(sessionWallet);
@@ -591,13 +613,21 @@ export function NavAccount({
                     Live Sepolia wallet — address and on-chain balances for the payout wallet that
                     was paid.
                   </p>
-                  {sessionWallet ? (
+                  {balanceWallet ?? sessionWallet ? (
                     <div className="space-y-3 rounded-card border border-mist-line bg-mist-inset/50 p-3">
                       <div>
-                        <p className="label-caps">Address</p>
-                        <p className="mt-1 break-all font-mono text-[12px] text-ink">
-                          {sessionWallet}
+                        <p className="label-caps">
+                          {payeeMismatch ? "ENS payee address" : "Address"}
                         </p>
+                        <p className="mt-1 break-all font-mono text-[12px] text-ink">
+                          {balanceWallet ?? sessionWallet}
+                        </p>
+                        {payeeMismatch && sessionWallet ? (
+                          <p className="mt-1 text-[11px] text-[#C5221F]">
+                            Linked wallet differs ({sessionWallet.slice(0, 10)}…) —
+                            USDC was sent to the ENS payee above.
+                          </p>
+                        ) : null}
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
@@ -609,8 +639,12 @@ export function NavAccount({
                           </p>
                         </div>
                         <div>
-                          <p className="label-caps">
-                            {liveBalance?.token?.symbol ?? "Payout token"}
+                          <p className="label-caps inline-flex items-center gap-1">
+                            <UsdcMark
+                              size={12}
+                              title={liveBalance?.token?.symbol ?? "USDC"}
+                            />
+                            {liveBalance?.token?.symbol ?? "USDC"}
                           </p>
                           <p className="mt-1 font-display text-[15px] font-semibold tabular-nums text-ink">
                             {balanceLoading && !liveBalance

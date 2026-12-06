@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TxHashText } from "@/components/ui/tx-hash-text";
 
 export type ToastTone = "success" | "error";
 
@@ -70,7 +71,9 @@ export function ToastViewport(props: { toasts: ToastMessage[] }) {
           className="toast-slide pointer-events-auto flex items-start gap-3 rounded-card bg-white-100 px-4 py-3 text-ink shadow-[0_16px_40px_-18px_rgba(15,23,42,0.45)]"
         >
           <ToastTonePill tone={toast.tone} />
-          <p className="pt-0.5 text-sm leading-snug">{toast.message}</p>
+          <p className="pt-0.5 text-sm leading-snug">
+            <TxHashText text={toast.message} />
+          </p>
         </div>
       ))}
     </div>,

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
+import { PayoutAgentRail } from "@/components/payout/payout-agent-rail";
 import { Chip } from "@/components/ui/chip";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
@@ -113,6 +114,7 @@ function CheckInTaskView(props: { task: MockTask }) {
   return (
     <PageEnter className="space-y-6">
       <TaskHeader task={task} />
+      <PayoutAgentRail taskId={task.id} mode="watch" />
       <ChecklistPreview task={task} />
       <section data-enter className="surface space-y-3 p-6">
         <h2 className="font-display text-lg font-semibold">Submit check-in</h2>
@@ -165,11 +167,12 @@ function GithubHumanTaskView(props: {
 
   /**
    * Agent watch: poll GitHub for PRs by the assigned worker login.
-   * When a merge commit SHA exists, the API saves it and notifies the organiser.
+   * On merge, API saves SHA and Dev agent auto-signs the receipt for both desks.
+   * Keeps polling until agentPhase is proof_submitted.
    */
   useEffect(() => {
     if (!task.workerEns || !task.githubLogin || !task.repo) return;
-    if (task.agentMergeSha && task.agentPrNumber) return;
+    if (task.agentPhase === "proof_submitted") return;
 
     let cancelled = false;
     async function watch() {
@@ -182,6 +185,11 @@ function GithubHumanTaskView(props: {
         const data = (await res.json()) as {
           task?: MockTask;
           detected?: { prNumber: number; merged: boolean; mergeCommitSha: string | null } | null;
+          autoSign?: {
+            status?: string;
+            allHardFactsPass?: boolean;
+            reason?: string;
+          } | null;
         };
         if (cancelled) return;
         const prevSha = (task.agentMergeSha ?? "").toLowerCase();
@@ -194,11 +202,19 @@ function GithubHumanTaskView(props: {
             setMergeSha(data.detected.mergeCommitSha);
             setLookupState("ok");
           }
-          if (data.detected.merged && nextSha && nextSha !== prevSha) {
+          if (data.autoSign?.status === "signed") {
             autoSavedShaRef.current = nextSha;
             notify(
               "success",
-              `PR #${data.detected.prNumber} saved · organiser notified`,
+              data.autoSign.allHardFactsPass
+                ? `Receipt signed · PR #${data.detected.prNumber} · organiser has it`
+                : `Receipt signed · hard facts held on PR #${data.detected.prNumber}`,
+            );
+          } else if (data.detected.merged && nextSha && nextSha !== prevSha) {
+            autoSavedShaRef.current = nextSha;
+            notify(
+              "success",
+              `PR #${data.detected.prNumber} saved · signing receipt…`,
             );
           } else if (!task.agentPrNumber) {
             notify(
@@ -228,6 +244,7 @@ function GithubHumanTaskView(props: {
     task.repo,
     task.agentMergeSha,
     task.agentPrNumber,
+    task.agentPhase,
     onTaskUpdated,
     notify,
   ]);
@@ -377,6 +394,7 @@ function GithubHumanTaskView(props: {
     <PageEnter className="space-y-6">
       <ToastViewport toasts={toasts} />
       <TaskHeader task={task} />
+      <PayoutAgentRail taskId={task.id} mode="watch" />
 
       <section data-enter className="surface space-y-4 p-5">
         <div>

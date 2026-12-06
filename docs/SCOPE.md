@@ -51,7 +51,7 @@ A live demo on Sepolia where:
 - Tachi / Bitcoin Signet, Hedera.
 - Uniswap as partner prize or live fund/swap demo (owner dropped; ADR 009 superseded).
 - Using Uniswap (or any DEX) as the **payout** to arbitrary addresses (bypass Bloxchain allowlist).
-- Multi-tenant organisers, payments on chains other than Sepolia.
+- A separate Particle account per organiser, and payments on chains other than Sepolia. Deposits are still isolated: a payout spends only the listing organiser's credited balance.
 
 ## Definition of done (per task)
 

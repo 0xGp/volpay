@@ -8,21 +8,22 @@ import {
   CircleAlert,
   FileSignature,
   GitPullRequest,
-  Scale,
   ShieldCheck,
   X,
 } from "lucide-react";
 import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
+import { PayoutAgentRail } from "@/components/payout/payout-agent-rail";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
-import { PayoutBadgePill, TaskStatusBadge, VerdictBadge } from "@/components/ui/status-badge";
+import { PayoutBadgePill, TaskStatusBadge } from "@/components/ui/status-badge";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
+import { TxHashLink, TxHashText } from "@/components/ui/tx-hash-text";
+import { notificationBodyWithTx } from "@/lib/wallet/tx-link";
 import {
   getEnsProfile,
   profileLabelForEns,
-  type AiVerdict,
   type MockPayout,
   type MockProof,
   type MockTask,
@@ -35,37 +36,20 @@ import {
 } from "@/lib/mock/verify-proof";
 
 /**
- * Builds the organiser “validation debate” gate from hard facts + AI.
+ * Builds the organiser gate from hard facts only.
+ * AI checklist is not a money gate — step 4 is Bloxchain governance.
  */
 function debateGate(
   hardFacts: HardFactResult[],
-  aiVerdict: AiVerdict,
 ): { passed: boolean; summary: string } {
   const factsOk = hardFacts.every((f) => f.ok);
   if (!factsOk) {
     return { passed: false, summary: "Hard facts failed — no payout." };
   }
-  switch (aiVerdict) {
-    case "pass":
-      return {
-        passed: true,
-        summary: "Hard facts + AI pass — eligible for auto-pay if listed.",
-      };
-    case "fail":
-      return {
-        passed: false,
-        summary: "AI failed the checklist — no payout.",
-      };
-    case "unsure":
-      return {
-        passed: false,
-        summary: "AI unsure — payout waits for a merged pull request.",
-      };
-    default: {
-      const _exhaustive: never = aiVerdict;
-      return _exhaustive;
-    }
-  }
+  return {
+    passed: true,
+    summary: "Hard facts pass — eligible for Bloxchain governance payout.",
+  };
 }
 
 /**
@@ -230,6 +214,7 @@ function AgentPayPanel({
   const mergeSha = prRejected || pullLife === "open" ? null : storedSha;
   const [payout, setPayout] = useState<MockPayout | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agentPaying, setAgentPaying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -276,7 +261,10 @@ function AgentPayPanel({
       setPayout(data.payout ?? null);
       notify(
         data.payout?.badge === "blocked" ? "error" : "success",
-        data.decision?.reason ?? data.payout?.reason ?? "Payout requested",
+        notificationBodyWithTx(
+          data.decision?.reason ?? data.payout?.reason ?? "Payout requested",
+          data.payout?.txHash,
+        ),
       );
     } catch {
       notify("error", "Payout agent could not be reached");
@@ -286,29 +274,37 @@ function AgentPayPanel({
   }
 
   const factsOk = !proof || proof.hardFacts.every((fact) => fact.ok);
-  const aiBlocks = proof?.aiVerdict === "fail";
+  const paying = busy || agentPaying;
   const requested = payout?.badge === "waiting" || payout?.badge === "allowed";
   const payDisabled =
-    busy ||
+    paying ||
     task.status === "paid" ||
     prRejected ||
     !canPay ||
     requested ||
     !factsOk ||
-    aiBlocks ||
     (task.proofType === "github_security_pr" && !mergeSha);
 
-  if (prRejected) {
-    return (
-      <div className="rounded-card border border-[#F6C8C3] bg-[#FFF1EF] px-4 py-3 text-[13px] text-[#C5221F]">
-        This pull request was cancelled, deleted, or closed without a merge. There is no
-        merge commit and no payment.
-      </div>
-    );
-  }
+  const payLabel = (() => {
+    if (paying) return "Paying…";
+    if (payout?.badge === "allowed") return "Paid";
+    if (payout?.badge === "waiting") return "Payout requested";
+    if (payout?.badge === "blocked") return "Payout blocked";
+    if (task.status === "paid") return "Paid";
+    return "Pay bounty";
+  })();
 
   return (
     <div className="space-y-4">
+      <PayoutAgentRail
+        taskId={task.id}
+        mode="run"
+        onPaying={setAgentPaying}
+        onPayout={(next, nextTask) => {
+          setPayout(next);
+          if (nextTask) onUpdated(nextTask);
+        }}
+      />
       <div className="rounded-card border border-mist-line bg-mist-inset/60 px-4 py-3">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
           Merge commit
@@ -326,7 +322,17 @@ function AgentPayPanel({
         <div className="space-y-2">
           <PayoutBadgePill badge={payout.badge} />
           {payout.reason ? (
-            <p className="text-[13px] text-ink-mute dark:text-slate-300">{payout.reason}</p>
+            <p className="text-[13px] text-ink-mute dark:text-slate-300">
+              <TxHashText text={payout.reason} />
+            </p>
+          ) : null}
+          {payout.txHash ? (
+            <p className="text-[12px]">
+              <TxHashLink
+                txHash={payout.txHash}
+                className="text-sky-deep"
+              />
+            </p>
           ) : null}
         </div>
       ) : (
@@ -342,13 +348,10 @@ function AgentPayPanel({
           type="button"
           className="btn-primary w-full"
           disabled={payDisabled}
+          aria-busy={paying}
           onClick={() => void pay()}
         >
-          {payout?.badge === "waiting"
-            ? "Payout requested"
-            : payout?.badge === "blocked"
-              ? "Payout blocked"
-              : "Pay bounty"}
+          {payLabel}
         </Pressable>
       ) : null}
     </div>
@@ -443,6 +446,8 @@ function AwaitingProof({
             />
           </div>
         ) : (
+          <div className="space-y-4">
+          <PayoutAgentRail taskId={task.id} mode="run" />
           <div className="rounded-card border border-dashed border-mist-line bg-mist-inset/50 px-5 py-10 text-center">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm">
               <FileSignature className="h-5 w-5 text-sky" strokeWidth={1.75} />
@@ -458,6 +463,7 @@ function AwaitingProof({
               {task.repo ? <span>{task.repo}</span> : null}
               {task.issue ? <span>· {task.issue}</span> : null}
             </div>
+          </div>
           </div>
         )}
       </section>
@@ -500,7 +506,7 @@ function ProofReviewBody({
     }
   }
 
-  const gate = debateGate(hardFacts, proof.aiVerdict);
+  const gate = debateGate(hardFacts);
   const factsOk = hardFacts.every((f) => f.ok);
 
   switch (task.proofType) {
@@ -573,7 +579,6 @@ function ProofReviewBody({
           </div>
           <div className="flex flex-wrap gap-2">
             <TaskStatusBadge status={pullLife === "rejected" ? "rejected" : task.status} />
-            <VerdictBadge verdict={proof.aiVerdict} />
             <Chip tone={gate.passed ? "success" : "danger"}>
               Gate {gate.passed ? "passed" : "held"}
             </Chip>
@@ -680,26 +685,6 @@ function ProofReviewBody({
               ))}
             </ul>
           </section>
-
-          <section data-enter className="surface p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Scale className="h-4 w-4 text-sky" strokeWidth={1.75} />
-              <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-                AI checklist
-              </h2>
-              <VerdictBadge verdict={proof.aiVerdict} />
-            </div>
-            <ul className="mt-4 space-y-2">
-              {proof.aiReasons.map((reason) => (
-                <li
-                  key={reason}
-                  className="rounded-card border border-mist-line bg-white-100 px-3 py-2.5 text-[13px] text-ink-mute dark:bg-white-100 dark:text-slate-300"
-                >
-                  {reason}
-                </li>
-              ))}
-            </ul>
-          </section>
         </div>
 
         <aside data-enter className="surface sticky top-6 space-y-5 p-5 lg:self-start">
@@ -735,26 +720,28 @@ function ProofReviewBody({
               },
               {
                 n: "2",
-                label: "AI checklist",
-                detail: proof.aiVerdict,
-                ok: proof.aiVerdict === "pass",
+                label: "Signed receipt",
+                detail: isGithub
+                  ? `PR #${proof.receipt?.prNumber ?? "—"} on file`
+                  : "Check-in on file",
+                ok: Boolean(proof.receipt || proof.payload),
               },
               {
                 n: "3",
                 label: "ENSv2 payee",
                 detail: task.workerEns,
-                ok: true,
+                ok: Boolean(task.workerEns?.includes(".")),
               },
               {
                 n: "4",
-                label: "Bloxchain",
+                label: "Bloxchain governance",
                 detail:
                   pullLife === "rejected"
                     ? "No merge commit. No payment."
                     : pullLife === "merged"
-                      ? (mergeShaFor(task, proof) ?? "Allowlist pays or blocks")
+                      ? (mergeShaFor(task, proof) ?? "ParticleCS Guard pays or blocks")
                       : "Allowlist pays after a merge commit",
-                ok: gate.passed,
+                ok: gate.passed && pullLife !== "rejected",
               },
             ].map((step) => (
               <li key={step.n} className="flex gap-3">

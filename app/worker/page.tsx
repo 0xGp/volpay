@@ -44,8 +44,8 @@ type DeskClaim = MockTaskClaim & {
 const phaseLabel: Record<AgentWorkPhase, string> = {
   awaiting_start: "Enter PR #",
   agent_working: "Checking merge",
-  pr_ready: "PR ready — submit proof",
-  proof_submitted: "Proof submitted",
+  pr_ready: "PR ready — Dev agent signing receipt",
+  proof_submitted: "Receipt signed · on organiser desk",
   paid: "Paid",
 };
 
@@ -83,12 +83,14 @@ export default function WorkerTasksPage() {
   const [liveConnected, setLiveConnected] = useState(false);
   const [deskLoading, setDeskLoading] = useState(true);
   const [linkedWallet, setLinkedWallet] = useState<string | null>(null);
+  const [balanceAddress, setBalanceAddress] = useState<string | null>(null);
+  const [payeeMismatch, setPayeeMismatch] = useState(false);
   const [workerEns, setWorkerEns] = useState<string | null>(null);
   const [receivedCount, setReceivedCount] = useState(0);
   const truncatedWallet = truncateAddress(linkedWallet);
   const needsPayoutWallet = githubConnected && !linkedWallet;
   const { balance: liveBalance, loading: balanceLoading } =
-    useLiveWalletBalance(linkedWallet, 15_000);
+    useLiveWalletBalance(balanceAddress ?? linkedWallet, 15_000);
   const liveEthLabel = liveBalance
     ? `${Number(liveBalance.eth).toLocaleString("en-US", { maximumFractionDigits: 4 })} ETH`
     : balanceLoading
@@ -117,7 +119,15 @@ export default function WorkerTasksPage() {
           tasks?: MockTask[];
           market?: MockTask[];
           claims?: DeskClaim[];
-          worker?: { ensName?: string; skillTags?: string[]; agentOn?: boolean };
+          worker?: {
+            ensName?: string;
+            skillTags?: string[];
+            agentOn?: boolean;
+            payoutAddress?: string | null;
+            balanceAddress?: string | null;
+            ensResolvedAddress?: string | null;
+            payeeMismatch?: boolean;
+          };
           capacity?: {
             remaining: number;
             unresolved: number;
@@ -142,6 +152,13 @@ export default function WorkerTasksPage() {
         setAgentOn(Boolean(data.worker?.agentOn));
         setAgentCapacity(data.capacity ?? null);
         setWorkerEns(ens);
+        const nextBalance =
+          data.worker?.balanceAddress?.trim().toLowerCase() ??
+          data.worker?.ensResolvedAddress?.trim().toLowerCase() ??
+          data.worker?.payoutAddress?.trim().toLowerCase() ??
+          null;
+        setBalanceAddress(nextBalance);
+        setPayeeMismatch(Boolean(data.worker?.payeeMismatch));
         const mine = ens && payRes.ok
           ? (pay.payouts ?? []).filter(
               (p) =>
@@ -161,6 +178,8 @@ export default function WorkerTasksPage() {
           setAgentOn(false);
           setAgentCapacity(null);
           setWorkerEns(null);
+          setBalanceAddress(null);
+          setPayeeMismatch(false);
           setReceivedCount(0);
           setDeskLoading(false);
         }
@@ -490,9 +509,11 @@ export default function WorkerTasksPage() {
         <MasonryPin>
           <section className="surface space-y-3 p-4">
             <p className="label-caps">Live wallet · Sepolia</p>
-            {linkedWallet ? (
+            {balanceAddress ?? linkedWallet ? (
               <div className="space-y-2 rounded-card border border-mist-line bg-mist-inset/50 p-3 dark:border-white/10">
-                <p className="break-all font-mono text-[11px] text-ink-mute">{linkedWallet}</p>
+                <p className="break-all font-mono text-[11px] text-ink-mute">
+                  {balanceAddress ?? linkedWallet}
+                </p>
                 <p className="font-display text-title font-semibold tabular-nums text-ink dark:text-white">
                   {liveEthLabel}
                 </p>
@@ -503,8 +524,13 @@ export default function WorkerTasksPage() {
                 {workerEns ? (
                   <p className="font-mono text-[11px] text-ink-faint">{workerEns}</p>
                 ) : null}
+                {payeeMismatch ? (
+                  <p className="text-[11px] text-[#C5221F]">
+                    ENS payee ≠ linked wallet — showing the address that received USDC.
+                  </p>
+                ) : null}
                 <a
-                  href={`https://sepolia.etherscan.io/address/${linkedWallet}`}
+                  href={`https://sepolia.etherscan.io/address/${balanceAddress ?? linkedWallet}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-primary inline-flex px-3 py-2 text-[13px]"

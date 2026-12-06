@@ -76,7 +76,7 @@ export default function WorkerSettingsPage() {
       <PageHeader
         eyebrow="Dev desk"
         title="Settings"
-        description="Connect GitHub and payout wallet. Agent tags and Start agent are on Profile."
+        description="Connect GitHub and payout wallet. Agent tags and the Dev agent switch are on Profile."
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -146,7 +146,7 @@ export default function WorkerSettingsPage() {
           )}
 
           <p className="text-[12px] text-ink-mute">
-            Manage agent tags and Start agent on{" "}
+            Manage agent tags and the Dev agent switch on{" "}
             <Link href="/worker/profile" className="font-semibold text-ink underline dark:text-white">
               Profile
             </Link>
