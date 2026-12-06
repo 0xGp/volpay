@@ -28,7 +28,7 @@ export function TxHashLink({
       target="_blank"
       rel="noopener noreferrer"
       title={txHash}
-      className={`font-mono underline-offset-2 hover:underline ${className}`.trim()}
+      className={`font-mono underline underline-offset-2 hover:opacity-80 ${className}`.trim()}
       onClick={(event) => {
         event.stopPropagation();
       }}

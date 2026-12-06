@@ -57,7 +57,9 @@ export {
 export {
   listFixtureImportRepos,
   listReposForAccessToken,
+  resolveImportableRepos,
   type GithubRepoHit,
+  type ImportReposResult,
 } from "@/lib/github/repos";
 export {
   githubIssueUrl,

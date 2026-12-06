@@ -160,3 +160,17 @@ export async function setAgentModes(input: {
         updatedAt: new Date().toISOString(),
       };
 }
+
+/**
+ * True when Settings toggles allow a live Sepolia submit and relay keys are set.
+ * Inputs: none. Output: boolean. Errors: none (DB miss → false for submit).
+ */
+export async function isLivePayoutSubmitEnabled(): Promise<boolean> {
+  if (!isRelaySubmitReady()) return false;
+  try {
+    const modes = await getAgentModes();
+    return modes.payoutAgentOn && modes.particleGuardOn;
+  } catch {
+    return false;
+  }
+}

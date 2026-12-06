@@ -3,11 +3,12 @@ import { isDatabaseConfigured } from "@/lib/db";
 import { getPullSnapshot, isGithubLive, parseRepoFullName } from "@/lib/github";
 import { GithubApiError } from "@/lib/github/rest";
 import { createDeskNotification } from "@/lib/notifications/notifications";
+import { autoSignGithubProofOnMerge } from "@/lib/proofs/auto-sign-on-merge";
 import { getLiveTask, updateLiveTask } from "@/lib/tasks/tasks";
 
 /**
  * POST /api/tasks/[id]/pr — worker enters PR #; server looks up merge SHA live and saves.
- * Also notifies the organiser desk.
+ * Dev agent then auto-signs the structured receipt for worker + organiser desks.
  */
 export async function POST(
   request: Request,
@@ -74,7 +75,7 @@ export async function POST(
     }
 
     const sha = snapshot.mergeCommitSha.toLowerCase();
-    const updated = await updateLiveTask(id, {
+    let updated = await updateLiveTask(id, {
       agentPrNumber: prNumber,
       agentMergeSha: sha,
       agentPhase: "pr_ready",
@@ -89,11 +90,37 @@ export async function POST(
       taskId: task.id,
     });
 
+    let autoSign: Awaited<ReturnType<typeof autoSignGithubProofOnMerge>> | null =
+      null;
+    try {
+      autoSign = await autoSignGithubProofOnMerge({
+        taskId: id,
+        prNumber,
+        mergeCommitSha: sha,
+        source: "manual_pr",
+      });
+      if (autoSign.task) updated = autoSign.task;
+    } catch (err) {
+      console.error(
+        "[api/tasks/id/pr] auto-sign failed",
+        err instanceof Error ? err.message : "unknown",
+      );
+    }
+
     return NextResponse.json({
       source: isGithubLive() ? "live" : "fixture",
       task: updated,
       pull: snapshot,
       repoParts: parseRepoFullName(task.repo),
+      autoSign: autoSign
+        ? {
+            status: autoSign.status,
+            reason: autoSign.status === "skipped" ? autoSign.reason : undefined,
+            allHardFactsPass:
+              autoSign.status === "signed" ? autoSign.allHardFactsPass : undefined,
+            proof: autoSign.proof,
+          }
+        : null,
     });
   } catch (err) {
     if (err instanceof GithubApiError) {

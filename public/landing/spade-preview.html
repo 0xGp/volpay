@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Spade frames</title>
+    <style>
+      body { margin: 0; background: #0b1220; color: #fff; font-family: system-ui; }
+      video { width: min(1200px, 100%); display: block; margin: 0 auto; }
+      #meta { padding: 12px 16px; font: 13px/1.4 ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <div id="meta">loading…</div>
+    <video id="v" src="/spade-website.mp4" muted playsinline></video>
+    <script>
+      const v = document.getElementById("v");
+      const meta = document.getElementById("meta");
+      const times = [0.3, 3, 6, 9, 12, 15, 18, 21, 24];
+      let i = 0;
+      window.__frame = 0;
+      v.addEventListener("loadedmetadata", () => {
+        meta.textContent = "duration " + v.duration.toFixed(1) + "s — seeking frame 0";
+        v.currentTime = times[0];
+      });
+      v.addEventListener("seeked", () => {
+        window.__frame = i;
+        meta.textContent =
+          "frame " + i + " @ " + v.currentTime.toFixed(1) + "s / " + v.duration.toFixed(1) + "s";
+      });
+      window.seekNext = () => {
+        i = Math.min(i + 1, times.length - 1);
+        v.currentTime = times[i];
+      };
+      window.seekTo = (n) => {
+        i = Math.max(0, Math.min(n, times.length - 1));
+        v.currentTime = times[i];
+      };
+    </script>
+  </body>
+</html>

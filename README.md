@@ -1,41 +1,107 @@
 # Volpay
 
-> A contributor **market board** for event volunteers, DAO contributors, and security/bug-bounty work: list → tag-match claim → assign ENSv2 → verify proof → payout **request** through a ParticleCS (Bloxchain) governed account that can only pay listed workers.
+> Contributor **market board** for event volunteers, DAO contributors, and security / bug-bounty work: **list → tag-match claim → assign ENSv2 → signed proof → payout request** through a ParticleCS (**Bloxchain**) governed account. The agent may only **request**; it never holds the treasury.
+
+<p align="center">
+  <img src="public/landing/shots/task-board.png" alt="Volpay organiser market / task board" width="920" />
+</p>
+
+<p align="center"><em>Organiser market board — the product surface judges should open first.</em></p>
 
 **Repo:** [https://github.com/0xGp/volpay](https://github.com/0xGp/volpay)  
-**Partner prizes:** ENS + ParticleCS. Uniswap is not in this submission ([ADR 009](docs/decisions/009-uniswap-treasury-fund.md) superseded).
+**Live demo:** [https://volpay-one.vercel.app](https://volpay-one.vercel.app)  
+**Partner prizes:** **ENS** + **ParticleCS (Bloxchain)** only. Uniswap is out of this submission ([ADR 009](docs/decisions/009-uniswap-treasury-fund.md) superseded).
 
-**Status:** live Postgres market board (free-typed tags, max 3; worker **Take over** on tag overlap), signed receipts, GitHub hard facts / PR watch, and a payout **request** are in the app. Matching is **rules-based** (no LLM). The checklist is not a live model call yet. On-chain allow and block still need the Bloxchain account. ETHGlobal Agentic Markets, due **Sun 6 Dec 2026, 18:00 WAT**.
+### Demo media (external — not in git)
 
-**Stack (accepted):** one Next.js (App Router) full-stack app — route groups, API route handlers and server actions — PostgreSQL with Drizzle, deploy on Vercel. See [docs/decisions/001-stack.md](docs/decisions/001-stack.md).
+Large binaries stay out of the repo. Use these slots for the ETHGlobal dashboard / judges:
 
-## Start here
-
-| If you are… | Read |
+| Asset | Link |
 |---|---|
-| An AI coding agent | [AGENTS.md](AGENTS.md) → [docs/SCOPE.md](docs/SCOPE.md) → [docs/architecture.md](docs/architecture.md) |
-| 0xGp (owner) | [docs/NEEDS.md](docs/NEEDS.md) (what you must set up), then [docs/SCOPE.md](docs/SCOPE.md) |
-| Judge / partner | [docs/operations/submission-info.md](docs/operations/submission-info.md), [docs/operations/judging-stand.md](docs/operations/judging-stand.md) |
-| Contributing / PRs | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Looking for pictures | [docs/diagrams/](docs/diagrams/README.md) (Mermaid + PNG) |
-| Looking for research | [docs/research/](docs/research/README.md) |
+| **Slides** (portfolio / prize deck) | _Paste your public slides URL here (`.pptx` is gitignored)_ |
+| **Demo video** (2–4 min) | _Paste your public video URL here (`.mp4` is gitignored)_ |
 
-## Core loop (short)
+---
 
-1. Organiser connects GitHub, **lists** a bounty on the market board (checklist, bounty, repo/issue, up to **3 typed tags**). Assignee optional at create.
-2. Worker sets skill tags → **Take over** (agent claims tag overlaps) or manual claim → organiser **Assign** → exclusive GitHub↔ENSv2 payee.
-3. After assign, worker agent **watches GitHub** for the human’s PR (or human enters PR #). Worker submits proof: signed check-in **or** a **signed structured GitHub proof receipt** — a PR URL alone is not proof.
-4. Code checks hard facts, then the AI proof-verifier checks the checklist (GitHub: on the merge commit).
-5. Small + hard-proof + listed worker: the payout agent signs a payout request.
-6. The Bloxchain account pays the listed worker, reverts for an unknown payee, or holds big payouts for the organiser.
+## Judges: where to look
 
-Feature deep-dive: [docs/features/market-board.md](docs/features/market-board.md) · [ADR 010](docs/decisions/010-marketplace-matching.md).
+| Start here | Why |
+|---|---|
+| **Live app → `/` then Open app → organiser** | Landing + market board ([task board shot](public/landing/shots/task-board.png) above) |
+| [docs/operations/judging-stand.md](docs/operations/judging-stand.md) | Five-category judging stand (technicality, originality, …) |
+| [docs/operations/submission-info.md](docs/operations/submission-info.md) | Project blurb + **required AI attribution** for the dashboard |
+| [docs/SCOPE.md](docs/SCOPE.md) | In / out of scope, definition of done, demo acceptance |
+| [docs/architecture.md](docs/architecture.md) | How the parts fit (Poteto-style architecture brief) |
+| [docs/diagrams/](docs/diagrams/README.md) | Pictures: system flow, payout sequence, agents, ERD |
+| [test/features/](test/features/README.md) | Spec `.md` files — acceptance cases used to validate AI output |
+| Partner sections below | ENS + ParticleCS docs, ADRs, diagrams |
 
-## Diagrams (point here)
+**Core money path (say this out loud):** signed receipt → **hard facts** (code) → ENS payee → **Bloxchain governance** (ParticleCS Guard). The payout agent **requests** only. AI checklist is **not** a money gate ([proofs](docs/features/proofs.md), [payouts](docs/features/payouts.md)).
 
-Mermaid sources + PNG renders live under [docs/diagrams/](docs/diagrams/README.md):
+---
 
-| Diagram | What it shows | Links |
+## How AI was used to build this (attribution)
+
+ETHGlobal allows Cursor / Claude / Copilot-class tools when the submission says where they were used and **humans still directed** the work. Specs, prompts, and plans ship in-repo.
+
+### Scaffolding — Poteto / Lauren architecture
+
+I started from a brief **architecture folder** in the style associated with **Lauren (Poteto)**: scope lock, ADRs, feature docs, agent roles, verification, and a supervisor gate — not “vibe code then document.”
+
+1. I gave the AI that architecture brief and asked it to act as a **senior engineer**: propose folder hierarchy, ADRs, agent ROLE/TASKS/VERIFICATION, and the money-path rules.
+2. I **validated** every major call: ENS as payee, Bloxchain roles (agent = `AGENT_REQUESTER` only), signed receipt ≠ URL, market list → claim → assign ([docs/decisions/](docs/decisions/README.md), [AGENTS.md](AGENTS.md), [agents/](agents/README.md)).
+3. Implementation followed **spec → code → selftest / `*.spec.md`**, not the reverse. Specs live under [test/features/](test/features/README.md); feature behaviour under [docs/features/](docs/features/README.md).
+
+### Coding
+
+AI was **heavily used** for implementation (App Router desks, Drizzle, GitHub hard facts, PR watch, auto-sign receipt, payout rail, landing). I directed:
+
+- money rules and refusals (`lib/payouts/decide.ts`, Bloxchain submit)
+- domain boundaries (`lib/`, `app/api/`)
+- “no invented tx hashes,” graceful degradation, ship-through-`dev`
+
+### UI / UX for developers
+
+I studied desk / developer-tool UX (dense but calm boards, masonry pins, clear ENS pay lines, few words on money screens) and **directed** the AI toward that language: organiser + worker desks, logo-only mark, soft motion, proof review without fake dashboards. Brand: [docs/brand/brand-identity.md](docs/brand/brand-identity.md). Screens: [docs/ui/screens/README.md](docs/ui/screens/README.md).
+
+### Documentation & research
+
+AI drafted and expanded docs; I validated against SCOPE and partner prize pages. Research folders stay as evidence: [docs/research/](docs/research/README.md) (ENS, GitHub proof, Particle/Bloxchain, OpenAI checklist research). Workflow: [docs/workflow/](docs/workflow/README.md).
+
+### Specs as validation
+
+`test/features/*.spec.md` are the contract. If the UI or agent drifts, the spec is the check judges can open without running the whole stack (examples: [market-board](test/features/market-board.spec.md), [payouts](test/features/payouts.spec.md), [worker PR pipeline](test/features/worker-human-pr-pipeline.spec.md)).
+
+Dashboard paste text: [docs/operations/submission-info.md](docs/operations/submission-info.md).
+
+---
+
+## Partner tools — where they show up
+
+### ENS
+
+| Read | What you’ll see |
+|---|---|
+| [docs/features/ens-identity.md](docs/features/ens-identity.md) | Org ENSv2 payees, resolve before pay |
+| [ADR 002](docs/decisions/002-ensv2-sepolia.md) | ENSv2 on Sepolia |
+| [ADR 008](docs/decisions/008-github-security-bounty-proof.md) | Signed receipt binds worker ENS |
+| Live UI | `/organiser/ens`, assign map, `pay → {github}.volpay.eth` |
+| Shot | [ENS lookup](public/landing/shots/ens-lookup.png) |
+
+### ParticleCS / Bloxchain
+
+| Read | What you’ll see |
+|---|---|
+| [blockchain/particlecs-bloxchain/README.md](blockchain/particlecs-bloxchain/README.md) | BasicAccount, roles, Sepolia |
+| [lib/bloxchain/README.md](lib/bloxchain/README.md) | Configure + submit (relay Broadcaster) |
+| [ADR 003](docs/decisions/003-bloxchain-governed-account.md) | Governed treasury |
+| [ADR 005](docs/decisions/005-relay-broadcaster.md) | Relay holds Broadcaster only |
+| [docs/features/payouts.md](docs/features/payouts.md) | Request → Guard → allow / revert |
+| Shot | [Bloxchain wallet](public/landing/shots/bloxchain-wallet.png) |
+
+### Diagrams (partner path)
+
+| Diagram | Shows | Links |
 |---|---|---|
 | System flow | Organiser → worker → verify → pay | [md](docs/diagrams/system-flow.md) · [png](docs/diagrams/png/system-flow.png) |
 | Payout sequence | Agent request → relay → Bloxchain | [md](docs/diagrams/payout-sequence.md) · [png](docs/diagrams/png/payout-sequence.png) |
@@ -43,50 +109,56 @@ Mermaid sources + PNG renders live under [docs/diagrams/](docs/diagrams/README.m
 | Data model ERD | Postgres entities | [md](docs/diagrams/data-model-erd.md) · [png](docs/diagrams/png/data-model-erd.png) |
 | Folder hierarchy | Repo layout | [md](docs/diagrams/folder-hierarchy.md) · [png](docs/diagrams/png/folder-hierarchy.png) |
 
-Narrative architecture (text): [docs/architecture.md](docs/architecture.md).
+Narrative architecture: [docs/architecture.md](docs/architecture.md).
 
-## Docs map (`docs/`)
+---
 
-Index: [docs/README.md](docs/README.md). Every subfolder has its own README.
+## Core loop (product)
 
-| Path | What’s inside | Start here |
-|---|---|---|
-| [docs/SCOPE.md](docs/SCOPE.md) | End goal, in/out of scope, definition of done, demo acceptance, cut list, risks | Scope lock |
-| [docs/NEEDS.md](docs/NEEDS.md) | What the owner must provide (no secrets) | Env / keys checklist |
-| [docs/architecture.md](docs/architecture.md) | On-chain vs off-chain parts and data flow | How pieces fit |
-| [docs/diagrams/](docs/diagrams/README.md) | Mermaid + PNG: system, payout, agents, ERD, folders | Pictures above |
-| [docs/features/](docs/features/README.md) | One doc per feature: [market-board](docs/features/market-board.md), [tasks](docs/features/tasks.md), [proofs](docs/features/proofs.md), [verification](docs/features/verification.md), [payouts](docs/features/payouts.md), [ens-identity](docs/features/ens-identity.md), [ai-agents](docs/features/ai-agents.md), [worker PR pipeline](docs/features/worker-human-pr-pipeline.md), [audit-log](docs/features/audit-log.md), [swaps](docs/features/swaps.md) (superseded) | Product behaviour |
-| [docs/decisions/](docs/decisions/README.md) | ADRs 000–010 (stack, ENS, Bloxchain, proof layers, market matching, …) | Locked decisions |
-| [docs/operations/](docs/operations/README.md) | Local setup, Sepolia demo, [submission-info](docs/operations/submission-info.md), [judging-stand](docs/operations/judging-stand.md), checklist | Run / submit / judge |
-| [docs/phases/](docs/phases/README.md) | Build phases (e.g. GitHub→ENS assign, deadline order) | What ships next |
-| [docs/workflow/](docs/workflow/README.md) | Reframe → plan → build → verify → PR review → continual learning | How agents work |
-| [docs/ui/](docs/ui/README.md) | Screens, flows, design tokens, design system, inspora refs | Interface design |
-| [docs/brand/](docs/brand/brand-identity.md) | Brand identity (desk look, logo mark) | Visual language |
-| [docs/research/](docs/research/README.md) | Problem research, competitors, prize requirements, OpenAI / GitHub / ENS notes | Background |
-| [docs/prompts/](docs/prompts/README.md) | Agent prompts (proof-verifier, supervisor, no-hallucination) | Prompt text |
-| [docs/questions/](docs/questions/README.md) | Open + hard questions; parking lot | Unresolved / parked |
-| [docs/reference/](docs/reference/README.md) | [module-map](docs/reference/module-map.md), [file-tracking](docs/reference/file-tracking.md), [glossary](docs/reference/glossary.md) | Index of files & terms |
+1. Organiser connects GitHub, **lists** a bounty (tags ≤ 3, checklist, bounty, repo/issue).
+2. Worker sets skill tags → **Take over** (rules match) or claim → organiser **assigns** exclusive GitHub↔ENSv2.
+3. Dev agent **watches GitHub**; on merge it **auto-signs** a structured receipt (URL alone is never proof).
+4. **Hard facts** check merge, SHA, bindings, ENS. Then **Bloxchain governance** (ParticleCS Guard) — payout agent requests only.
+5. Listed worker can be paid; unlisted / raw `0x` is blocked or reverted on-chain.
 
-## Repo folder map
+Deep-dive: [market-board](docs/features/market-board.md) · [ADR 010](docs/decisions/010-marketplace-matching.md) · [ai-agents](docs/features/ai-agents.md).
 
-| Folder | What’s inside | Docs pointer |
-|---|---|---|
-| [app/](app/README.md) | Next.js App Router: `/organiser`, `/worker`, `/board`, `app/api` | [docs/ui/screens](docs/ui/screens/README.md) |
-| [lib/](lib/README.md) | Domain: [tasks](lib/tasks/README.md), [claims](lib/claims/README.md), [market](lib/market/README.md), proofs, github, payouts, workers, ens, bloxchain, … | [docs/features/](docs/features/README.md) |
-| [db/](db/README.md) | Drizzle schema + migrations | [docs/decisions/006-database.md](docs/decisions/006-database.md), ERD [diagram](docs/diagrams/data-model-erd.md) |
-| [blockchain/](blockchain/README.md) | ENSv2 + Bloxchain setup / scripts | [docs/features/ens-identity.md](docs/features/ens-identity.md), [ADR 003](docs/decisions/003-bloxchain-governed-account.md) |
-| [agents/](agents/README.md) | Supervisor, organiser, proof-verifier, payout agent roles | [docs/features/ai-agents.md](docs/features/ai-agents.md), [agent-supervision](docs/diagrams/agent-supervision.md) |
-| [test/](test/README.md) | Feature + migration specs | e.g. [test/features/market-board.spec.md](test/features/market-board.spec.md) |
-| [deploy/](deploy/README.md) | Vercel / live demo notes | [docs/operations/](docs/operations/README.md) |
-| [scripts/](scripts/README.md) | Local / production helpers | [docs/operations/local-setup.md](docs/operations/local-setup.md) |
-| [docs/](docs/README.md) | All documentation (table above) | This section |
+**Stack:** Next.js App Router, Drizzle + Postgres, Vercel — [ADR 001](docs/decisions/001-stack.md).
 
-## Root files
+---
 
-| File | What it is |
+## Docs map
+
+Index: [docs/README.md](docs/README.md).
+
+| Path | Start here |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Agent entry point: rules, decisions, ship-through-`dev` |
-| [compose.yaml](compose.yaml) | Local PostgreSQL |
-| [.env.example](.env.example) | Placeholder variable names only — no secrets |
-| [FEEDBACK.md](FEEDBACK.md) | ParticleCS prize feedback file |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Branch, commit, and PR standards |
+| [docs/SCOPE.md](docs/SCOPE.md) | Scope lock + demo acceptance |
+| [docs/NEEDS.md](docs/NEEDS.md) | Owner env / keys (no secrets) |
+| [docs/features/](docs/features/README.md) | Market, proofs, payouts, ENS, agents, … |
+| [docs/decisions/](docs/decisions/README.md) | ADRs 000–010 |
+| [docs/operations/](docs/operations/README.md) | Local, Sepolia demo, submission, judging |
+| [docs/research/](docs/research/README.md) | Prize + partner research |
+| [docs/reference/file-tracking.md](docs/reference/file-tracking.md) | File inventory |
+| [AGENTS.md](AGENTS.md) | Agent entry + ship-through-`dev` |
+
+## Repo folders
+
+| Folder | Pointer |
+|---|---|
+| [app/](app/README.md) | `/organiser`, `/worker`, `/board`, APIs |
+| [lib/](lib/README.md) | Domain code (tasks, claims, proofs, github, payouts, bloxchain, ens) |
+| [db/](db/README.md) | Drizzle schema |
+| [blockchain/](blockchain/README.md) | ENS + Bloxchain |
+| [agents/](agents/README.md) | Role / tasks / verification |
+| [test/](test/README.md) | Feature + migration specs |
+| [FEEDBACK.md](FEEDBACK.md) | ParticleCS prize feedback |
+
+## Root
+
+| File | What |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Rules for coding agents |
+| [compose.yaml](compose.yaml) | Local Postgres |
+| [.env.example](.env.example) | Env names only — never real secrets |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branch / PR standards |

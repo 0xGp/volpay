@@ -6,8 +6,8 @@ import { getGithubConnectSession } from "@/lib/github/session";
 
 /**
  * POST /api/workers/me/takeover — agent claims open listings that match skill tags.
- * Human must have set profile tags first. Rules-based (no LLM).
- * Errors: 409 when agent capacity full (2/day or 2 unresolved).
+ * Human must turn the dev agent on and set profile tags first. Rules-based (no LLM).
+ * Errors: 409 when the agent is off, tags are missing, or capacity is full (2/day or 2 unresolved).
  */
 export async function POST() {
   if (!isDatabaseConfigured()) {
@@ -29,8 +29,9 @@ export async function POST() {
       message.includes("unresolved") ||
       message.includes("today") ||
       message.includes("max");
+    const agentOff = message.includes("Turn the dev agent");
     const status =
-      message.includes("skill tags") || capacityBlocked ? 409 : 500;
+      message.includes("skill tags") || capacityBlocked || agentOff ? 409 : 500;
     console.error("[api/workers/me/takeover]", message);
     let capacity = undefined;
     if (capacityBlocked) {

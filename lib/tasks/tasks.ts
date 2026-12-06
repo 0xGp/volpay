@@ -51,6 +51,7 @@ export function taskRowToMock(row: TaskRow): MockTask {
     agentPhase: (row.agentPhase as AgentWorkPhase | null) ?? undefined,
     agentPrNumber: row.agentPrNumber ?? undefined,
     agentMergeSha: row.agentMergeSha ?? undefined,
+    organiserEns: row.organiserEns ?? undefined,
   };
 }
 

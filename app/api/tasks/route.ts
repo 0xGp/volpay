@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
+import { getGithubConnectSession } from "@/lib/github/session";
 import { createDeskNotification } from "@/lib/notifications/notifications";
 import {
   createLiveTask,
@@ -7,7 +8,7 @@ import {
   listLiveTasks,
 } from "@/lib/tasks/tasks";
 import { normalizeMarketTags } from "@/lib/market/tags";
-import { liveExclusiveGithubEnsConflict } from "@/lib/workers/workers";
+import { getWorkerByGithubLogin, liveExclusiveGithubEnsConflict } from "@/lib/workers/workers";
 import type { ProofType } from "@/lib/mock/data";
 
 /**
@@ -59,9 +60,27 @@ export async function POST(request: Request) {
       githubLogin?: string;
       repo?: string;
       issue?: string;
-      organiserEns?: string;
       tags?: string[];
     };
+
+    const session = await getGithubConnectSession();
+    if (!session || session.role !== "organiser") {
+      return NextResponse.json(
+        { error: "Connect as an organiser before listing a bounty" },
+        { status: 401 },
+      );
+    }
+    const organiser = await getWorkerByGithubLogin(session.login);
+    const organiserEns = organiser?.ensName?.trim().toLowerCase() ?? "";
+    if (!organiserEns || !organiser?.payoutAddress) {
+      return NextResponse.json(
+        {
+          error:
+            "Link your wallet ENS before listing. A bounty can only be paid from your own fund.",
+        },
+        { status: 400 },
+      );
+    }
 
     const title = body.title?.trim() ?? "";
     const checklist = Array.isArray(body.checklist)
@@ -113,7 +132,7 @@ export async function POST(request: Request) {
       githubLogin: body.githubLogin,
       repo: body.repo,
       issue: body.issue,
-      organiserEns: body.organiserEns,
+      organiserEns,
       tags,
     });
 

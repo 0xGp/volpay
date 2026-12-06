@@ -36,6 +36,8 @@ const base = {
   alreadySettled: false,
   amountUsd: 10,
   pullLife: "merged" as const,
+  organiserEns: "ada.eth",
+  organiserAvailableUsd: 10,
 };
 
 const queued = decideAgentPayout(base);
@@ -91,7 +93,10 @@ const aiFail = decideAgentPayout({
   aiVerdict: "fail",
   receiptMergeSha: SHA,
 });
-check("failed AI checklist is refused", aiFail.outcome === "refuse");
+check(
+  "AI fail does not refuse when hard facts pass",
+  aiFail.outcome === "queue",
+);
 
 const raw = decideAgentPayout({ ...base, payeeIsEns: false });
 check(
@@ -137,6 +142,21 @@ check(
 );
 check("deleted pull is rejected", classifyPullLife({ found: false }) === "rejected");
 check("open pull is not rejected", classifyPullLife({ found: true, merged: false, state: "open" }) === "open");
+
+const unfunded = decideAgentPayout({ ...base, organiserAvailableUsd: 9 });
+check(
+  "another organiser's money is not used when this fund is short",
+  unfunded.outcome === "refuse" && unfunded.error.includes("not used"),
+);
+
+const untied = decideAgentPayout({ ...base, organiserEns: null });
+check("a bounty with no organiser fund is refused", untied.outcome === "refuse");
+
+const covered = decideAgentPayout(base);
+check(
+  "a covered bounty names only that organiser",
+  covered.outcome === "queue" && covered.reason.includes("ada.eth"),
+);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

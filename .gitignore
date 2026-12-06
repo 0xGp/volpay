@@ -2,8 +2,9 @@
 .env
 .env.local
 .env.*.local
+!.env.example
 
-# Next.js / Node (when the app is scaffolded)
+# Next.js / Node
 node_modules/
 .next/
 .vercel/
@@ -12,3 +13,12 @@ coverage/
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# Large demo media — share externally; link from README
+*.mp4
+public/**/*.mp4
+public/brand/*.pptx
+*.pptx
+
+# Local research dumps / agent reports
+reports/

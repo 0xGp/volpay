@@ -21,6 +21,7 @@ import {
 import {
   getWorkerByGithubLogin,
   upsertWorkerIdentity,
+  workerAgentOffReason,
 } from "@/lib/workers/workers";
 import {
   assertAgentCanPickup,
@@ -140,7 +141,8 @@ export async function createTaskClaim(input: {
 
 /**
  * Agent takeover: claim every open listing that overlaps the worker's skill tags.
- * Inputs: GitHub login. Outputs: claimed tasks + skip reasons. Errors: throws if no tags.
+ * Inputs: GitHub login. Outputs: claimed tasks + skip reasons.
+ * Errors: throws when the profile toggle is off, or when the worker has no tags.
  */
 export async function agentTakeOverClaims(githubLogin: string): Promise<{
   claimed: MockTaskClaim[];
@@ -151,6 +153,10 @@ export async function agentTakeOverClaims(githubLogin: string): Promise<{
   const login = githubLogin.trim().replace(/^@/, "");
   const worker = await getWorkerByGithubLogin(login);
   const workerTags = worker?.skillTags ?? [];
+  const agentOff = workerAgentOffReason(worker?.agentOn);
+  if (agentOff) {
+    throw new Error(agentOff);
+  }
   if (workerTags.length === 0) {
     throw new Error("Set skill tags on Profile before Take over");
   }

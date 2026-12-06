@@ -28,6 +28,14 @@ import { useMockSession } from "@/lib/mock/session-store";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
 import { setSubnameAddrOnchain } from "@/lib/ens/write-client";
 import {
+  fetchGithubMe,
+  type GithubMeResponse,
+} from "@/lib/github/connect-client";
+import {
+  formatChecklistLines,
+  formatChecklistText,
+} from "@/lib/tasks/checklist-format";
+import {
   connectBrowserWallet,
   readWalletSession,
 } from "@/lib/wallet/connect-client";
@@ -50,6 +58,7 @@ export default function CreateTaskPage() {
   const { toasts, notify } = useToasts();
   const { openConnect } = useConnectIdentity();
   const session = useMockSession();
+  const [githubMe, setGithubMe] = useState<GithubMeResponse | null>(null);
   const [importing, setImporting] = useState(false);
   const [importedRepo, setImportedRepo] = useState<string | null>(null);
   const [proofType, setProofType] = useState<ProofType>("github_security_pr");
@@ -86,17 +95,30 @@ export default function CreateTaskPage() {
     void (async () => {
       setReposLoading(true);
       try {
-        const res = await fetch("/api/github/repos", { cache: "no-store" });
+        const [me, res] = await Promise.all([
+          fetchGithubMe().catch(() => null),
+          fetch("/api/github/repos", { cache: "no-store" }),
+        ]);
         const data = (await res.json()) as {
           source?: "fixture" | "live";
           repos?: GithubRepoHit[];
           hint?: string;
+          error?: string;
         };
         if (cancelled) return;
-        setReposSource(data.source === "live" ? "live" : "fixture");
-        setRepos(data.repos ?? []);
+        if (me) setGithubMe(me);
+        const nextRepos = Array.isArray(data.repos) ? data.repos : [];
+        setReposSource(data.source === "live" && nextRepos.length > 0 ? "live" : "fixture");
+        // Never wipe the picker to zero when GitHub is connected — keep any rows returned.
+        setRepos(nextRepos);
+        if (nextRepos.length === 0 && data.hint) {
+          notify("error", data.hint);
+        }
       } catch {
-        if (!cancelled) setRepos([]);
+        if (!cancelled) {
+          setRepos([]);
+          setReposSource("fixture");
+        }
       } finally {
         if (!cancelled) setReposLoading(false);
       }
@@ -105,6 +127,10 @@ export default function CreateTaskPage() {
       cancelled = true;
     };
   }, [session.organiserGithubConnected]);
+
+  const organiserConnected =
+    (githubMe?.connected === true && githubMe.session?.role === "organiser") ||
+    session.organiserGithubConnected;
 
   useEffect(() => {
     /**
@@ -219,7 +245,13 @@ export default function CreateTaskPage() {
       issue?: { issueRef: string; htmlUrl: string; number: number };
     };
     if (!res.ok || !data.issue) {
-      notify("error", data.error ?? "Could not create GitHub issue");
+      const hint = data.error ?? "Could not create GitHub issue";
+      notify(
+        "error",
+        hint.includes("auth") || hint.includes("401") || hint.includes("expired")
+          ? `${hint} Reconnect GitHub as organiser, or update GITHUB_TOKEN.`
+          : hint,
+      );
       return null;
     }
     return { issueRef: data.issue.issueRef, htmlUrl: data.issue.htmlUrl };
@@ -368,7 +400,7 @@ export default function CreateTaskPage() {
         <p className="mt-2 text-body text-ink-mute dark:text-slate-400">
           Import a repo, then list the bounty on the market board. Optionally assign a GitHub user
           now, or leave open so worker agents can claim — pay still settles to an ENSv2 payee after
-          assign.
+          assign. Listing is human-only even when the agent is On.
         </p>
       </div>
 
@@ -382,12 +414,12 @@ export default function CreateTaskPage() {
                 Import repository
               </h2>
               <p className="mt-1 text-[12px] text-ink-mute">
-                {reposSource === "live"
-                  ? "Your connected GitHub repos — pick any to unlock create task."
+                {organiserConnected || reposSource === "live"
+                  ? "Your connected GitHub repos — search and pick one to unlock create task."
                   : "Connect GitHub as organiser to import any of your repos. Fixture list shown until then."}
               </p>
             </div>
-            {reposSource !== "live" ? (
+            {!organiserConnected && reposSource !== "live" ? (
               <Pressable
                 type="button"
                 className="btn-primary"
@@ -396,7 +428,11 @@ export default function CreateTaskPage() {
                 Connect
               </Pressable>
             ) : (
-              <Chip tone="info">Live · {repos.length} repos</Chip>
+              <Chip tone="info">
+                {reposSource === "live"
+                  ? `Live · ${repos.length} repos`
+                  : `Connected · ${repos.length} repos`}
+              </Chip>
             )}
           </div>
 
@@ -500,10 +536,7 @@ export default function CreateTaskPage() {
             const fd = new FormData(form);
             const title = String(fd.get("title") ?? "").trim();
             const checklistRaw = String(fd.get("checklist") ?? "");
-            const checklist = checklistRaw
-              .split("\n")
-              .map((line) => line.trim())
-              .filter(Boolean);
+            const checklist = formatChecklistLines(checklistRaw);
             const bountyUsd = Number(fd.get("bounty"));
             if (!title || checklist.length === 0 || !Number.isFinite(bountyUsd)) {
               notify("error", "Title, checklist, and bounty are required.");
@@ -660,12 +693,32 @@ export default function CreateTaskPage() {
 
           <label className="block space-y-1.5">
             <span className="label-caps">Checklist (one per line)</span>
+            <p className="text-[12px] text-ink-mute">
+              Paste items separated by <span className="font-mono"> / </span> —
+              each becomes its own line.
+            </p>
             <textarea
               required
               name="checklist"
               rows={4}
-              placeholder={"Reproduce issue\nPatch the bug\nAdd regression test\nMerged PR"}
+              placeholder={
+                "Add button component / Show copied feedback / Add unit test / Merged PR"
+              }
               className="input-field focus-ring"
+              onPaste={(event) => {
+                const text = event.clipboardData.getData("text");
+                if (!text || !/\s+\/\s+/.test(text)) return;
+                event.preventDefault();
+                const formatted = formatChecklistText(text);
+                const el = event.currentTarget;
+                const start = el.selectionStart;
+                const end = el.selectionEnd;
+                const next =
+                  el.value.slice(0, start) + formatted + el.value.slice(end);
+                el.value = formatChecklistText(next);
+                const caret = start + formatted.length;
+                el.setSelectionRange(caret, caret);
+              }}
             />
           </label>
 

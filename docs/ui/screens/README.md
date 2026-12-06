@@ -4,7 +4,7 @@ Mock UI routes (Next.js App Router). Data: `lib/mock/data.ts`.
 
 | Screen | Who | Route | Shows |
 |---|---|---|---|
-| Landing | Anyone | `/` | Role chooser Organiser / Worker |
+| Landing | Anyone | `/` | Framed marketing page: graph hero backdrop, product shots (task board → ENS → Bloxchain), how it works, ENS + ParticleCS, agents. **Open app** opens join modal (developer / organiser) and stores `volpay.landing.role` |
 | Agent CLI | Organiser / Worker | top-right chrome | Terminal dropdown (SquareTerminal): streams agent activity when Dev agent / payout agent is On |
 | Task board | Organiser | `/organiser` | Live board (tasks, bounty, ENS, status); BoardStatusFilter keeps multi-column masonry pins per card (not a single lane); CardSkeleton while loading; merges optimistic new task |
 | Worker desk | Worker | `/worker` | Stat + CardGridSkeleton until `/api/workers/me` resolves; open market + Take over + claims preview + assignments |

@@ -23,12 +23,13 @@ Organiser mock-connects a GitHub org/repo (`MOCK_CONNECTED_GITHUB` in UI-first),
 ## Verify path (ADR 004 layers)
 
 1. **Hard facts (code):** signature binds receipt fields; PR merged; SHA match; repo/issue bind to task; worker ENS resolves and matches assignment; task not paid before.
-2. **AI checklist:** verdict on the merge commit / security-fix checklist (pass / fail / unsure + reasons).
-3. **On-chain money rules:** Bloxchain allowlist payout (payout agent requests only).
+2. **Signed receipt + ENSv2 payee** on the assigned task.
+3. ~~AI checklist~~ — **not a money gate** (owner 6 Dec 2026). Stored verdict may remain for audit; it does not block pay.
+4. **On-chain governance:** Bloxchain / ParticleCS Guard allowlist (payout agent requests only).
 
 ### Organiser validation debate (UI)
 
-Proof review (`/organiser/proofs/[id]`) is a client desk: receipt fields (not a raw JSON dump), the **full merge commit hash**, hard-fact rows, AI checklist, sticky validation debate. The hash is shown only when GitHub reports the pull request **merged**. **Pay bounty** asks the payout agent to request that bounty for that hash. There is no organiser reject control. **Rejected** appears only when the pull request is cancelled, deleted, or closed without a merge — then the desk shows no merge commit and no payment. Fail → the pay button stays disabled. Payee shown as GitHub profile + **ENSv2** (`pay → …`), never personal ENS.
+Proof review (`/organiser/proofs/[id]`): receipt fields, **full merge commit hash**, hard-fact rows, and a four-step gate ending in **Bloxchain governance**. No AI checklist panel. When hard facts pass, the payout agent may request. **Pay bounty** is the manual retry. **Rejected** only when the PR closed without a merge. Payee shown as GitHub profile + **ENSv2** (`pay → …`).
 
 Photo/link proofs stay organiser-review only (out of MVP AI checks).
 
@@ -38,7 +39,7 @@ Photo/link proofs stay organiser-review only (out of MVP AI checks).
 |---|---|
 | Mock types + fixtures (`MockGithubProofReceipt`, PR fixtures) | Present in `lib/mock/data.ts` |
 | Mock hard-fact + signature verify | Present in `lib/mock/verify-proof.ts` (+ `verify-proof.selftest.ts`) |
-| Worker submit UI | Dedicated **Submit** desk: sidebar → `/worker/submit` + `/worker/submit/[id]`. Two columns: **checklist** \| **multi-step sign proof receipt** (bound fields → PR+SHA → review & sign). Task detail is a **human** PR pipeline (enter PR # → auto merge SHA → **auto-save + organiser notify** when the merge commit SHA exists; agent watch-prs does the same). No URL paste. Submissions table + toasts on the submit page |
+| Worker submit UI | Dedicated **Submit** desk remains as fallback. Primary path: Dev agent **auto-signs** the structured receipt when merge is detected (`watch-prs` or `POST …/pr` → `lib/proofs/auto-sign-on-merge.ts`). Receipt is stored live and shown on worker + organiser desks. No URL paste. |
 | Organiser create-task / proof review | Repo/issue + mock GitHub connect; review shows receipt JSON + live hard facts |
 | `lib/github` hard facts + PR/user REST | Wired — fixture by default; live when `GITHUB_TOKEN` set |
 | OAuth Connect + `/api/github/verify` + assign search API | Wired — OAuth when env set; mock Connect fallback; create-task search + submit verify call APIs |

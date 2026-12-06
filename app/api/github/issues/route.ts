@@ -1,12 +1,86 @@
 import { NextResponse } from "next/server";
 import { createGithubIssue } from "@/lib/github/issues";
+import { parseRepoFullName } from "@/lib/github/config";
 import { GithubApiError } from "@/lib/github/rest";
 import { getGithubConnectSession } from "@/lib/github/session";
-import { getGithubConfig } from "@/lib/github/config";
 
 /**
- * POST /api/github/issues — create a live issue on the selected repo.
- * Prefers organiser OAuth token; falls back to GITHUB_TOKEN.
+ * Probes whether the organiser OAuth token can read the repo.
+ */
+async function probeRepoAccess(
+  token: string,
+  owner: string,
+  name: string,
+): Promise<{ ok: boolean; status: number; message: string | null }> {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${owner}/${name}`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "volpay-hackathon",
+      },
+      cache: "no-store",
+    });
+    let message: string | null = null;
+    if (!res.ok) {
+      try {
+        const body = (await res.json()) as { message?: string };
+        message = body.message?.trim().slice(0, 200) ?? null;
+      } catch {
+        message = null;
+      }
+    }
+    return { ok: res.ok, status: res.status, message };
+  } catch {
+    return { ok: false, status: 0, message: "network error" };
+  }
+}
+
+/**
+ * GET /api/github/issues?repo=owner/name — organiser OAuth health (no GITHUB_TOKEN).
+ */
+export async function GET(request: Request) {
+  const repo = new URL(request.url).searchParams.get("repo")?.trim() ?? "";
+  if (!repo.includes("/")) {
+    return NextResponse.json(
+      { error: "repo query (owner/name) is required" },
+      { status: 400 },
+    );
+  }
+  let owner: string;
+  let name: string;
+  try {
+    ({ owner, name } = parseRepoFullName(repo));
+  } catch {
+    return NextResponse.json({ error: "Invalid repo" }, { status: 400 });
+  }
+
+  const session = await getGithubConnectSession();
+  const oauth =
+    session?.role === "organiser" ? session.accessToken?.trim() || null : null;
+
+  const oauthProbe = oauth
+    ? await probeRepoAccess(oauth, owner, name)
+    : null;
+
+  return NextResponse.json({
+    repo: `${owner}/${name}`,
+    organiserConnected: Boolean(session?.role === "organiser"),
+    oauth: oauth
+      ? { present: true, ...oauthProbe }
+      : {
+          present: false,
+          ok: false,
+          status: 0,
+          message: "Connect GitHub as organiser (OAuth) to create issues",
+        },
+    canCreate: Boolean(oauthProbe?.ok),
+  });
+}
+
+/**
+ * POST /api/github/issues — create issue as the connected organiser (OAuth only).
  */
 export async function POST(request: Request) {
   try {
@@ -26,13 +100,12 @@ export async function POST(request: Request) {
 
     const session = await getGithubConnectSession();
     const oauthToken =
-      session?.role === "organiser" ? session.accessToken : undefined;
-    const envToken = getGithubConfig().token;
-    if (!oauthToken && !envToken) {
+      session?.role === "organiser" ? session.accessToken?.trim() : undefined;
+    if (!oauthToken) {
       return NextResponse.json(
         {
           error:
-            "Connect GitHub as organiser (repo scope) or set GITHUB_TOKEN to create issues",
+            "Connect GitHub as organiser to create issues. Log out and Connect again if your session expired.",
         },
         { status: 401 },
       );
@@ -42,21 +115,25 @@ export async function POST(request: Request) {
       repo,
       title,
       body: body.body,
-      accessToken: oauthToken || undefined,
+      accessToken: oauthToken,
     });
 
     return NextResponse.json({
-      source: oauthToken ? "oauth" : "token",
+      source: "oauth",
       issue,
+      login: session?.login ?? null,
     });
   } catch (err) {
     if (err instanceof GithubApiError) {
+      const permissionHint =
+        err.status === 401
+          ? "Organiser GitHub session expired — Log out and Connect again"
+          : err.status === 403 || err.status === 404
+            ? `${err.message || "No Issues write access on this repo"} — use a repo you can write, or reconnect organiser GitHub`
+            : err.message || "GitHub upstream error";
       return NextResponse.json(
         {
-          error:
-            err.status === 404
-              ? "Repo not found or token lacks Issues write access"
-              : "GitHub upstream error",
+          error: permissionHint,
           status: err.status,
         },
         { status: 502 },

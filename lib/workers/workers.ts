@@ -18,6 +18,8 @@ export interface UpsertWorkerInput {
   skillTags?: string[] | null;
   portfolioUrl?: string | null;
   agentDescription?: string | null;
+  /** When set, turns the dev agent on or off. Omitted leaves the stored value. */
+  agentOn?: boolean;
 }
 
 export interface LinkedIdentity {
@@ -67,6 +69,7 @@ export async function upsertWorkerIdentity(
         ...(input.agentDescription !== undefined
           ? { agentDescription: input.agentDescription }
           : {}),
+        ...(input.agentOn !== undefined ? { agentOn: input.agentOn } : {}),
         updatedAt: now,
       })
       .where(eq(workers.id, existing.id))
@@ -90,6 +93,7 @@ export async function upsertWorkerIdentity(
       skillTags: normalizeMarketTags(input.skillTags ?? []),
       portfolioUrl: input.portfolioUrl ?? null,
       agentDescription: input.agentDescription ?? null,
+      agentOn: input.agentOn ?? false,
       createdAt: now,
       updatedAt: now,
     })
@@ -186,8 +190,21 @@ export async function listWorkers(): Promise<WorkerRow[]> {
   return db.select().from(workers);
 }
 
+/** Shown when Take over runs while the profile toggle is off. */
+export const AGENT_OFF_ERROR = "Turn the dev agent on from Profile";
+
 /**
- * Updates agent profile fields for market claims (tags / portfolio / description).
+ * Blocks Take over while the profile toggle is off.
+ * Inputs: stored agentOn flag. Output: error string, or null when the agent may claim.
+ */
+export function workerAgentOffReason(
+  agentOn: boolean | null | undefined,
+): string | null {
+  return agentOn === true ? null : AGENT_OFF_ERROR;
+}
+
+/**
+ * Updates agent profile fields for market claims (tags / portfolio / description / on-off).
  * Inputs: GitHub login + profile fields. Outputs: worker row.
  * Errors: throws if worker missing or DB failure.
  */
@@ -198,6 +215,7 @@ export async function updateWorkerAgentProfile(
     skillTags?: string[] | null;
     portfolioUrl?: string | null;
     agentDescription?: string | null;
+    agentOn?: boolean;
   },
 ): Promise<WorkerRow> {
   const login = githubLogin.trim().replace(/^@/, "");
@@ -209,6 +227,7 @@ export async function updateWorkerAgentProfile(
       skillTags: patch.skillTags,
       portfolioUrl: patch.portfolioUrl,
       agentDescription: patch.agentDescription,
+      agentOn: patch.agentOn,
       markConnected: true,
     });
   }
@@ -230,6 +249,8 @@ export async function updateWorkerAgentProfile(
       patch.agentDescription !== undefined
         ? patch.agentDescription
         : existing.agentDescription,
+    agentOn:
+      patch.agentOn !== undefined ? patch.agentOn : existing.agentOn,
   });
 }
 
