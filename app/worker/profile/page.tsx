@@ -25,6 +25,16 @@ interface WorkerProfile {
   agentDescription?: string | null;
 }
 
+interface AgentCapacity {
+  pickupsToday: number;
+  unresolved: number;
+  maxPickupsPerDay: number;
+  maxUnresolved: number;
+  remaining: number;
+  blockedReason: "daily_limit" | "unresolved_full" | null;
+  error: string | null;
+}
+
 /**
  * Worker Profile tab: view / edit agent setup and Start agent (Take over).
  */
@@ -40,6 +50,7 @@ export default function WorkerProfilePage() {
   const [agentDescription, setAgentDescription] = useState("");
   const [saving, setSaving] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [capacity, setCapacity] = useState<AgentCapacity | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -47,6 +58,7 @@ export default function WorkerProfilePage() {
       const data = (await res.json()) as {
         connected?: boolean;
         worker?: WorkerProfile | null;
+        capacity?: AgentCapacity;
       };
       if (!res.ok) {
         setLoading(false);
@@ -57,6 +69,7 @@ export default function WorkerProfilePage() {
       setSkillTags(data.worker?.skillTags ?? []);
       setPortfolioUrl(data.worker?.portfolioUrl ?? "");
       setAgentDescription(data.worker?.agentDescription ?? "");
+      setCapacity(data.capacity ?? null);
     } catch {
       // keep prior
     } finally {
@@ -162,11 +175,15 @@ export default function WorkerProfilePage() {
             <Pressable
               type="button"
               className="btn-primary gap-2"
-              disabled={starting}
+              disabled={starting || (capacity?.remaining ?? 1) <= 0}
               onClick={() => void startAgent()}
             >
               <Bot className="h-4 w-4" strokeWidth={1.75} />
-              {starting ? "Starting…" : "Start agent"}
+              {starting
+                ? "Starting…"
+                : (capacity?.remaining ?? 1) <= 0
+                  ? "At capacity"
+                  : "Start agent"}
             </Pressable>
           ) : undefined
         }
@@ -214,6 +231,25 @@ export default function WorkerProfilePage() {
                 ))
               )}
             </div>
+            {capacity ? (
+              <div className="rounded-card border border-mist-line p-3 dark:border-white/10">
+                <p className="label-caps">Agent capacity</p>
+                <p className="mt-1 text-[13px] text-ink dark:text-white">
+                  Open {capacity.unresolved}/{capacity.maxUnresolved} · today{" "}
+                  {capacity.pickupsToday}/{capacity.maxPickupsPerDay}
+                </p>
+                {capacity.error ? (
+                  <p className="mt-2 text-[12px] text-[#C5221F]" role="alert">
+                    {capacity.error}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[12px] text-ink-mute">
+                    {capacity.remaining} pickup
+                    {capacity.remaining === 1 ? "" : "s"} remaining
+                  </p>
+                )}
+              </div>
+            ) : null}
             {worker?.portfolioUrl ? (
               <a
                 href={worker.portfolioUrl}

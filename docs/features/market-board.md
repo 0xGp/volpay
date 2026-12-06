@@ -23,6 +23,10 @@ The organiser/public **task board is the market board**. Organisers list bountie
 
 Free-typed (type + Enter → chip), max **3** per task or worker. Normalized to lowercase slugs for exact overlap match. Suggestions are optional hints only (`lib/market/tags.ts`).
 
+## Agent capacity (error control)
+
+Worker agent may pick up at most **2 issues per UTC day**, and may hold at most **2 unresolved** issues (pending claim or assigned work not paid/rejected). If either cap is hit, claim / Take over returns **409** with a clear error (`AGENT_DAILY_LIMIT` / unresolved-full message). Capacity is exposed on `GET /api/workers/me` as `capacity` (`lib/claims/capacity.ts`).
+
 ## APIs
 
 - `POST /api/tasks` — list (tags required if open) or direct assign

@@ -23,6 +23,11 @@ import {
   upsertWorkerIdentity,
 } from "@/lib/workers/workers";
 import type { MockTask } from "@/lib/mock/data";
+import {
+  assertAgentCanPickup,
+  getAgentCapacity,
+  type AgentCapacityState,
+} from "@/lib/claims/capacity";
 
 /**
  * Maps a claim row to the UI shape.
@@ -53,6 +58,8 @@ export async function createTaskClaim(input: {
 }): Promise<MockTaskClaim> {
   const login = input.githubLogin.trim().replace(/^@/, "");
   if (!login) throw new Error("Connect GitHub first");
+
+  await assertAgentCanPickup(login);
 
   const task = await getLiveTask(input.taskId);
   if (!task) throw new Error("Task not found");
@@ -133,13 +140,16 @@ export async function agentTakeOverClaims(githubLogin: string): Promise<{
   claimed: MockTaskClaim[];
   matched: MockTask[];
   skipped: { taskId: string; reason: string }[];
+  capacity: AgentCapacityState;
 }> {
   const login = githubLogin.trim().replace(/^@/, "");
   const worker = await getWorkerByGithubLogin(login);
   const workerTags = worker?.skillTags ?? [];
   if (workerTags.length === 0) {
-    throw new Error("Set up to 3 skill tags in Settings before Take over");
+    throw new Error("Set skill tags on Profile before Take over");
   }
+
+  let capacity = await assertAgentCanPickup(login);
 
   const listings = await listLiveMarketListings();
   const claimed: MockTaskClaim[] = [];
@@ -147,6 +157,13 @@ export async function agentTakeOverClaims(githubLogin: string): Promise<{
   const skipped: { taskId: string; reason: string }[] = [];
 
   for (const task of listings) {
+    if (capacity.remaining <= 0) {
+      skipped.push({
+        taskId: task.id,
+        reason: capacity.error ?? "Agent capacity full",
+      });
+      continue;
+    }
     if (!tagsMatch(task.tags, workerTags)) {
       skipped.push({ taskId: task.id, reason: "no tag overlap" });
       continue;
@@ -159,11 +176,14 @@ export async function agentTakeOverClaims(githubLogin: string): Promise<{
         requireTagMatch: true,
       });
       claimed.push(claim);
+      capacity = await getAgentCapacity(login);
     } catch (err) {
       skipped.push({
         taskId: task.id,
         reason: err instanceof Error ? err.message : "claim failed",
       });
+      capacity = await getAgentCapacity(login);
+      if (capacity.remaining <= 0) break;
     }
   }
 
@@ -172,11 +192,11 @@ export async function agentTakeOverClaims(githubLogin: string): Promise<{
       audience: "worker",
       kind: "agent",
       title: "Agent claimed listings",
-      body: `Take over claimed ${claimed.length} matching bount${claimed.length === 1 ? "y" : "ies"}`,
+      body: `Take over claimed ${claimed.length} matching bount${claimed.length === 1 ? "y" : "ies"} (${capacity.unresolved}/${capacity.maxUnresolved} open)`,
     });
   }
 
-  return { claimed, matched, skipped };
+  return { claimed, matched, skipped, capacity };
 }
 
 /**

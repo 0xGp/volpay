@@ -8,7 +8,7 @@ Submission copy for judges: [submission info](../operations/submission-info.md) 
 
 | Agent | Runs when | Does | Must never |
 |---|---|---|---|
-| **Worker agent (match)** | Human sets tags + **Take over** | Claim open listings with tag overlap; later poll GitHub for PRs | Pay; invent ENS; skip organiser assign |
+| **Worker agent (match)** | Human sets tags + **Take over** | Claim open listings with tag overlap (max 2/day, max 2 unresolved); later poll GitHub for PRs | Pay; invent ENS; skip organiser assign; exceed capacity |
 | **Proof-verifier** | After hard facts on a submitted proof | AI checklist → pass / fail / unsure + reasons | Move money; skip hard facts |
 | **Payout agent** | Auto-pay rules pass, or organiser **Pay bounty** | Resolve worker ENS; sign AGENT_REQUESTER payout **request** | Hold Owner/Broadcaster; pay unlisted; call Uniswap |
 
