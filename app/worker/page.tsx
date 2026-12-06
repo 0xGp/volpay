@@ -8,6 +8,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { Masonry, MasonryPin } from "@/components/ui/masonry";
+import {
+  CardGridSkeleton,
+  StatRowSkeleton,
+} from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard, IconPayout, IconTasks } from "@/components/ui/icons";
@@ -71,6 +75,7 @@ export default function WorkerTasksPage() {
     error: string | null;
   } | null>(null);
   const [liveConnected, setLiveConnected] = useState(false);
+  const [deskLoading, setDeskLoading] = useState(true);
   const [linkedWallet, setLinkedWallet] = useState<string | null>(null);
   const truncatedWallet = truncateAddress(linkedWallet);
   const needsPayoutWallet = githubConnected && !linkedWallet;
@@ -105,13 +110,18 @@ export default function WorkerTasksPage() {
             error: string | null;
           };
         };
-        if (cancelled || !res.ok) return;
+        if (cancelled) return;
+        if (!res.ok) {
+          setDeskLoading(false);
+          return;
+        }
         setLiveConnected(Boolean(data.connected));
         setLiveTasks(data.tasks ?? []);
         setMarketTasks(data.market ?? []);
         setMyClaims(data.claims ?? []);
         setSkillTags(data.worker?.skillTags ?? []);
         setAgentCapacity(data.capacity ?? null);
+        setDeskLoading(false);
       } catch {
         if (!cancelled) {
           setLiveConnected(false);
@@ -120,6 +130,7 @@ export default function WorkerTasksPage() {
           setMyClaims([]);
           setSkillTags([]);
           setAgentCapacity(null);
+          setDeskLoading(false);
         }
       }
     }
@@ -338,6 +349,13 @@ export default function WorkerTasksPage() {
         }
       />
 
+      {deskLoading ? (
+        <>
+          <StatRowSkeleton />
+          <CardGridSkeleton cards={5} includeProfile />
+        </>
+      ) : (
+        <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
           label="To start"
@@ -642,6 +660,8 @@ export default function WorkerTasksPage() {
           })
         )}
       </Masonry>
+        </>
+      )}
     </PageEnter>
   );
 }

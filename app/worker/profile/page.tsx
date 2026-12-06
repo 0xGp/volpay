@@ -9,6 +9,7 @@ import { AgentSetupFields } from "@/components/identity/agent-setup-fields";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/page-header";
+import { ProfileSkeleton } from "@/components/ui/skeleton";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { useConnectIdentity } from "@/components/identity/connect-identity-context";
 import { marketTagLabel } from "@/lib/market/tags";
@@ -190,7 +191,7 @@ export default function WorkerProfilePage() {
       />
 
       {loading ? (
-        <p className="text-[13px] text-ink-mute">Loading…</p>
+        <ProfileSkeleton />
       ) : !connected ? (
         <section className="surface space-y-4 p-6">
           <p className="text-[13px] text-ink-mute">
