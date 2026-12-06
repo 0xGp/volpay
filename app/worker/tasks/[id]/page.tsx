@@ -295,10 +295,12 @@ function GithubHumanTaskView(props: {
 
   /**
    * Saves PR + merge SHA live and notifies the organiser desk.
-   * Inputs: quiet skips error toasts (used by auto-save). Output: whether save succeeded.
+   * Inputs: quiet skips error toasts (auto-save); force always POSTs (Save click).
+   * Output: whether save succeeded.
    */
-  async function savePr(opts?: { quiet?: boolean }): Promise<boolean> {
+  async function savePr(opts?: { quiet?: boolean; force?: boolean }): Promise<boolean> {
     const quiet = opts?.quiet === true;
+    const force = opts?.force === true;
     const n = Number(prNumber);
     if (!Number.isInteger(n) || n < 1) {
       if (!quiet) notify("error", "Enter a valid PR number.");
@@ -309,7 +311,12 @@ function GithubHumanTaskView(props: {
       return false;
     }
     const sha = mergeSha.toLowerCase();
-    if (autoSavedShaRef.current === sha && task.agentMergeSha?.toLowerCase() === sha) {
+    // Auto-save only: skip duplicate POST. Manual Save always hits the API.
+    if (
+      !force &&
+      autoSavedShaRef.current === sha &&
+      task.agentMergeSha?.toLowerCase() === sha
+    ) {
       return true;
     }
     setSaving(true);
@@ -464,7 +471,7 @@ function GithubHumanTaskView(props: {
           type="button"
           className="btn-primary"
           disabled={saving || lookupState !== "ok"}
-          onClick={() => void savePr()}
+          onClick={() => void savePr({ force: true })}
         >
           {saving ? "Saving…" : "Save · notify organiser"}
         </Pressable>
