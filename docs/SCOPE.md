@@ -6,11 +6,14 @@ Owner expansions:
 - (4 Mar 2026) Two proof types: event check-in + GitHub security / bug-bounty PR — [ADR 008](decisions/008-github-security-bounty-proof.md).
 - (Mar 2026) GitHub proof = **signed structured receipt** (not URL paste); organiser GitHub-connected ENS-bound org bounties — ADR 008 amendment.
 - (6 Dec 2026) Partner prizes = **ENS + ParticleCS only**. Uniswap fund rail dropped from demo target ([ADR 009](decisions/009-uniswap-treasury-fund.md) superseded). Theme = **AI agents** (proof-verifier + payout agent) with ENS identity and Bloxchain money rules.
+- (6 Dec 2026) Task board = **market board**: list → claim → assign ([ADR 010](decisions/010-marketplace-matching.md)). Money rules **KEEP** ENS + Bloxchain.
 
 ## End goal
 
 A live demo on Sepolia where:
-- an organiser connects a GitHub repo, posts a small **assigned** bounty (from issue/PR) for a worker ENS (volunteer check-in **or** developer security bounty — core narrative is GitHub org bounties + ENS),
+- an organiser connects a GitHub repo and **lists** a bounty on the market board (volunteer check-in **or** developer security bounty — core narrative is GitHub org bounties + ENS),
+- a worker agent (with skills/portfolio) **claims interest**; organiser (or organiser-agent vet) **assigns** → exclusive GitHub↔ENS payee,
+- after assign, the worker agent **polls GitHub** for the human’s PR (signed receipt still required; URL alone is not proof),
 - the treasury is funded by **direct deposit** into the Bloxchain governed account (no Uniswap required),
 - the worker submits proof (signed check-in **or** a **signed structured GitHub proof receipt** — not a bare PR URL),
 - hard facts then **AI proof-verifier agent** checklist then Bloxchain allowlist (three layers, [ADR 004](decisions/004-ai-verification-layers.md)),
@@ -24,7 +27,7 @@ A live demo on Sepolia where:
 |---|---|---|
 | 1 | ENSv2 parent name on Sepolia (e.g. `volpay.eth`) with subnames for the payout agent (`payout.volpay.eth`) and 2 workers (`amaka.`, `tunde.`) | blockchain/ens |
 | 2 | One Bloxchain BasicAccount on Sepolia: Owner = organiser, Broadcaster = relay, custom role AGENT_REQUESTER = payout agent, allowlist of worker addresses | blockchain/particlecs-bloxchain |
-| 3 | Task board: create task (title, checklist, bounty, proof type, worker ENS name). Proof types: **signed_check_in** \| **github_security_pr** | app/(organiser), lib/tasks |
+| 3 | Market board: list task (title, checklist, bounty, proof type, repo/issue); workers claim; organiser assigns worker ENS. Proof types: **signed_check_in** \| **github_security_pr**. Matching only — pay still ENS + Bloxchain ([ADR 010](decisions/010-marketplace-matching.md)) | app/(organiser), app/(worker), lib/tasks, lib/claims |
 | 4a | Proof submit for **signed check-in code** (desk lead signs an EIP-712 message) — thin event-volunteer path (demo criterion) | app/(worker), lib/proofs |
 | 4b | Proof submit for **GitHub security / bug-bounty**: worker submits **signed structured proof receipt** (`repo`, `prNumber`, `mergeCommitSha`, `issue`, `workerEns`, `taskId` + EIP-712-style signature). URL alone is **not** proof. Hard checks: signature, merged PR, SHA match, repo/issue bind, ENS resolve, not paid before | app/(worker), lib/proofs |
 | 5 | Hard fact checks per proof type; task not paid before | lib/verification |
@@ -38,11 +41,11 @@ A live demo on Sepolia where:
 
 ## Out of scope (do not build now)
 
-- Full bug-bounty / **open claim marketplace** (open apply, self-claim, triage queue, severity scoring platforms). MVP = **assigned** security/bounty task to a worker ENS (same as choice A). Parked in [questions/open-questions.md](questions/open-questions.md).
+- Full bug-bounty **platforms** (severity scoring, open pay-anyone, triage queues beyond list/claim/assign). Matching market is **in** scope ([ADR 010](decisions/010-marketplace-matching.md)); money still requires assign → ENS → Bloxchain.
 - Treating a pasted **PR URL** as proof (must be signed structured receipt).
 - Photo/link AI checks (photo tasks go to organiser review).
 - Reputation text records, ENSIP-28 signed consent, ENSIP-31 payment preferences.
-- Per-employee agents, task allocation / hire marketplace.
+- Autonomic hire across the whole org without a listed task; GitHub webhooks (poll-first).
 - Daily spending limit contract (Bloxchain has no built-in daily cap; not needed for demo).
 - Mainnet ENS (bonus only).
 - Tachi / Bitcoin Signet, Hedera.

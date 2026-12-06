@@ -13,6 +13,9 @@ export interface UpsertWorkerInput {
   avatarUrl?: string;
   markConnected?: boolean;
   payoutAddress?: string | null;
+  skills?: string | null;
+  portfolioUrl?: string | null;
+  agentDescription?: string | null;
 }
 
 export interface LinkedIdentity {
@@ -52,6 +55,13 @@ export async function upsertWorkerIdentity(
         ...(input.payoutAddress !== undefined
           ? { payoutAddress: input.payoutAddress }
           : {}),
+        ...(input.skills !== undefined ? { skills: input.skills } : {}),
+        ...(input.portfolioUrl !== undefined
+          ? { portfolioUrl: input.portfolioUrl }
+          : {}),
+        ...(input.agentDescription !== undefined
+          ? { agentDescription: input.agentDescription }
+          : {}),
         updatedAt: now,
       })
       .where(eq(workers.id, existing.id))
@@ -71,6 +81,9 @@ export async function upsertWorkerIdentity(
       githubConnectedAt: input.markConnected ? now : null,
       payoutAddress: input.payoutAddress ?? null,
       allowlisted: false,
+      skills: input.skills ?? null,
+      portfolioUrl: input.portfolioUrl ?? null,
+      agentDescription: input.agentDescription ?? null,
       createdAt: now,
       updatedAt: now,
     })
@@ -165,6 +178,47 @@ export async function liveExclusiveGithubEnsConflict(
  */
 export async function listWorkers(): Promise<WorkerRow[]> {
   return db.select().from(workers);
+}
+
+/**
+ * Updates agent profile fields for market claims (skills / portfolio / description).
+ * Inputs: GitHub login + profile fields. Outputs: worker row.
+ * Errors: throws if worker missing or DB failure.
+ */
+export async function updateWorkerAgentProfile(
+  githubLogin: string,
+  patch: {
+    skills?: string | null;
+    portfolioUrl?: string | null;
+    agentDescription?: string | null;
+  },
+): Promise<WorkerRow> {
+  const login = githubLogin.trim().replace(/^@/, "");
+  const existing = await getWorkerByGithubLogin(login);
+  if (!existing) {
+    return upsertWorkerIdentity({
+      githubLogin: login,
+      skills: patch.skills,
+      portfolioUrl: patch.portfolioUrl,
+      agentDescription: patch.agentDescription,
+      markConnected: true,
+    });
+  }
+  return upsertWorkerIdentity({
+    githubLogin: login,
+    ensName: existing.ensName,
+    displayName: existing.displayName ?? login,
+    avatarUrl: existing.avatarUrl ?? undefined,
+    skills: patch.skills !== undefined ? patch.skills : existing.skills,
+    portfolioUrl:
+      patch.portfolioUrl !== undefined
+        ? patch.portfolioUrl
+        : existing.portfolioUrl,
+    agentDescription:
+      patch.agentDescription !== undefined
+        ? patch.agentDescription
+        : existing.agentDescription,
+  });
 }
 
 /**

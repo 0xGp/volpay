@@ -32,8 +32,8 @@ export default function PublicBoardPage() {
     <PageEnter className="space-y-6">
       <PageHeader
         eyebrow="Public eye"
-        title="Live org board"
-        description={`${MOCK_CONNECTED_GITHUB.org} · source ${source}${loading ? " · loading…" : ` · ${visible.length} tasks`}. Guest view — watch assigned ENS workers and bounties.`}
+        title="Live market board"
+        description={`${MOCK_CONNECTED_GITHUB.org} · source ${source}${loading ? " · loading…" : ` · ${visible.length} tasks`}. Guest view — listed market bounties and assigned ENS payees.`}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/organiser" className="btn-ghost">

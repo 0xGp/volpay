@@ -33,9 +33,18 @@ export function TaskCard({
 }) {
   const proofLabel =
     task.proofType === "github_security_pr" ? "GitHub PR proof" : "Signed check-in proof";
+  const listed = !task.workerEns;
   const profile = getEnsProfile(task.workerEns);
-  const githubLabel = profileLabelForEns(task.workerEns);
-  const avatar = profileAvatarForEns(task.workerEns);
+  const githubLabel = listed
+    ? task.githubLogin
+      ? `@${task.githubLogin}`
+      : "Open market"
+    : profileLabelForEns(task.workerEns);
+  const avatar = listed
+    ? task.githubLogin
+      ? `https://github.com/${task.githubLogin}.png`
+      : undefined
+    : profileAvatarForEns(task.workerEns ?? "");
 
   return (
     <article
@@ -58,12 +67,15 @@ export function TaskCard({
         <div className="min-w-0">
           <p className="truncate text-[12px] font-semibold text-ink dark:text-white">{githubLabel}</p>
           <p className="truncate font-mono text-[11px] text-ink-faint">
-            pay → {task.workerEns}
+            {listed
+              ? `market · ${task.marketStatus ?? "listed"}`
+              : `pay → ${task.workerEns}`}
           </p>
         </div>
       </div>
 
       <div className="mt-2 flex flex-wrap gap-2">
+        {listed ? <Chip tone="info">Listed</Chip> : null}
         <Chip tone={task.proofType === "github_security_pr" ? "info" : "neutral"}>{proofLabel}</Chip>
         {profile?.personalEns && !compact ? (
           <Chip tone="neutral">personal {profile.personalEns}</Chip>

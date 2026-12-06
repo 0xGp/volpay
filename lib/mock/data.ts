@@ -25,14 +25,28 @@ export type AgentWorkPhase =
   | "proof_submitted"
   | "paid";
 
+/** Market board lifecycle (matching). Pay still needs assigned ENS. */
+export type MarketStatus =
+  | "listed"
+  | "claimed"
+  | "assigned"
+  | "in_progress"
+  | "reviewing"
+  | "paid"
+  | "rejected";
+
 export interface MockTask {
   id: string;
   title: string;
   checklist: string[];
   bountyUsd: number;
   proofType: ProofType;
-  workerEns: string;
+  /** Empty / omitted while listed on the market (no payee yet). */
+  workerEns?: string;
+  /** Assigned GitHub login after claim accept (or direct assign). */
+  githubLogin?: string;
   status: TaskStatus;
+  marketStatus?: MarketStatus;
   repo?: string;
   issue?: string;
   createdAt: string;
@@ -41,6 +55,18 @@ export interface MockTask {
   /** Prefill when agent “opens” a PR (mock). */
   agentPrNumber?: number;
   agentMergeSha?: string;
+}
+
+export type ClaimStatus = "pending" | "accepted" | "rejected";
+
+export interface MockTaskClaim {
+  id: string;
+  taskId: string;
+  workerGithubLogin: string;
+  workerEns: string;
+  skillsSnapshot?: string;
+  status: ClaimStatus;
+  createdAt: string;
 }
 
 export type NotificationKind =
@@ -824,16 +850,18 @@ export const mockOrganiserNotifications: MockNotification[] = [
  * @param ens - full ENSv2 name (case-insensitive)
  * @returns record or undefined when unknown
  */
-export function getEnsProfile(ens: string): MockEnsRecord | undefined {
+export function getEnsProfile(ens?: string | null): MockEnsRecord | undefined {
+  if (!ens?.trim()) return undefined;
   const key = ens.trim().toLowerCase();
   return mockEns.find((r) => r.name === key);
 }
 
 /**
  * Profile label for boards: GitHub login preferred, else displayName.
- * @param ens - assigned ENSv2 payee on the task
+ * @param ens - assigned ENSv2 payee on the task (empty while listed)
  */
-export function profileLabelForEns(ens: string): string {
+export function profileLabelForEns(ens?: string | null): string {
+  if (!ens?.trim()) return "Open market";
   const p = getEnsProfile(ens);
   if (p?.githubLogin) return `@${p.githubLogin}`;
   return p?.displayName ?? ens.split(".")[0] ?? ens;
@@ -853,7 +881,7 @@ export function profileAvatarForEns(ens: string): string | undefined {
  * @param task - assigned task
  */
 export function payoutEnsForTask(task: MockTask): string {
-  return task.workerEns;
+  return task.workerEns ?? "";
 }
 
 export const mockLastSwap = {
