@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | Product name **Volpay** accepted. Confirm Sepolia ENS availability of volpay.eth. | Name accepted |
 | 2 | What bounty counts as "small" vs "big"? | |
-| 3 | Payout token on Sepolia: test ERC-20 or Sepolia ETH? (Uniswap fund path needs a swappable pair into this token.) | Research candidate: Circle **test USDC** on Sepolia after a live quote — [research/08](../research/08-uniswap-bloxchain-treasury/README.md). Owner confirm. |
+| 3 | Payout token on Sepolia: test ERC-20 or Sepolia ETH? | Prefer simple Sepolia ETH or one test ERC-20; Uniswap fund path no longer required. Owner confirm. |
 | 4 | Stack is Next.js only (ADR 001 accepted). Confirm Drizzle + Vercel Postgres or Neon at deploy time. | Owner chose Next.js only |
 | 5 | Register `volpay.eth` on Sepolia: available? (UNVERIFIED on ENSv2) | |
 | 6 | Which LLM provider for the proof-verifier? | Research default: **OpenAI** + Structured Outputs — [research/07-openai-proof-verifier](../research/07-openai-proof-verifier/README.md). Owner confirm. |
@@ -26,7 +26,7 @@
 - Worker stake → verify → refund escrow mechanics (MVP money rules stay allowlist + governed account).
 - Random task allocation across a pool of agents.
 - ~~Developer bug bounties / security PRs on GitHub~~ → **Accepted into MVP** (owner option 2, 4 Mar 2026). Receipt clarification Accepted (Mar 2026). Still **not** an open bug-bounty marketplace.
-- ~~Uniswap as third partner~~ → **Accepted** as treasury fund rail only (4 Mar 2026). See [ADR 009](../decisions/009-uniswap-treasury-fund.md). Not a payout-to-anyone path.
+- ~~Uniswap as third partner~~ → Accepted as fund rail (4 Mar 2026), then **superseded** (6 Dec 2026): **not** a demo/prize target. See [ADR 009](../decisions/009-uniswap-treasury-fund.md).
 - AI agent that **vets contracts** and **competes on proposals** (governance / audit agent). Not essential for MVP; different product shape from proof→pay. Owner parked as suggestion 4 Mar 2026. Thin later option only: AI comments on submitted security PR diffs — not a proposal marketplace.
 
 ## Thin MVP accepted (UI)

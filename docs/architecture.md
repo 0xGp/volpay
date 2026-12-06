@@ -12,11 +12,11 @@ Organiser / worker / public boards read **live Postgres tasks** (`/api/tasks`). 
 | Route handlers and server actions (`app/api/*`) | Off-chain, same Next.js app | HTTP and form actions for tasks, proofs, verification, payouts |
 | Domain logic (`lib/<domain>/`) | Server-side in the Next.js app | Tasks, proofs, verification, payouts, **swaps** (Uniswap fund), workers, audit log. PostgreSQL via Drizzle |
 | Mock proof verify (`lib/mock/verify-proof.ts`) | Dev / UI-first | Hard-fact + mock signature checks for structured GitHub receipts |
-| Proof-verifier agent | Off-chain | AI checklist verdict (pass / fail / unsure + reasons), GitHub path on merge commit |
-| Payout agent | Off-chain | Signs payout requests with AGENT_REQUESTER key |
+| Proof-verifier agent | Off-chain (AI) | **Hackathon theme agent #1:** checklist verdict (pass / fail / unsure + reasons) on merge commit / check-in |
+| Payout agent | Off-chain | **Hackathon theme agent #2:** signs payout requests with AGENT_REQUESTER only (never treasury Owner) |
 | Relay | Off-chain server (or a route used only by the relay) | Broadcaster: submits signed requests, pays gas. Cannot approve |
-| Bloxchain governed account | On-chain (Sepolia) | Holds funds. Checks role, allowlist and review rules |
-| ENSv2 names | On-chain (Sepolia) | Worker and agent identity; resolves worker name to payout address |
+| Bloxchain governed account | On-chain (Sepolia) | Holds funds. Checks role, allowlist and review rules (ParticleCS prize) |
+| ENSv2 names | On-chain (Sepolia) | Worker and agent identity; resolves worker name to payout address (ENS prize) |
 
 ## Proof → verify → pay (GitHub path)
 
@@ -38,7 +38,7 @@ A PR **URL is not proof**. See [features/proofs.md](features/proofs.md) and [ADR
 
 - **On-chain:** Bloxchain account (roles, gates, allowlists), payout transactions, ENSv2 registry and resolver records, optional check-in attestation (only if needed).
 - **Off-chain:** task board, proofs (check-in + **signed GitHub receipts** + hard checks), AI verdict, Uniswap swap calldata build, signed meta-transactions, relay, audit log.
-- **Uniswap (Sepolia):** treasury fund/convert into payout token only; payee still ENS + Bloxchain allowlist ([ADR 009](decisions/009-uniswap-treasury-fund.md)).
+- **Treasury fund:** direct deposit into Bloxchain (Uniswap optional/historical — [ADR 009](decisions/009-uniswap-treasury-fund.md) superseded). Payee always ENS + Bloxchain allowlist.
 
 ## Domain modules (`lib/`)
 
