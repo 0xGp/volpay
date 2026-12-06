@@ -1,24 +1,26 @@
 # ADR 009: Uniswap as treasury fund rail (not payout brain)
 
-**Status:** Accepted (owner decision, 4 Mar 2026)
+**Status:** Superseded for demo target (owner, 6 Dec 2026) — **not** a partner prize for this submission. Code/docs may remain as optional fund tooling; demo and prize forms target **ENS + ParticleCS only**.
 
 ## Context
 
-Owner must submit **three** partner prizes: ENS, ParticleCS, and Uniswap. Uniswap was previously out of SCOPE. Integrating Uniswap must not weaken ENS identity or Bloxchain allow/block demos.
+Earlier owner decision required three partner prizes (ENS, ParticleCS, Uniswap). On the deadline track the owner chose **two prizes only** and to stress the **AI agent** theme (proof verifier + payout agent) with ENS identity and Bloxchain money rules.
 
-Uniswap prize (“Build with Uniswap”): integrate any part of the Uniswap stack; public repo; root `FEEDBACK.md`; submit [Uniswap Developer Feedback Form](https://developers.uniswap.org/hackathon-feedback) with link to that file; README must point to integration code lines.
+## Decision (current)
 
-## Decision
+- **Do not** demo or submit Uniswap as a partner prize for this hackathon.
+- Treasury may be funded by **direct deposit** into the Bloxchain account.
+- Payout path unchanged: resolve worker ENS → payout **agent** requests → relay → Bloxchain allowlist.
+- Prior Uniswap-as-fund-rail design stays documented below as historical / optional — never a payee bypass.
 
-- Use Uniswap (**Sepolia**, v3 or v4 router/SDK — whichever is simplest with official deployments) only to **convert / fund** the Bloxchain treasury into the payout token.
-- **Payout path unchanged:** resolve worker ENS → Bloxchain pays listed address (or reverts unlisted). Uniswap never replaces the payee allowlist.
-- Bloxchain **allowlists** the Uniswap router (and needed spend/approve targets) as an allowed contract so the governed account can execute the fund swap under on-chain rules (ParticleCS “composable stacks … DeFi … payment rails”).
-- Demo story: swap (Uniswap) → then allowed payout + blocked payout (Bloxchain) → ENS name on the paid worker.
-- If time runs out: keep calldata/SDK integration in repo + README pointers; organisers may also deposit manually — but do **not** drop ENS resolve or allow/block. See SCOPE cut list.
+## Historical decision (4 Mar 2026)
+
+- Use Uniswap (Sepolia) only to convert/fund the Bloxchain treasury into the payout token.
+- Uniswap never replaces the payee allowlist.
+- Cut-list fallback was always: skip live swap, keep README pointers.
 
 ## Consequences
 
-- Third partner prize is Uniswap without forking the product into a DEX app.
-- Need Uniswap section in `FEEDBACK.md` + form submission (separate from Bloxchain form).
-- New modules: `lib/swaps` (or under `lib/payouts` treasury fund), optional organiser “Fund treasury” UI.
-- Does not add Hedera or Tachi.
+- Partner prizes: **ENS + ParticleCS**.
+- Demo story: AI verify → AI/agent payout request → ENS resolve → allow/block on Bloxchain.
+- Uniswap form / FEEDBACK Uniswap section are optional, not required for ship.
