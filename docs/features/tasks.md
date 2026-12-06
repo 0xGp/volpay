@@ -8,7 +8,7 @@ Organiser creates a task with checklist, **proof type** (`signed_check_in` \| `g
 
 Matching is **not** open pay-anyone. Pay still requires assign → ENS → Bloxchain. Severity platforms remain out of scope — [../questions/open-questions.md](../questions/open-questions.md).
 
-**Live (Postgres + GitHub):** create-task can **List on market** (tags required if open) or assign now. `POST /api/tasks` persists `tags` + nullable `workerEns`. Board skeleton + optimistic pin still apply. Worker Connect + skill tags → Take over (`POST /api/workers/me/takeover`). Assign via claim inbox. Import repo + optional user search → auto payee `{githubLogin}.{ENS_PARENT_NAME}` when assigning. Submit `POST /api/proofs` runs live hard facts — [../phases/02-functionality-github-ens-assign.md](../phases/02-functionality-github-ens-assign.md) (assign map still used at assign time).
+**Live (Postgres + GitHub):** create-task can **List on market** (tags required if open) or assign now. `POST /api/tasks` persists `tags` + nullable `workerEns`. Card / profile skeletons (`components/ui/skeleton.tsx`) + optimistic pin still apply. Worker Connect + skill tags → Take over (`POST /api/workers/me/takeover`). Assign via claim inbox. Import repo + optional user search → auto payee `{githubLogin}.{ENS_PARENT_NAME}` when assigning. Submit `POST /api/proofs` runs live hard facts — [../phases/02-functionality-github-ens-assign.md](../phases/02-functionality-github-ens-assign.md) (assign map still used at assign time).
 
 GitHub proof for the task is a **signed structured receipt**, not a PR URL — [proofs.md](proofs.md).
 

@@ -5,6 +5,10 @@ import { PageEnter } from "@/components/motion/page-enter";
 import { PageHeader } from "@/components/ui/page-header";
 import { Chip } from "@/components/ui/chip";
 import { Masonry, MasonryPin } from "@/components/ui/masonry";
+import {
+  CardGridSkeleton,
+  StatRowSkeleton,
+} from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { TaskCard } from "@/components/ui/task-card";
 import { IconBoard } from "@/components/ui/icons";
@@ -46,63 +50,72 @@ export default function PublicBoardPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard
-          label="Open"
-          value={String(open)}
-          hint="awaiting proof"
-          tone="sky"
-          icon={<IconBoard className="h-3.5 w-3.5" />}
-        />
-        <StatCard label="Paid" value={String(paid)} hint="settled" tone="lilac" />
-        <StatCard
-          label="Visibility"
-          value="Public"
-          hint="read-only · ENSv2 payees"
-          tone="white"
-        />
-      </div>
-      <Masonry>
-        <MasonryPin>
-          <div className="surface p-4">
-            <p className="label-caps">Guest</p>
-            <p className="mt-1 text-[13px] text-ink dark:text-white">
-              Live DB board · GitHub profile on cards · payout via ENSv2
-            </p>
-            <div className="mt-3">
-              <Chip tone={source === "live" ? "info" : "neutral"}>
-                {source === "live" ? "Live" : "Unavailable"}
-              </Chip>
-            </div>
+      {loading ? (
+        <>
+          <StatRowSkeleton />
+          <CardGridSkeleton cards={6} />
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <StatCard
+              label="Open"
+              value={String(open)}
+              hint="awaiting proof"
+              tone="sky"
+              icon={<IconBoard className="h-3.5 w-3.5" />}
+            />
+            <StatCard label="Paid" value={String(paid)} hint="settled" tone="lilac" />
+            <StatCard
+              label="Visibility"
+              value="Public"
+              hint="read-only · ENSv2 payees"
+              tone="white"
+            />
           </div>
-        </MasonryPin>
-        {columns.map((column) => {
-          const items = visible.filter((task) => task.status === column.id);
-          return (
-            <MasonryPin key={column.id}>
+          <Masonry>
+            <MasonryPin>
               <div className="surface p-4">
-                <div className="mb-4 flex items-center justify-between gap-2 border-b border-mist-line pb-3 dark:border-white/10">
-                  <h2 className="font-display text-title font-semibold text-ink dark:text-white">
-                    {column.label}
-                  </h2>
-                  <Chip>
-                    {items.length} {items.length === 1 ? "task" : "tasks"}
+                <p className="label-caps">Guest</p>
+                <p className="mt-1 text-[13px] text-ink dark:text-white">
+                  Live DB board · GitHub profile on cards · payout via ENSv2
+                </p>
+                <div className="mt-3">
+                  <Chip tone={source === "live" ? "info" : "neutral"}>
+                    {source === "live" ? "Live" : "Unavailable"}
                   </Chip>
-                </div>
-                <div className="space-y-3">
-                  {items.length === 0 ? (
-                    <p className="text-[12px] text-ink-mute">No tasks yet.</p>
-                  ) : (
-                    items.map((item) => (
-                      <TaskCard key={item.id} task={item} compact />
-                    ))
-                  )}
                 </div>
               </div>
             </MasonryPin>
-          );
-        })}
-      </Masonry>
+            {columns.map((column) => {
+              const items = visible.filter((task) => task.status === column.id);
+              return (
+                <MasonryPin key={column.id}>
+                  <div className="surface p-4">
+                    <div className="mb-4 flex items-center justify-between gap-2 border-b border-mist-line pb-3 dark:border-white/10">
+                      <h2 className="font-display text-title font-semibold text-ink dark:text-white">
+                        {column.label}
+                      </h2>
+                      <Chip>
+                        {items.length} {items.length === 1 ? "task" : "tasks"}
+                      </Chip>
+                    </div>
+                    <div className="space-y-3">
+                      {items.length === 0 ? (
+                        <p className="text-[12px] text-ink-mute">No tasks yet.</p>
+                      ) : (
+                        items.map((item) => (
+                          <TaskCard key={item.id} task={item} compact />
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </MasonryPin>
+              );
+            })}
+          </Masonry>
+        </>
+      )}
     </PageEnter>
   );
 }

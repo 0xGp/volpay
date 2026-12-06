@@ -7,6 +7,7 @@ import { PageEnter } from "@/components/motion/page-enter";
 import { Pressable } from "@/components/motion/pressable";
 import { Chip } from "@/components/ui/chip";
 import { DataTableShell, Td, Th, Tr } from "@/components/ui/data-table";
+import { CardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { SubmissionStatusPill, TaskStatusBadge, type SubmissionStatus } from "@/components/ui/status-badge";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import {
@@ -112,9 +113,10 @@ export default function WorkerSubmitTaskPage() {
 
   if (loading && !task) {
     return (
-      <div className="space-y-3 p-8">
-        <div className="h-6 w-40 animate-pulse rounded bg-mist-inset" />
-        <div className="h-32 animate-pulse rounded-card bg-mist-inset" />
+      <div className="mx-auto max-w-2xl space-y-4 p-8" aria-busy="true" aria-label="Loading submission">
+        <Skeleton className="h-6 w-40" />
+        <CardSkeleton />
+        <CardSkeleton compact />
       </div>
     );
   }
