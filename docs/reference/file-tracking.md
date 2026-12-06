@@ -98,6 +98,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`docs/features/payouts.md`](../../docs/features/payouts.md) | Feature: payouts |
 | [`docs/features/swaps.md`](../../docs/features/swaps.md) | Feature: Uniswap treasury fund swaps |
 | [`docs/features/proofs.md`](../../docs/features/proofs.md) | Feature: proofs |
+| [`docs/features/ai-agents.md`](../../docs/features/ai-agents.md) | Hackathon theme: proof-verifier + payout agent |
 | [`docs/features/README.md`](../../docs/features/README.md) | features/ |
 | [`docs/features/tasks.md`](../../docs/features/tasks.md) | Feature: tasks |
 | [`docs/features/verification.md`](../../docs/features/verification.md) | Feature: verification |
