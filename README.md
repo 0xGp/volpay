@@ -12,14 +12,7 @@
 **Live demo:** [https://volpay-one.vercel.app](https://volpay-one.vercel.app)  
 **Partner prizes:** **ENS** + **ParticleCS (Bloxchain)** only. Uniswap is out of this submission ([ADR 009](docs/decisions/009-uniswap-treasury-fund.md) superseded).
 
-### Demo media (external — not in git)
-
-Large binaries stay out of the repo. Use these slots for the ETHGlobal dashboard / judges:
-
-| Asset | Link |
-|---|---|
-| **Slides** (portfolio / prize deck) | _Paste your public slides URL here (`.pptx` is gitignored)_ |
-| **Demo video** (2–4 min) | _Paste your public video URL here (`.mp4` is gitignored)_ |
+**Slides:** [Canva deck](https://canva.link/1v405oi885wjlv3)
 
 ---
 
