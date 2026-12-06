@@ -62,6 +62,14 @@ export default function WorkerTasksPage() {
   const [claimBusy, setClaimBusy] = useState<string | null>(null);
   const [takeoverBusy, setTakeoverBusy] = useState(false);
   const [skillTags, setSkillTags] = useState<string[]>([]);
+  const [agentCapacity, setAgentCapacity] = useState<{
+    remaining: number;
+    unresolved: number;
+    maxUnresolved: number;
+    pickupsToday: number;
+    maxPickupsPerDay: number;
+    error: string | null;
+  } | null>(null);
   const [liveConnected, setLiveConnected] = useState(false);
   const [linkedWallet, setLinkedWallet] = useState<string | null>(null);
   const truncatedWallet = truncateAddress(linkedWallet);
@@ -88,6 +96,14 @@ export default function WorkerTasksPage() {
           market?: MockTask[];
           claims?: MockTaskClaim[];
           worker?: { ensName?: string; skillTags?: string[] };
+          capacity?: {
+            remaining: number;
+            unresolved: number;
+            maxUnresolved: number;
+            pickupsToday: number;
+            maxPickupsPerDay: number;
+            error: string | null;
+          };
         };
         if (cancelled || !res.ok) return;
         setLiveConnected(Boolean(data.connected));
@@ -95,6 +111,7 @@ export default function WorkerTasksPage() {
         setMarketTasks(data.market ?? []);
         setMyClaims(data.claims ?? []);
         setSkillTags(data.worker?.skillTags ?? []);
+        setAgentCapacity(data.capacity ?? null);
       } catch {
         if (!cancelled) {
           setLiveConnected(false);
@@ -102,6 +119,7 @@ export default function WorkerTasksPage() {
           setMarketTasks([]);
           setMyClaims([]);
           setSkillTags([]);
+          setAgentCapacity(null);
         }
       }
     }
@@ -182,15 +200,36 @@ export default function WorkerTasksPage() {
       const data = (await res.json()) as { claim?: MockTaskClaim; error?: string };
       if (!res.ok) {
         notify("error", data.error ?? "Claim failed");
+        await refreshCapacity();
         return;
       }
       if (data.claim) setMyClaims((prev) => [data.claim!, ...prev]);
       setMarketTasks((prev) => prev.filter((t) => t.id !== taskId));
+      await refreshCapacity();
       notify("success", "Claimed — waiting for organiser assign");
     } catch {
       notify("error", "Claim failed");
     } finally {
       setClaimBusy(null);
+    }
+  }
+
+  async function refreshCapacity() {
+    try {
+      const res = await fetch("/api/workers/me", { cache: "no-store" });
+      const data = (await res.json()) as {
+        capacity?: {
+          remaining: number;
+          unresolved: number;
+          maxUnresolved: number;
+          pickupsToday: number;
+          maxPickupsPerDay: number;
+          error: string | null;
+        };
+      };
+      if (res.ok) setAgentCapacity(data.capacity ?? null);
+    } catch {
+      /* keep prior capacity */
     }
   }
 
@@ -209,9 +248,19 @@ export default function WorkerTasksPage() {
       const data = (await res.json()) as {
         claimed?: MockTaskClaim[];
         error?: string;
+        capacity?: {
+          remaining: number;
+          unresolved: number;
+          maxUnresolved: number;
+          pickupsToday: number;
+          maxPickupsPerDay: number;
+          error: string | null;
+        };
       };
       if (!res.ok) {
         notify("error", data.error ?? "Take over failed");
+        if (data.capacity) setAgentCapacity(data.capacity);
+        else await refreshCapacity();
         return;
       }
       const n = data.claimed?.length ?? 0;
@@ -220,6 +269,8 @@ export default function WorkerTasksPage() {
         const claimedIds = new Set((data.claimed ?? []).map((c) => c.taskId));
         setMarketTasks((prev) => prev.filter((t) => !claimedIds.has(t.id)));
       }
+      if (data.capacity) setAgentCapacity(data.capacity);
+      else await refreshCapacity();
       notify(
         "success",
         n === 0
@@ -252,10 +303,17 @@ export default function WorkerTasksPage() {
               <Pressable
                 type="button"
                 className="btn-primary"
-                disabled={takeoverBusy}
+                disabled={
+                  takeoverBusy || (agentCapacity?.remaining ?? 1) <= 0
+                }
                 onClick={() => void takeOver()}
+                title={agentCapacity?.error ?? undefined}
               >
-                {takeoverBusy ? "Agent claiming…" : "Take over"}
+                {takeoverBusy
+                  ? "Agent claiming…"
+                  : (agentCapacity?.remaining ?? 1) <= 0
+                    ? "At capacity"
+                    : "Take over"}
               </Pressable>
               <div className="flex items-center gap-2 rounded-md border border-mist-line bg-white px-3 py-2 dark:border-white/10 dark:bg-[#111827]">
                 <Avatar
@@ -427,6 +485,15 @@ export default function WorkerTasksPage() {
               <h2 className="font-display text-title font-semibold text-ink dark:text-white">
                 Listed bounties
               </h2>
+              {agentCapacity ? (
+                <p
+                  className={`text-[12px] ${agentCapacity.error ? "text-[#C5221F]" : "text-ink-mute"}`}
+                  role={agentCapacity.error ? "alert" : undefined}
+                >
+                  {agentCapacity.error ??
+                    `Capacity: ${agentCapacity.unresolved}/${agentCapacity.maxUnresolved} open · ${agentCapacity.pickupsToday}/${agentCapacity.maxPickupsPerDay} today`}
+                </p>
+              ) : null}
               <div className="space-y-3">
                 {openMarket.map((task) => (
                   <div
@@ -451,10 +518,17 @@ export default function WorkerTasksPage() {
                     <Pressable
                       type="button"
                       className="btn-primary mt-2 px-3 py-1.5 text-[12px]"
-                      disabled={claimBusy === task.id}
+                      disabled={
+                        claimBusy === task.id ||
+                        (agentCapacity?.remaining ?? 1) <= 0
+                      }
                       onClick={() => void claimListing(task.id)}
                     >
-                      {claimBusy === task.id ? "Claiming…" : "Claim interest"}
+                      {claimBusy === task.id
+                        ? "Claiming…"
+                        : (agentCapacity?.remaining ?? 1) <= 0
+                          ? "At capacity"
+                          : "Claim interest"}
                     </Pressable>
                   </div>
                 ))}

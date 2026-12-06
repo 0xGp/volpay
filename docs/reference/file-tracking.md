@@ -50,6 +50,8 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`lib/tasks/tasks.selftest.ts`](../../lib/tasks/tasks.selftest.ts) | Live DB self-test (incl. market listing) |
 | [`lib/claims/README.md`](../../lib/claims/README.md) | lib/claims |
 | [`lib/claims/claims.ts`](../../lib/claims/claims.ts) | Market claims create/list/accept/reject + agent takeover |
+| [`lib/claims/capacity.ts`](../../lib/claims/capacity.ts) | Agent max 2/day + max 2 unresolved |
+| [`lib/claims/capacity.selftest.ts`](../../lib/claims/capacity.selftest.ts) | Capacity rule unit self-test |
 | [`lib/claims/claims.selftest.ts`](../../lib/claims/claims.selftest.ts) | Market list → claim → assign self-test |
 | [`lib/market/README.md`](../../lib/market/README.md) | lib/market tags |
 | [`lib/market/tags.ts`](../../lib/market/tags.ts) | Free-typed tags, max 3, slug normalize + rules match |

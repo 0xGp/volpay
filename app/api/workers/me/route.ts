@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
+import { getAgentCapacity } from "@/lib/claims/capacity";
 import { listClaimsForWorker } from "@/lib/claims/claims";
 import { getGithubConnectSession } from "@/lib/github/session";
 import { payeeEnsFromGithubLogin } from "@/lib/github/org-ens";
@@ -36,13 +37,14 @@ export async function GET() {
     const worker = await getWorkerByGithubLogin(session.login);
     const ens =
       worker?.ensName || payeeEnsFromGithubLogin(session.login);
-    const [tasks, market, claims] = await Promise.all([
+    const [tasks, market, claims, capacity] = await Promise.all([
       listLiveGithubTasksForWorker({
         workerEns: ens,
         githubLogin: session.login,
       }),
       listLiveMarketListings(),
       listClaimsForWorker(session.login),
+      getAgentCapacity(session.login),
     ]);
 
     return NextResponse.json({
@@ -78,6 +80,7 @@ export async function GET() {
       tasks,
       market,
       claims,
+      capacity,
     });
   } catch (err) {
     console.error(
