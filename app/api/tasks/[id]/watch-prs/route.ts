@@ -54,33 +54,52 @@ export async function GET(
     const pick = merged ?? openBest;
 
     if (pick) {
-      const nextPhase = merged ? "pr_ready" : "agent_working";
+      const mergeSha = merged?.mergeCommitSha?.toLowerCase() ?? null;
+      const nextPhase = mergeSha ? "pr_ready" : "agent_working";
       const next = await updateLiveTask(id, {
         agentPrNumber: pick.prNumber,
-        agentMergeSha: merged?.mergeCommitSha ?? null,
+        agentMergeSha: mergeSha,
         agentPhase: nextPhase,
         marketStatus: "in_progress",
       });
       if (next) updated = next;
 
-      if (
-        pick.prNumber !== task.agentPrNumber ||
-        (merged?.mergeCommitSha && merged.mergeCommitSha !== task.agentMergeSha)
-      ) {
-        await createDeskNotification({
-          audience: "organiser",
-          kind: "agent",
-          title: merged ? "Agent detected merged PR" : "Agent detected PR",
-          body: `@${task.githubLogin} · PR #${pick.prNumber} on ${task.repo}`,
-          taskId: id,
-        });
-        await createDeskNotification({
-          audience: "worker",
-          kind: "agent",
-          title: merged ? "PR merged — submit proof" : "PR watched",
-          body: `PR #${pick.prNumber} on ${task.repo}`,
-          taskId: id,
-        });
+      const prChanged = pick.prNumber !== task.agentPrNumber;
+      const mergeShaAppeared =
+        Boolean(mergeSha) && mergeSha !== (task.agentMergeSha ?? "").toLowerCase();
+
+      if (prChanged || mergeShaAppeared) {
+        if (mergeSha) {
+          await createDeskNotification({
+            audience: "organiser",
+            kind: "proof",
+            title: "Agent saved merged PR",
+            body: `${task.title} · PR #${pick.prNumber} · ${mergeSha.slice(0, 8)}… · @${task.githubLogin}`,
+            taskId: id,
+          });
+          await createDeskNotification({
+            audience: "worker",
+            kind: "agent",
+            title: "Merged PR saved · organiser notified",
+            body: `PR #${pick.prNumber} · ${mergeSha.slice(0, 8)}… on ${task.repo}`,
+            taskId: id,
+          });
+        } else {
+          await createDeskNotification({
+            audience: "organiser",
+            kind: "agent",
+            title: "Agent detected PR",
+            body: `@${task.githubLogin} · PR #${pick.prNumber} on ${task.repo} (awaiting merge)`,
+            taskId: id,
+          });
+          await createDeskNotification({
+            audience: "worker",
+            kind: "agent",
+            title: "PR watched",
+            body: `PR #${pick.prNumber} on ${task.repo}`,
+            taskId: id,
+          });
+        }
       }
     }
 

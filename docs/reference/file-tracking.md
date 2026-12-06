@@ -69,7 +69,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`app/api/claims/[id]/accept/route.ts`](../../app/api/claims/[id]/accept/route.ts) | POST accept claim → assign |
 | [`app/api/claims/[id]/reject/route.ts`](../../app/api/claims/[id]/reject/route.ts) | POST reject claim |
 | [`app/api/tasks/[id]/claims/route.ts`](../../app/api/tasks/[id]/claims/route.ts) | GET/POST claims on a task |
-| [`app/api/tasks/[id]/watch-prs/route.ts`](../../app/api/tasks/[id]/watch-prs/route.ts) | GET agent PR watch poll |
+| [`app/api/tasks/[id]/watch-prs/route.ts`](../../app/api/tasks/[id]/watch-prs/route.ts) | GET agent PR watch: save merge SHA + notify organiser when present |
 | [`lib/proofs/proofs.ts`](../../lib/proofs/proofs.ts) | Live proof submit/get |
 | [`lib/workers/workers.ts`](../../lib/workers/workers.ts) | Live GitHub↔ENS worker identity |
 | [`lib/notifications/notifications.ts`](../../lib/notifications/notifications.ts) | Live desk notifications create/list/mark-all-read |
@@ -253,7 +253,7 @@ Every file in the repo and what it is for. Update when files are added or moved.
 | [`components/brand/usdc-mark.tsx`](../../components/brand/usdc-mark.tsx) | MockUSDC / USDC-style mark for wallet UI |
 | [`components/ui/wallet-send.tsx`](../../components/ui/wallet-send.tsx) | Wallet balance + Send funds (mock) |
 | [`components/ui/swap-modal.tsx`](../../components/ui/swap-modal.tsx) | Blurred Uniswap swap modal (ETH↔USDC GSAP) |
-| [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker human PR pipeline (PR # → auto SHA → save); links to Submit |
+| [`app/worker/tasks/[id]/page.tsx`](../../app/worker/tasks/[id]/page.tsx) | Worker human PR pipeline (PR # → auto SHA → auto-save + organiser notify); links to Submit |
 | [`app/worker/submit/page.tsx`](../../app/worker/submit/page.tsx) | Worker Submit hub (sidebar) |
 | [`app/worker/submit/[id]/page.tsx`](../../app/worker/submit/[id]/page.tsx) | Checklist + multi-step sign proof receipt (2-col) |
 | [`app/worker/claims/page.tsx`](../../app/worker/claims/page.tsx) | Worker claims table (Pending / Assigned / Declined) |

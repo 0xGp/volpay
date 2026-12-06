@@ -18,7 +18,7 @@ Mock UI routes (Next.js App Router). Data: `lib/mock/data.ts`.
 | Audit log | Organiser | `/organiser/audit` | Decisions timeline |
 | Settings | Organiser | `/organiser/settings` | Left-aligned three-column board: theme, identity, GitHub. Payments table is a pill link |
 | My tasks | Worker | `/worker` | Assigned tasks; PR-ready pins link to Submit |
-| Human PR pipeline | Worker | `/worker/tasks/[id]` | Open issue → enter PR # → auto-fetch merge SHA (live) → Save notifies organiser → Submit |
+| Human PR pipeline | Worker | `/worker/tasks/[id]` | Open issue → enter PR # → auto-fetch merge SHA → when SHA exists, agent saves + notifies organiser → Submit |
 | Submit hub | Worker | `/worker/submit` | Sidebar **Submit**; lists ready / still-in-pipeline bounties |
 | Submit proof | Worker | `/worker/submit/[id]` | Two columns: checklist \| multi-step sign proof receipt (bound → PR+SHA → sign). Check-in: paste → confirm. Submissions table + toasts |
 | Settings | Worker | `/worker/settings` | Left-aligned three-column board: GitHub, ENS, wallet (USDC + Send). Payments table is a pill link |
