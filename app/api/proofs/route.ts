@@ -67,6 +67,12 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
+      if (!task.workerEns?.trim()) {
+        return NextResponse.json(
+          { error: "Task is not assigned — cannot submit proof" },
+          { status: 409 },
+        );
+      }
       const verify = await verifyGithubHardFacts(body.receipt, {
         id: task.id,
         repo: task.repo,

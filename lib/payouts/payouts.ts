@@ -158,6 +158,11 @@ export async function requestAgentPayout(taskId: string): Promise<{
     };
   }
 
+  if (!task.workerEns?.trim()) {
+    throw new Error("Task is not assigned — cannot request payout");
+  }
+  const workerEns = task.workerEns.trim();
+
   const proof = await getLiveProof(taskId);
   const hardFactsOk = proof ? proof.hardFacts.every((fact) => fact.ok) : false;
   const decision = decideAgentPayout({
@@ -168,7 +173,7 @@ export async function requestAgentPayout(taskId: string): Promise<{
     hardFactsOk: proof ? hardFactsOk : true,
     hasProof: Boolean(proof),
     aiVerdict: proof?.aiVerdict ?? null,
-    payeeIsEns: !task.workerEns.trim().toLowerCase().startsWith("0x"),
+    payeeIsEns: !workerEns.toLowerCase().startsWith("0x"),
     chainReady: isBloxchainReady(),
     alreadySettled: false,
     amountUsd: task.bountyUsd,
@@ -185,7 +190,7 @@ export async function requestAgentPayout(taskId: string): Promise<{
     .values({
       id,
       taskId,
-      workerEns: task.workerEns,
+      workerEns,
       amountUsd: task.bountyUsd,
       mergeCommitSha: decision.mergeCommitSha,
       badge: decision.badge,

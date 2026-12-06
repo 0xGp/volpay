@@ -352,20 +352,21 @@ export default function CreateTaskPage() {
   }
 
   const canSubmitGithub =
-    proofType === "github_security_pr" ? Boolean(assignee && importedRepo) : Boolean(importedRepo);
+    proofType === "github_security_pr" ? Boolean(importedRepo) : Boolean(importedRepo);
 
   return (
     <PageEnter className="mx-auto max-w-3xl space-y-6">
       <ToastViewport toasts={toasts} />
 
       <div data-enter>
-        <p className="label-caps">New assignment</p>
+        <p className="label-caps">Market listing</p>
         <h1 className="mt-1 font-display text-h1 font-semibold text-ink dark:text-white">
-          Create task
+          List on market
         </h1>
         <p className="mt-2 text-body text-ink-mute dark:text-slate-400">
-          Import a repo first. Then search a GitHub user and map them to an exclusive org ENSv2
-          payee — not an open marketplace.
+          Import a repo, then list the bounty on the market board. Optionally assign a GitHub user
+          now, or leave open so worker agents can claim — pay still settles to an ENSv2 payee after
+          assign.
         </p>
       </div>
 
@@ -512,21 +513,19 @@ export default function CreateTaskPage() {
               setSaved(false);
               try {
                 if (proofType === "github_security_pr") {
-                  if (!assignee) {
-                    notify("error", "Search and select a GitHub user to assign.");
-                    return;
-                  }
                   if (!importedRepo) {
                     notify("error", "Import a repo first.");
                     return;
                   }
-                  const conflict = assignConflictForSave(
-                    assignee.login,
-                    assignee.workerEns,
-                  );
-                  if (conflict) {
-                    notify("error", conflict);
-                    return;
+                  if (assignee) {
+                    const conflict = assignConflictForSave(
+                      assignee.login,
+                      assignee.workerEns,
+                    );
+                    if (conflict) {
+                      notify("error", conflict);
+                      return;
+                    }
                   }
 
                   let issueRef = issue.trim();
@@ -554,8 +553,12 @@ export default function CreateTaskPage() {
                       checklist,
                       bountyUsd,
                       proofType,
-                      workerEns: assignee.workerEns,
-                      githubLogin: assignee.login,
+                      ...(assignee
+                        ? {
+                            workerEns: assignee.workerEns,
+                            githubLogin: assignee.login,
+                          }
+                        : {}),
                       repo: importedRepo,
                       issue: issueRef,
                     }),
@@ -572,7 +575,9 @@ export default function CreateTaskPage() {
                   if (data.task) stashOptimisticTask(data.task);
                   notify(
                     "success",
-                    `Saved · ${issueRef} · @${assignee.login} → board`,
+                    assignee
+                      ? `Assigned · ${issueRef} · @${assignee.login} → board`
+                      : `Listed on market · ${issueRef}`,
                   );
                   router.push("/organiser");
                   return;
@@ -703,10 +708,10 @@ export default function CreateTaskPage() {
           {proofType === "github_security_pr" ? (
             <div className="space-y-4">
               <div>
-                <span className="label-caps">Assign GitHub user</span>
+                <span className="label-caps">Assign now (optional)</span>
                 <p className="mt-1 text-[12px] text-ink-mute">
-                  Search → dropdown (avatar + name) → exclusive map to org ENSv2. That ENS cannot
-                  be reused for someone else.
+                  Leave empty to list on the market — workers claim, then you assign. Or search a
+                  GitHub user for exclusive org ENSv2 payee now.
                 </p>
                 <div className="relative mt-2" ref={assignSearchRef}>
                   <Search
@@ -956,6 +961,8 @@ export default function CreateTaskPage() {
                   ? "Creating GitHub issue…"
                   : "Saving live task…"}
               </span>
+            ) : proofType === "github_security_pr" && !assignee ? (
+              "List on market"
             ) : (
               "Save live task"
             )}
@@ -963,10 +970,11 @@ export default function CreateTaskPage() {
 
           {saved ? (
             <p className="rounded-card border border-mist-line bg-white-100 px-4 py-3 text-body text-ink shadow-sm dark:bg-white-100">
-              Live task saved
               {assignee
-                ? ` · @${assignee.login} → ${assignee.workerEns} · ${importedRepo} ${issue}`
-                : ` · ${manualEns}`}
+                ? `Assigned · @${assignee.login} → ${assignee.workerEns} · ${importedRepo} ${issue}`
+                : proofType === "github_security_pr"
+                  ? `Listed on market · ${importedRepo} ${issue}`
+                  : `Saved check-in · ${manualEns}`}
               .
             </p>
           ) : null}

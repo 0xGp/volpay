@@ -18,6 +18,8 @@ export {
   getPullSnapshotFromFixture,
   readPullLife,
   snapshotFromFixture,
+  watchPullsByAuthor,
+  type WatchedPull,
 } from "@/lib/github/pulls";
 export { classifyPullLife, type PullLife } from "@/lib/github/pull-life";
 export {

@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/db";
-import { createLiveTask, listLiveTasks } from "@/lib/tasks/tasks";
+import { createDeskNotification } from "@/lib/notifications/notifications";
+import {
+  createLiveTask,
+  listLiveMarketListings,
+  listLiveTasks,
+} from "@/lib/tasks/tasks";
 import { liveExclusiveGithubEnsConflict } from "@/lib/workers/workers";
 import type { ProofType } from "@/lib/mock/data";
 
 /**
- * GET /api/tasks — live task board for organiser / public.
+ * GET /api/tasks — live task board. `?market=listed` returns open market listings only.
  */
-export async function GET() {
+export async function GET(request: Request) {
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       { error: "DATABASE_URL not configured", tasks: [] },
@@ -15,7 +20,11 @@ export async function GET() {
     );
   }
   try {
-    const tasks = await listLiveTasks();
+    const market = new URL(request.url).searchParams.get("market");
+    const tasks =
+      market === "listed"
+        ? await listLiveMarketListings()
+        : await listLiveTasks();
     return NextResponse.json({ source: "live", tasks });
   } catch (err) {
     console.error(
@@ -30,7 +39,7 @@ export async function GET() {
 }
 
 /**
- * POST /api/tasks — create assigned task (live DB).
+ * POST /api/tasks — create market listing (no assignee) or directly assigned task.
  */
 export async function POST(request: Request) {
   if (!isDatabaseConfigured()) {
@@ -68,9 +77,9 @@ export async function POST(request: Request) {
     if (proofType !== "github_security_pr" && proofType !== "signed_check_in") {
       return NextResponse.json({ error: "Invalid proofType" }, { status: 400 });
     }
-    if (proofType === "github_security_pr" && !body.githubLogin?.trim()) {
+    if (proofType === "github_security_pr" && !body.repo?.trim()) {
       return NextResponse.json(
-        { error: "githubLogin is required for github_security_pr" },
+        { error: "repo is required for github_security_pr" },
         { status: 400 },
       );
     }
@@ -96,6 +105,24 @@ export async function POST(request: Request) {
       issue: body.issue,
       organiserEns: body.organiserEns,
     });
+
+    if (task.marketStatus === "listed") {
+      await createDeskNotification({
+        audience: "worker",
+        kind: "assignment",
+        title: "New market listing",
+        body: `“${task.title}” · $${task.bountyUsd}${task.repo ? ` · ${task.repo}` : ""}`,
+        taskId: task.id,
+      });
+    } else if (task.workerEns) {
+      await createDeskNotification({
+        audience: "worker",
+        kind: "assignment",
+        title: "Task assigned",
+        body: `“${task.title}” → ${task.workerEns}`,
+        taskId: task.id,
+      });
+    }
 
     return NextResponse.json({ source: "live", task }, { status: 201 });
   } catch (err) {
